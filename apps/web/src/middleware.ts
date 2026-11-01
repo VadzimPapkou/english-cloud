@@ -40,7 +40,7 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const isLoggedIn = Boolean(session.isLoggedIn && session.userId);
+  const isLoggedIn = Boolean(session.userId && (session.isLoggedIn ?? true));
   const isPublic = PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`),
   );

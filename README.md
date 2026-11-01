@@ -1,0 +1,58 @@
+# English Cloud
+
+Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (`admin`/`admin`), headless AnkiConnect, and a Next.js app with **Video** + **Anki sync** tabs.
+
+## Stack
+
+| Service | Role |
+|---------|------|
+| `postgres` | users, words, user_words, media, sync_events |
+| `anki-sync` | Anki syncserver (`SYNC_USER1=admin:admin`) |
+| `anki` | headless collection + AnkiConnect on `:8765` |
+| `web` | Next.js app (`admin` / `admin`) on `:3000` |
+
+## Quick start
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Open http://localhost:3000 and sign in with **admin / admin**.
+
+### Migrate vocab from local `english` sqlite
+
+With Postgres up:
+
+```bash
+pip install 'psycopg[binary]' bcrypt   # once
+npm run migrate:vocab
+# or:
+DATABASE_URL=postgres://english:english@localhost:5432/english \
+VOCAB_SQLITE_PATH=/Users/vadim/projects/english/vocab.sqlite \
+python3 scripts/migrate_vocab.py
+```
+
+### Local web (without full compose)
+
+```bash
+# start at least postgres (+ anki services if you need sync)
+npm run web:install
+npm run migrate          # schema
+npm run migrate:vocab    # optional word import
+npm run dev
+```
+
+## App tabs
+
+- **Video** — separate video + subtitle upload, mobile-friendly stacked layout, playhead↔cue sync, hover/touch pause, word context-menu hooks (create card / known / ignore).
+- **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
+
+## Cloud Agent
+
+This repo is on GitHub (`VadzimPapkou/english-cloud`). Start a Cloud Agent from:
+
+1. Open this folder in Cursor (**File → Open Folder → english-cloud**), or
+2. [cursor.com/agents](https://cursor.com/agents) targeting the `VadzimPapkou/english-cloud` GitHub repo.
+
+Do **not** launch Cloud Agents from the local-only `english` workspace (it has no remotes).

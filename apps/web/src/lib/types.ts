@@ -54,3 +54,11 @@ export type MediaAsset = {
   subtitle_path: string;
   created_at: string;
 };
+
+export type SyncEvent = {
+  id: number;
+  kind: string;
+  status: string;
+  detail: string | null;
+  created_at: string;
+};

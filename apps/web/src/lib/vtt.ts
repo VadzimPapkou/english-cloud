@@ -79,3 +79,43 @@ export function parseVtt(content: string): VttCue[] {
   }
   return cues;
 }
+
+export function parseSrt(content: string): VttCue[] {
+  const normalized = content.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  const blocks = normalized.split(/\n\n+/);
+  const cues: VttCue[] = [];
+  let i = 0;
+  for (const block of blocks) {
+    const lines = block.split("\n").filter((l) => l.length > 0);
+    if (lines.length < 2) continue;
+    let timeIdx = 0;
+    if (/^\d+$/.test(lines[0]) && lines[1]?.includes("-->")) timeIdx = 1;
+    else if (lines[0].includes("-->")) timeIdx = 0;
+    else continue;
+    const timeLine = lines[timeIdx];
+    const [startRaw, endRaw] = timeLine.split("-->").map((s) => s.trim());
+    const start = startRaw.split(" ")[0].replace(",", ".");
+    const end = endRaw.split(" ")[0].replace(",", ".");
+    const text = stripTags(lines.slice(timeIdx + 1).join(" "));
+    if (!text) continue;
+    cues.push({
+      index: i++,
+      start,
+      end,
+      startSec: parseTimestamp(start),
+      endSec: parseTimestamp(end),
+      text,
+    });
+  }
+  return cues;
+}
+
+export function parseSubtitleFile(content: string, filePath = ""): VttCue[] {
+  const lower = filePath.toLowerCase();
+  if (lower.endsWith(".srt") || (!content.trimStart().startsWith("WEBVTT") && content.includes("-->"))) {
+    if (lower.endsWith(".srt") || /^\s*\d+\s*\n\d{2}:/.test(content.replace(/^\uFEFF/, ""))) {
+      return parseSrt(content);
+    }
+  }
+  return parseVtt(content);
+}

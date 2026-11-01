@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { sessionSecret } from "./env";
 
 export type SessionData = {
+  isLoggedIn?: boolean;
   userId?: number;
   username?: string;
 };

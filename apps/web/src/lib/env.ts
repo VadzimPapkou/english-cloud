@@ -1,3 +1,5 @@
+import path from "path";
+
 export function requireEnv(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
   if (!v) throw new Error(`Missing env ${name}`);
@@ -5,7 +7,10 @@ export function requireEnv(name: string, fallback?: string): string {
 }
 
 export function databaseUrl() {
-  return requireEnv("DATABASE_URL", "postgres://english:english@127.0.0.1:5432/english");
+  return requireEnv(
+    "DATABASE_URL",
+    "postgres://english:english@127.0.0.1:5432/english",
+  );
 }
 
 export function sessionSecret() {
@@ -29,7 +34,11 @@ export function uploadDir() {
 }
 
 export function projectRoot() {
-  return process.env.PROJECT_ROOT || require("path").resolve(process.cwd(), "../..");
+  return process.env.PROJECT_ROOT || path.resolve(process.cwd(), "../..");
+}
+
+export function ankiScriptsDir() {
+  return path.join(projectRoot(), "scripts/anki");
 }
 
 export function ankiDeck() {
