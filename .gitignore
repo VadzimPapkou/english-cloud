@@ -3,6 +3,8 @@ node_modules/
 dist/
 .env
 *.log
+**/__pycache__/
+*.pyc
 data/uploads/*
 !data/uploads/.gitkeep
 data/anki/

@@ -42,5 +42,7 @@ def get_config() -> dict:
         "anki_known_interval_days": int(
             os.environ.get("ANKI_KNOWN_INTERVAL_DAYS", "21")
         ),
+        "groq_api_key": os.environ.get("GROQ_API_KEY", ""),
+        "groq_model": os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
         "project_root": PROJECT_ROOT,
     }
