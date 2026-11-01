@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LookupResult, WordHighlight } from "@/lib/types";
 import { cefrLevelColor } from "@/lib/cefr";
 import { usePlaybackHold } from "@/components/playback-hold";
@@ -75,9 +76,13 @@ export function WordToken({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeMenu();
     };
-    window.addEventListener("mousedown", onDown);
+    // Defer so the opening click does not immediately dismiss the menu.
+    const timer = window.setTimeout(() => {
+      window.addEventListener("mousedown", onDown);
+    }, 0);
     window.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
     };
@@ -120,59 +125,65 @@ export function WordToken({
       >
         {text}
       </button>
-      {open ? (
-        <div
-          ref={menuRef}
-          className="fixed z-[80] min-w-44 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] py-1 shadow-lg"
-          style={{ left: pos.x, top: pos.y }}
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="border-b border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-muted-foreground)]">
-            <span className="font-medium text-[var(--color-foreground)]">
-              {lemma}
-            </span>
-            {info?.cefr ? (
-              <span className={`ml-2 rounded px-1.5 py-0.5 ${cefr?.badge || ""}`}>
-                {info.cefr}
-              </span>
-            ) : null}
-            {info?.status ? (
-              <span className="ml-2">{info.status}</span>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onCreateCard();
-            }}
-          >
-            Create Anki card
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onMarkKnown();
-            }}
-          >
-            Mark known
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onIgnore();
-            }}
-          >
-            Ignore
-          </button>
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              className="fixed z-[200] min-w-44 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] py-1 shadow-lg"
+              style={{ left: pos.x, top: pos.y }}
+              role="menu"
+              onClick={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <div className="border-b border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-muted-foreground)]">
+                <span className="font-medium text-[var(--color-foreground)]">
+                  {lemma}
+                </span>
+                {info?.cefr ? (
+                  <span
+                    className={`ml-2 rounded px-1.5 py-0.5 ${cefr?.badge || ""}`}
+                  >
+                    {info.cefr}
+                  </span>
+                ) : null}
+                {info?.status ? (
+                  <span className="ml-2">{info.status}</span>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
+                onClick={() => {
+                  closeMenu();
+                  actions.onCreateCard();
+                }}
+              >
+                Create Anki card
+              </button>
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
+                onClick={() => {
+                  closeMenu();
+                  actions.onMarkKnown();
+                }}
+              >
+                Mark known
+              </button>
+              <button
+                type="button"
+                className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
+                onClick={() => {
+                  closeMenu();
+                  actions.onIgnore();
+                }}
+              >
+                Ignore
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

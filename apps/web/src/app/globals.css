@@ -57,7 +57,8 @@ textarea {
   position: absolute;
   inset-inline: 0;
   bottom: max(4.75rem, 12%);
-  z-index: 6;
+  /* Above media chrome hit-targets in the caption band; controls stay usable at the bottom edge. */
+  z-index: 35;
   display: flex;
   justify-content: center;
   padding-inline: 0.75rem;
@@ -79,7 +80,7 @@ textarea {
   text-wrap: balance;
   box-shadow: 0 8px 28px color-mix(in oklab, #000 35%, transparent);
   backdrop-filter: blur(8px);
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .subtitle-cue .subtitle-word {
