@@ -45,7 +45,7 @@ npm run dev
 
 ## App tabs
 
-- **Video** — separate video + subtitle upload, mobile-friendly stacked layout, playhead↔cue sync, hover/touch pause, word context-menu hooks (create card / known / ignore).
+- **Video** — Video.js player with in-player subtitle overlay, word hover pauses playback, LMB/RMB opens Anki/known/ignore menu; side cue list for seek.
 - **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
 
 ## Cloud Agent

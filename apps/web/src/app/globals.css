@@ -49,6 +49,80 @@ textarea {
   outline: 1px solid color-mix(in oklab, var(--color-accent) 35%, transparent);
 }
 
+.episode-video-skin {
+  position: relative;
+}
+
+.subtitle-overlay {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(4.75rem, 12%);
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  padding-inline: 0.75rem;
+  pointer-events: none;
+}
+
+.subtitle-cue {
+  margin: 0;
+  max-width: min(52rem, 100%);
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.65rem;
+  background: color-mix(in oklab, #0b1220 72%, transparent);
+  color: #f8fafc;
+  font-size: clamp(1rem, 2.4vw, 1.45rem);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 8px 28px color-mix(in oklab, #000 35%, transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.subtitle-cue .subtitle-word {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.subtitle-cue .subtitle-word:hover,
+.subtitle-cue .subtitle-word:focus-visible {
+  background: color-mix(in oklab, #fbbf24 45%, transparent);
+  color: #fff7ed;
+  outline: none;
+}
+
+.subtitle-cue .hl-unknown {
+  background: color-mix(in oklab, #f59e0b 42%, transparent);
+}
+
+.subtitle-cue .hl-learning {
+  background: color-mix(in oklab, #2dd4bf 35%, transparent);
+  color: #ecfeff;
+}
+
+.subtitle-cue .hl-known,
+.subtitle-cue .hl-ignored,
+.subtitle-cue .hl-auto-familiar {
+  color: color-mix(in oklab, #e2e8f0 75%, transparent);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .subtitle-overlay {
+    bottom: max(5.25rem, 14%);
+  }
+
+  .subtitle-cue {
+    font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+    padding: 0.4rem 0.7rem;
+  }
+}
+
 .hl-unknown {
   background: color-mix(in oklab, #f59e0b 28%, transparent);
   font-weight: 600;
