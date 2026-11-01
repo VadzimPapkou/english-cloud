@@ -29,10 +29,6 @@ export function ankiSyncPublicUrl() {
   );
 }
 
-export function uploadDir() {
-  return requireEnv("UPLOAD_DIR", "./data/uploads");
-}
-
 export function projectRoot() {
   return process.env.PROJECT_ROOT || path.resolve(process.cwd(), "../..");
 }

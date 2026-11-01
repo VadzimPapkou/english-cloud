@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Create/update an Anki vocab note from Cambridge (US audio + IPA + defs).
-
-Same entrypoint for Cursor skill and viewer “create card” API.
+"""Create/update an Anki vocab note from Cambridge + Groq AI RU glosses.
 
 Usage (from repo root):
   python3 scripts/anki/create_empty_note.py --lemma huddle [--context "..."] [--user Default]
   npm run anki:create -- --lemma huddle
 
-Fills Word, Phonetic, Sound, Definitions, Examples, Translation (RU from Cambridge).
-Leaves Mnemonic / Image / Origin empty for the agent / anki-fill-card skill.
+Fills Word, Phonetic, Sound, Definitions, Examples, Translation
+(Cambridge RU + Groq AI glosses). Leaves Image / Origin empty.
 """
 
 from __future__ import annotations
@@ -32,7 +30,12 @@ from cambridge import (
 from db_util import connect, get_user_id, upsert_user_word
 from ensure_model import ensure_model
 from env_util import get_config
-from update_note_fields import compose_context, refresh_cambridge_translation
+from groq_translate import GroqError, translate_senses
+from update_note_fields import (
+    compose_context,
+    merge_translation_with_ai,
+    refresh_cambridge_translation,
+)
 
 
 def _safe_media_name(lemma: str) -> str:
@@ -65,7 +68,7 @@ def create_empty_note(
     context: str = "",
     user: str = "Default",
     allow_duplicate: bool = False,
-    mnemonic: str = "",
+    skip_ai: bool = False,
 ) -> dict:
     cfg = get_config()
     lemma = lemma.strip().lower()
@@ -77,12 +80,20 @@ def create_empty_note(
     examples = format_examples(entry.senses, entry.corpus_examples)
     cambridge_translation = format_translations(entry.translations_ru)
 
+    ai_glosses: list[str] = []
+    ai_error: str | None = None
+    if not skip_ai:
+        try:
+            ai_glosses = translate_senses(lemma, entry.senses, context=context)
+        except GroqError as e:
+            ai_error = str(e)
+
     ac = AnkiConnect()
     ensure_model(ac)
     sound = _store_us_audio(ac, lemma, entry.audio_us_url)
 
     existing_id = _find_note_id(ac, cfg["anki_deck"], lemma)
-    # On refresh, keep agent AI glosses; only replace the Cambridge portion.
+    # On refresh, keep prior AI glosses unless Groq returned new ones.
     existing_translation = ""
     if existing_id is not None:
         try:
@@ -93,6 +104,8 @@ def create_empty_note(
         except AnkiConnectError:
             existing_translation = ""
     translation = refresh_cambridge_translation(existing_translation, cambridge_translation)
+    if ai_glosses:
+        translation = merge_translation_with_ai(translation, ai_glosses)
 
     cambridge_fields = {
         "Word": lemma,
@@ -102,17 +115,13 @@ def create_empty_note(
         "Examples": examples,
         "Translation": translation,
     }
-    # Agent-filled fields: set on create; on update only when explicitly passed.
     optional_fields: dict[str, str] = {}
-    if mnemonic.strip():
-        optional_fields["Mnemonic"] = mnemonic.strip()
     context_html = compose_context(context) if context.strip() else ""
     if context_html:
         optional_fields["Context"] = context_html
 
     create_fields = {
         **cambridge_fields,
-        "Mnemonic": mnemonic.strip(),
         "Context": context_html,
         **optional_fields,
     }
@@ -133,7 +142,6 @@ def create_empty_note(
         note_id = existing_id
         update_fields = {**cambridge_fields, **optional_fields}
         ac.invoke("updateNoteFields", note={"id": note_id, "fields": update_fields})
-        # Refresh tags: drop empty, ensure cambridge
         try:
             info = (ac.invoke("notesInfo", notes=[note_id]) or [None])[0] or {}
             tags = [t for t in (info.get("tags") or []) if t != "empty"]
@@ -154,16 +162,16 @@ def create_empty_note(
             note_id = _find_note_id(ac, cfg["anki_deck"], lemma)
             if note_id is None:
                 raise
-            # Duplicate race: preserve any AI block that landed on the other note.
             try:
                 info_d = (ac.invoke("notesInfo", notes=[note_id]) or [None])[0] or {}
                 existing_d = (
                     ((info_d.get("fields") or {}).get("Translation") or {}).get("value")
                     or ""
                 )
-                cambridge_fields["Translation"] = refresh_cambridge_translation(
-                    existing_d, cambridge_translation
-                )
+                merged = refresh_cambridge_translation(existing_d, cambridge_translation)
+                if ai_glosses:
+                    merged = merge_translation_with_ai(merged, ai_glosses)
+                cambridge_fields["Translation"] = merged
             except AnkiConnectError:
                 pass
             update_fields = {**cambridge_fields, **optional_fields}
@@ -203,23 +211,24 @@ def create_empty_note(
         "definitions": definitions,
         "examples": examples,
         "translation": translation,
-        "mnemonic": mnemonic.strip(),
-        "source": "cambridge",
+        "translation_ai": ai_glosses or None,
+        "ai_error": ai_error,
+        "source": "cambridge+groq" if ai_glosses else "cambridge",
     }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(
-        description="Create Anki vocab note from Cambridge Dictionary (US)"
+        description="Create Anki vocab note from Cambridge + Groq AI RU glosses"
     )
     ap.add_argument("--lemma", required=True)
     ap.add_argument("--context", default="")
     ap.add_argument("--user", default="Default")
     ap.add_argument("--allow-duplicate", action="store_true")
     ap.add_argument(
-        "--mnemonic",
-        default="",
-        help="optional; normally left empty for anki-fill-card skill",
+        "--skip-ai",
+        action="store_true",
+        help="skip Groq AI glosses (Cambridge Translation only)",
     )
     args = ap.parse_args()
     try:
@@ -228,7 +237,7 @@ def main() -> None:
             context=args.context,
             user=args.user,
             allow_duplicate=args.allow_duplicate,
-            mnemonic=args.mnemonic,
+            skip_ai=args.skip_ai,
         )
     except (AnkiConnectError, CambridgeError, ValueError, FileNotFoundError) as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))

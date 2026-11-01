@@ -15,10 +15,13 @@ Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (
 
 ```bash
 cp .env.example .env
+# set GROQ_API_KEY in .env (AI RU glosses on card create)
 docker compose up --build
 ```
 
 Open http://localhost:3000 and sign in with **admin / admin**.
+
+Card create pulls Cambridge fields, then calls **Groq** for AI Russian glosses only (appended under an `AI` heading in Translation). No Cursor skills / mnemonics.
 
 ### Migrate vocab from local `english` sqlite
 
@@ -45,7 +48,7 @@ npm run dev
 
 ## App tabs
 
-- **Video** — Video.js player with in-player subtitle overlay, word hover pauses playback, LMB/RMB opens Anki/known/ignore menu; side cue list for seek.
+- **Video** — local video + subtitle files in the browser (no server upload); Video.js player with in-player subtitle overlay, word hover pauses playback, LMB/RMB opens Anki/known/ignore menu; side cue list for seek.
 - **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
 
 ## Cloud Agent

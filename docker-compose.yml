@@ -68,14 +68,13 @@ services:
       ANKI_SYNC_PASS: admin
       ANKI_DECK: ${ANKI_DECK:-English::Cloud}
       ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       SKIP_VOCAB_DB: "1"
-      UPLOAD_DIR: /data/uploads
       PROJECT_ROOT: /app
       NEXT_PUBLIC_ANKI_SYNC_PUBLIC_URL: ${ANKI_SYNC_PUBLIC_URL:-http://localhost:8080/}
     ports:
       - "${WEB_PORT:-3000}:3000"
-    volumes:
-      - upload_data:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,4 +85,3 @@ volumes:
   postgres_data:
   anki_sync_data:
   anki_data:
-  upload_data:

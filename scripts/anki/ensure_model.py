@@ -2,8 +2,9 @@
 """Create (or migrate) the English Vocab Enrich note type + card templates.
 
 Cambridge fills Word / Phonetic / Sound / Definitions / Examples / Translation.
-Mnemonic, Image, Origin, and AI Translation supplements are optional (agent).
+Groq appends AI RU glosses into Translation. Image / Origin stay optional.
 Translation stays hidden until Show; AI glosses sit under one AI heading.
+Mnemonic has been removed.
 """
 
 from __future__ import annotations
@@ -20,12 +21,14 @@ FIELDS = [
     "Sound",
     "Definitions",
     "Examples",
-    "Mnemonic",
     "Image",
     "Origin",
     "Translation",
     "Context",
 ]
+
+# Dropped from the model; removed on migrate when AnkiConnect allows it.
+REMOVED_FIELDS = ["Mnemonic", "Associations"]
 
 # Kept on old notes; still migrated if missing so we don't break templates that reference them.
 LEGACY_FIELDS = ["Morphology", "Etymology"]
@@ -115,13 +118,6 @@ BACK = f"""
     <div class="body rich">{{{{Examples}}}}</div>
   </div>
   {{{{/Examples}}}}
-
-  {{{{#Mnemonic}}}}
-  <div class="section">
-    <div class="label">Mnemonic</div>
-    <div class="body rich mnemonic">{{{{Mnemonic}}}}</div>
-  </div>
-  {{{{/Mnemonic}}}}
 
   {{{{#Image}}}}
   <div class="section">
@@ -257,8 +253,6 @@ CSS = """
 .body.rich {
   white-space: normal;
 }
-.body.mnemonic img,
-.mnemonic-img,
 .body.scene-image img,
 .scene-img {
   display: block;
@@ -266,13 +260,9 @@ CSS = """
   max-height: 14rem;
   width: auto;
   height: auto;
-  margin-top: 0.65rem;
+  margin-top: 0;
   border-radius: 0.5rem;
   object-fit: contain;
-}
-.body.scene-image img,
-.scene-img {
-  margin-top: 0;
 }
 .sense-list {
   display: flex;
@@ -379,23 +369,24 @@ def _update_templates(ac: AnkiConnect, model_name: str) -> None:
 
 
 def _migrate_fields(ac: AnkiConnect, model_name: str, fields: list[str]) -> list[str]:
-    """Rename Associations→Mnemonic, add missing fields, reorder toward FIELDS."""
+    """Drop Mnemonic/Associations, add missing fields, reorder toward FIELDS."""
     changes: list[str] = []
 
-    if "Associations" in fields and "Mnemonic" not in fields:
-        ac.invoke(
-            "modelFieldRename",
-            modelName=model_name,
-            oldFieldName="Associations",
-            newFieldName="Mnemonic",
-        )
-        fields = [("Mnemonic" if f == "Associations" else f) for f in fields]
-        changes.append("renamed Associations→Mnemonic")
-    elif "Associations" in fields and "Mnemonic" in fields:
-        changes.append("both Associations and Mnemonic present — leave Associations")
+    for name in REMOVED_FIELDS:
+        if name not in fields:
+            continue
+        try:
+            ac.invoke(
+                "modelFieldRemove",
+                modelName=model_name,
+                fieldName=name,
+            )
+            fields = [f for f in fields if f != name]
+            changes.append(f"removed {name}")
+        except AnkiConnectError as e:
+            changes.append(f"could not remove {name}: {e}")
 
-    wanted = list(FIELDS)
-    for name in wanted:
+    for name in FIELDS:
         if name not in fields:
             index = len(fields)
             if "Translation" in fields:
