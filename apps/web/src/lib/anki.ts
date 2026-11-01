@@ -1,0 +1,89 @@
+import { spawn } from "child_process";
+import path from "path";
+import { ankiConnectUrl, ankiDeck, projectRoot } from "./env";
+
+export async function invokeAnki<T = unknown>(
+  action: string,
+  params: Record<string, unknown> = {},
+  timeoutMs = 15000,
+): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
+  const url = ankiConnectUrl();
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, version: 6, params }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const body = (await res.json()) as { result?: T; error?: string | null };
+    if (body.error) return { ok: false, error: String(body.error) };
+    return { ok: true, result: body.result as T };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+export async function pingAnki() {
+  const res = await invokeAnki<number>("version", {}, 3000);
+  if (!res.ok) return { ok: false as const, error: res.error };
+  return { ok: true as const, version: res.result };
+}
+
+export async function syncAnki() {
+  return invokeAnki("sync", {}, 180000);
+}
+
+function runPython(script: string, args: string[], timeoutMs = 90000) {
+  const root = projectRoot();
+  const scriptPath = path.join(root, "scripts/anki", script);
+  return new Promise<{ ok: boolean; data?: unknown; error?: string; raw: string }>((resolve) => {
+    const child = spawn("python3", [scriptPath, ...args], {
+      cwd: root,
+      env: {
+        ...process.env,
+        ANKI_CONNECT_URL: ankiConnectUrl(),
+        ANKI_DECK: ankiDeck(),
+        SKIP_VOCAB_DB: "1",
+      },
+    });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      resolve({ ok: false, error: `timeout ${timeoutMs}ms`, raw: stdout + stderr });
+    }, timeoutMs);
+    child.stdout.on("data", (d) => (stdout += d.toString()));
+    child.stderr.on("data", (d) => (stderr += d.toString()));
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      const raw = (stdout || stderr).trim();
+      try {
+        const data = JSON.parse(stdout.trim());
+        if (data?.ok === false) {
+          resolve({ ok: false, error: data.error || "script failed", data, raw });
+        } else {
+          resolve({ ok: code === 0, data, error: code === 0 ? undefined : data?.error || stderr, raw });
+        }
+      } catch {
+        resolve({
+          ok: false,
+          error: stderr.trim() || raw || `exit ${code}`,
+          raw,
+        });
+      }
+    });
+  });
+}
+
+export function createEmptyCard(opts: { lemma: string; context?: string; user?: string }) {
+  const args = ["--lemma", opts.lemma, "--user", opts.user || "admin"];
+  if (opts.context) args.push("--context", opts.context);
+  return runPython("create_empty_note.py", args, 90000);
+}
+
+export function lookupCambridge(lemma: string) {
+  return runPython("lookup_cambridge.py", ["--lemma", lemma, "--no-audio"], 60000);
+}

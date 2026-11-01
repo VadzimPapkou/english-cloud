@@ -1,0 +1,13 @@
+{
+  "name": "english-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev --prefix apps/web",
+    "build": "npm run build --prefix apps/web",
+    "start": "npm run start --prefix apps/web",
+    "migrate": "npm run migrate --prefix apps/web",
+    "migrate:vocab": "python3 scripts/migrate_vocab.py",
+    "web:install": "npm install --prefix apps/web"
+  }
+}

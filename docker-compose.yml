@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: english
+      POSTGRES_PASSWORD: english
+      POSTGRES_DB: english
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U english -d english"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  anki-sync:
+    build:
+      context: ./docker/anki-sync
+    environment:
+      SYNC_USER1: admin:admin
+      SYNC_HOST: 0.0.0.0
+      SYNC_PORT: "8080"
+      SYNC_BASE: /anki_data
+    ports:
+      - "${ANKI_SYNC_PORT:-8080}:8080"
+    volumes:
+      - anki_sync_data:/anki_data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  anki:
+    build:
+      context: ./docker/anki
+    environment:
+      ANKI_COLLECTION_PATH: /data/collection.anki2
+      ANKICONNECT_PORT: "8765"
+      ANKICONNECT_BIND: 0.0.0.0
+      ANKIWEB_URL: http://anki-sync:8080/
+      ANKI_SYNC_URL: http://anki-sync:8080/
+      ANKICONNECT_ANKIWEB_USER: admin
+      ANKICONNECT_ANKIWEB_PASS: admin
+      ANKICONNECT_FULL_UPLOAD: "true"
+      SYNC_PERIOD_SECONDS: "300"
+    ports:
+      - "${ANKI_CONNECT_PORT:-8765}:8765"
+    volumes:
+      - anki_data:/data
+    depends_on:
+      anki-sync:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    environment:
+      DATABASE_URL: postgres://english:english@postgres:5432/english
+      SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-me-32chars}
+      ANKI_CONNECT_URL: http://anki:8765
+      ANKI_SYNC_PUBLIC_URL: ${ANKI_SYNC_PUBLIC_URL:-http://localhost:8080/}
+      ANKI_SYNC_USER: admin
+      ANKI_SYNC_PASS: admin
+      ANKI_DECK: ${ANKI_DECK:-English::Cloud}
+      ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
+      SKIP_VOCAB_DB: "1"
+      UPLOAD_DIR: /data/uploads
+      PROJECT_ROOT: /app
+      NEXT_PUBLIC_ANKI_SYNC_PUBLIC_URL: ${ANKI_SYNC_PUBLIC_URL:-http://localhost:8080/}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - upload_data:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      anki:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  anki_sync_data:
+  anki_data:
+  upload_data:
