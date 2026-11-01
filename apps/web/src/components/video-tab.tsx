@@ -4,90 +4,62 @@ import {
   FormEvent,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
-import { formatCueTime, type VttCue } from "@/lib/vtt";
+import { formatCueTime, parseSubtitleFile, type VttCue } from "@/lib/vtt";
 import { WordToken, type WordActions } from "@/components/word-token";
-
-type MediaItem = { id: number; title: string; created_at: string };
 
 export function VideoTab() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cueListRef = useRef<HTMLDivElement>(null);
   const cueEls = useRef<Map<number, HTMLDivElement>>(new Map());
   const wasPlaying = useRef(false);
   const hoverPaused = useRef(false);
+  const videoUrlRef = useRef<string | null>(null);
 
-  const [items, setItems] = useState<MediaItem[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [cues, setCues] = useState<VttCue[]>([]);
   const [lookup, setLookup] = useState<Record<string, LookupResult>>({});
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [title, setTitle] = useState("");
+  const [displayTitle, setDisplayTitle] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [subFile, setSubFile] = useState<File | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refreshList = useCallback(async () => {
-    const res = await fetch("/api/media");
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      setError(data.error || "failed to list media");
-      return;
+  useEffect(() => {
+    return () => {
+      if (videoUrlRef.current) {
+        URL.revokeObjectURL(videoUrlRef.current);
+        videoUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const loadLookup = useCallback(async (nextCues: VttCue[]) => {
+    const lemmas = new Set<string>();
+    for (const cue of nextCues) {
+      for (const tok of tokenizeLine(cue.text)) {
+        if (tok.isWord && tok.lemma) lemmas.add(tok.lemma);
+      }
     }
-    setItems(data.items);
-    if (!selectedId && data.items[0]) setSelectedId(data.items[0].id);
-  }, [selectedId]);
-
-  useEffect(() => {
-    void refreshList();
-  }, [refreshList]);
-
-  useEffect(() => {
-    if (selectedId == null) {
-      setCues([]);
+    if (lemmas.size === 0) {
       setLookup({});
       return;
     }
-    let cancelled = false;
-    (async () => {
-      setError(null);
-      const res = await fetch(`/api/media/${selectedId}/cues`);
-      const data = await res.json();
-      if (cancelled) return;
-      if (!res.ok || !data.ok) {
-        setError(data.error || "failed to load cues");
-        return;
-      }
-      setCues(data.cues);
-      const lemmas = new Set<string>();
-      for (const cue of data.cues as VttCue[]) {
-        for (const tok of tokenizeLine(cue.text)) {
-          if (tok.isWord && tok.lemma) lemmas.add(tok.lemma);
-        }
-      }
-      if (lemmas.size === 0) {
-        setLookup({});
-        return;
-      }
-      const lookRes = await fetch("/api/words/lookup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lemmas: [...lemmas] }),
-      });
-      const lookData = await lookRes.json();
-      if (!cancelled && lookRes.ok) setLookup(lookData.lookup || {});
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedId]);
+    const lookRes = await fetch("/api/words/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lemmas: [...lemmas] }),
+    });
+    const lookData = await lookRes.json();
+    if (lookRes.ok) setLookup(lookData.lookup || {});
+    else setLookup({});
+  }, []);
 
   const onTimeUpdate = useCallback(() => {
     const t = videoRef.current?.currentTime ?? 0;
@@ -192,32 +164,39 @@ export function VideoTab() {
     [],
   );
 
-  async function onUpload(e: FormEvent) {
+  async function onOpen(e: FormEvent) {
     e.preventDefault();
     if (!videoFile || !subFile) {
       setError("Choose both a video file and a subtitle (.vtt/.srt)");
       return;
     }
+    const subName = subFile.name.toLowerCase();
+    if (!subName.endsWith(".vtt") && !subName.endsWith(".srt")) {
+      setError("subtitle must be .vtt or .srt");
+      return;
+    }
+
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
-      const form = new FormData();
-      form.set("title", title || videoFile.name);
-      form.set("video", videoFile);
-      form.set("subtitle", subFile);
-      const res = await fetch("/api/media/upload", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setError(data.error || "upload failed");
+      const text = await subFile.text();
+      const nextCues = parseSubtitleFile(text, subFile.name);
+      if (nextCues.length === 0) {
+        setError("No subtitle cues found in the file");
         return;
       }
-      setMessage(`Uploaded “${data.title}”`);
-      setTitle("");
-      setVideoFile(null);
-      setSubFile(null);
-      await refreshList();
-      setSelectedId(data.id);
+
+      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+      const url = URL.createObjectURL(videoFile);
+      videoUrlRef.current = url;
+
+      setVideoUrl(url);
+      setCues(nextCues);
+      setActiveIdx(null);
+      setDisplayTitle(title.trim() || videoFile.name);
+      setMessage(`Opened “${title.trim() || videoFile.name}” · ${nextCues.length} cues`);
+      await loadLookup(nextCues);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -225,22 +204,17 @@ export function VideoTab() {
     }
   }
 
-  const selected = useMemo(
-    () => items.find((i) => i.id === selectedId) || null,
-    [items, selectedId],
-  );
-
   return (
     <section className="space-y-4">
       <form
-        onSubmit={onUpload}
+        onSubmit={onOpen}
         className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 sm:p-5"
       >
         <h2 className="font-[family-name:var(--font-heading)] text-xl">
-          Upload episode
+          Open episode
         </h2>
         <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Separate video and subtitle files (VTT preferred; SRT accepted).
+          Video and subtitles stay in the browser — nothing is uploaded.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="block space-y-1 text-sm sm:col-span-1">
@@ -276,37 +250,20 @@ export function VideoTab() {
           disabled={busy}
           className="mt-4 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-[var(--color-accent-foreground)] disabled:opacity-60"
         >
-          {busy ? "Uploading…" : "Upload"}
+          {busy ? "Opening…" : "Open"}
         </button>
       </form>
 
-      {items.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSelectedId(item.id)}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                selectedId === item.id
-                  ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-foreground)]"
-                  : "border-[var(--color-border)] bg-white"
-              }`}
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
-      ) : (
+      {!videoUrl ? (
         <p className="text-sm text-[var(--color-muted-foreground)]">
-          No media yet — upload a video + subtitles to start.
+          Choose a local video + subtitles to start.
         </p>
-      )}
+      ) : null}
 
       {message ? <p className="text-sm text-teal-800">{message}</p> : null}
       {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
 
-      {selectedId != null ? (
+      {videoUrl ? (
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div
             className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-black"
@@ -317,21 +274,20 @@ export function VideoTab() {
           >
             <video
               ref={videoRef}
-              key={selectedId}
+              key={videoUrl}
               className="aspect-video w-full"
               controls
               playsInline
               preload="metadata"
-              src={`/api/media/${selectedId}/video`}
+              src={videoUrl}
               onTimeUpdate={onTimeUpdate}
             />
             <div className="border-t border-white/10 bg-black/80 px-3 py-2 text-xs text-white/70">
-              {selected?.title || "Video"} · hover/touch pauses for reading
+              {displayTitle || "Video"} · hover/touch pauses for reading
             </div>
           </div>
 
           <div
-            ref={cueListRef}
             className="max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]"
             onMouseEnter={pauseForHover}
             onMouseLeave={resumeAfterHover}

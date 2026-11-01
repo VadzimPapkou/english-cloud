@@ -45,7 +45,7 @@ npm run dev
 
 ## App tabs
 
-- **Video** — separate video + subtitle upload, mobile-friendly stacked layout, playhead↔cue sync, hover/touch pause, word context-menu hooks (create card / known / ignore).
+- **Video** — local video + subtitle files in the browser (no server upload), mobile-friendly stacked layout, playhead↔cue sync, hover/touch pause, word context-menu hooks (create card / known / ignore).
 - **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
 
 ## Cloud Agent

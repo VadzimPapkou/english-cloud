@@ -46,15 +46,6 @@ export type CambridgeLookup = {
   source: "cambridge";
 };
 
-export type MediaAsset = {
-  id: number;
-  user_id: number;
-  title: string;
-  video_path: string;
-  subtitle_path: string;
-  created_at: string;
-};
-
 export type SyncEvent = {
   id: number;
   kind: string;
