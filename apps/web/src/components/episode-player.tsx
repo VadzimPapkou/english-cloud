@@ -5,10 +5,12 @@ import "@videojs/react/video/skin.css";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
 import { PlaybackHoldProvider } from "@/components/playback-hold";
 import { SubtitleOverlay } from "@/components/subtitle-overlay";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
 import { formatCueTime, type VttCue } from "@/lib/vtt";
 import { tokenizeLine } from "@/lib/lemma";
 import { WordToken, type WordActions } from "@/components/word-token";
+import { cn } from "@/lib/utils";
 
 type Props = {
   src: string;
@@ -42,49 +44,49 @@ function CueSidebar({
   }
 
   return (
-    <div className="max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]">
-      <div className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-card)] px-4 py-2 text-sm font-medium">
-        All cues · click word for Anki
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="sticky top-0 z-10 border-b bg-card px-4 py-2 text-sm font-medium">
+        All cues · right-click a word
       </div>
-      <div className="space-y-1 p-2 sm:p-3">
-        {cues.map((cue, i) => (
-          <div
-            key={cue.index}
-            className={`flex cursor-pointer gap-3 rounded-xl px-3 py-2 text-[0.98rem] leading-relaxed ${
-              activeIdx === i ? "cue-active" : "hover:bg-[var(--color-muted)]"
-            }`}
-            onClick={() => {
-              void store.seek(cue.startSec + 0.01);
-              void store.play();
-            }}
-          >
-            <time className="w-12 shrink-0 pt-0.5 font-mono text-xs text-[var(--color-muted-foreground)]">
-              {formatCueTime(cue.start)}
-            </time>
-            <p className="min-w-0 flex-1">
-              {tokenizeLine(cue.text).map((tok, ti) =>
-                tok.isWord && tok.lemma ? (
-                  <WordToken
-                    key={`${cue.index}-${ti}`}
-                    text={tok.text}
-                    lemma={tok.lemma}
-                    info={lookup[tok.lemma]}
-                    actions={makeActions(tok.lemma, cue.text)}
-                    interactive
-                  />
-                ) : (
-                  <span key={`${cue.index}-${ti}`}>{tok.text}</span>
-                ),
+      <ScrollArea className="h-[min(70vh,720px)]">
+        <div className="flex flex-col gap-1 p-2 sm:p-3">
+          {cues.map((cue, i) => (
+            <div
+              key={cue.index}
+              className={cn(
+                "flex cursor-pointer gap-3 rounded-lg px-3 py-2 text-[0.98rem] leading-relaxed",
+                activeIdx === i && "cue-active",
               )}
-            </p>
-          </div>
-        ))}
-        {cues.length === 0 ? (
-          <p className="p-4 text-sm text-[var(--color-muted-foreground)]">
-            No cues loaded.
-          </p>
-        ) : null}
-      </div>
+              onClick={() => {
+                void store.seek(cue.startSec + 0.01);
+                void store.play();
+              }}
+            >
+              <time className="w-12 shrink-0 pt-0.5 font-mono text-xs text-muted-foreground">
+                {formatCueTime(cue.start)}
+              </time>
+              <p className="min-w-0 flex-1">
+                {tokenizeLine(cue.text).map((tok, ti) =>
+                  tok.isWord && tok.lemma ? (
+                    <WordToken
+                      key={`${cue.index}-${ti}`}
+                      text={tok.text}
+                      lemma={tok.lemma}
+                      info={lookup[tok.lemma]}
+                      actions={makeActions(tok.lemma, cue.text)}
+                    />
+                  ) : (
+                    <span key={`${cue.index}-${ti}`}>{tok.text}</span>
+                  ),
+                )}
+              </p>
+            </div>
+          ))}
+          {cues.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">No cues loaded.</p>
+          ) : null}
+        </div>
+      </ScrollArea>
     </div>
   );
 }
@@ -100,7 +102,7 @@ export function EpisodePlayer({
     <VideoPlayer>
       <PlaybackHoldProvider>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-black shadow-sm">
+          <div className="overflow-hidden rounded-xl border bg-black shadow-sm">
             <VideoSkin
               className="episode-video-skin"
               style={
@@ -125,7 +127,7 @@ export function EpisodePlayer({
             </VideoSkin>
             {title ? (
               <div className="border-t border-white/10 bg-black/80 px-3 py-2 text-xs text-white/70">
-                {title} · hover a subtitle word to pause · click for Anki
+                {title} · hover overlay word to pause · right-click for menu
               </div>
             ) : null}
           </div>

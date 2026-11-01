@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnkiSyncTab } from "@/components/anki-sync-tab";
 import { VideoTab } from "@/components/video-tab";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type Tab = "video" | "anki";
 
@@ -42,25 +44,25 @@ export function AppShell() {
   }
 
   if (error) {
-    return <main className="p-6 text-[var(--color-danger)]">{error}</main>;
+    return <main className="p-6 text-destructive">{error}</main>;
   }
   if (!me) {
-    return <main className="p-6 text-[var(--color-muted-foreground)]">Loading…</main>;
+    return <main className="p-6 text-muted-foreground">Loading…</main>;
   }
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-3 pb-8 pt-4 sm:px-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div>
           <h1 className="font-[family-name:var(--font-heading)] text-2xl tracking-tight sm:text-3xl">
             English Cloud
           </h1>
-          <p className="text-sm text-[var(--color-muted-foreground)]">
+          <p className="text-sm text-muted-foreground">
             {me.username} · base {me.base_level}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <nav className="flex rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-1">
+          <nav className="flex rounded-xl border bg-card p-1">
             {(
               [
                 ["video", "Video"],
@@ -71,23 +73,20 @@ export function AppShell() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium",
                   tab === id
-                    ? "bg-[var(--color-accent)] text-[var(--color-accent-foreground)]"
-                    : "text-[var(--color-muted-foreground)]"
-                }`}
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground",
+                )}
               >
                 {label}
               </button>
             ))}
           </nav>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-lg border border-[var(--color-border)] bg-white px-3 py-1.5 text-sm"
-          >
+          <Button type="button" variant="outline" onClick={logout}>
             Log out
-          </button>
+          </Button>
         </div>
       </header>
 

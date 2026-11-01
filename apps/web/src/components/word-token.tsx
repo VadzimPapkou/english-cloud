@@ -1,17 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { LookupResult, WordHighlight } from "@/lib/types";
-import { cefrLevelColor } from "@/lib/cefr";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import { ChevronLeftIcon, Volume2Icon } from "lucide-react";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { usePlaybackHold } from "@/components/playback-hold";
+import { cefrLevelColor } from "@/lib/cefr";
+import { cn } from "@/lib/utils";
+import type { CambridgeLookup, LookupResult, WordHighlight } from "@/lib/types";
 
-export type WordActions = {
-  onCreateCard: () => void;
-  onIgnore: () => void;
-  onMarkKnown: () => void;
-};
-
-const hlClass: Record<WordHighlight, string> = {
+const highlightClass: Record<WordHighlight, string> = {
   "auto-familiar": "hl-auto-familiar",
   learning: "hl-learning",
   known: "hl-known",
@@ -20,32 +32,258 @@ const hlClass: Record<WordHighlight, string> = {
   neutral: "hl-neutral",
 };
 
+export type WordActions = {
+  onCreateCard: () => void;
+  onIgnore: () => void;
+  onMarkKnown: () => void;
+};
+
 type Props = {
   text: string;
   lemma: string;
   info?: LookupResult;
   actions: WordActions;
-  /** Enable hover-to-pause + LMB/RMB context menu (subtitle interaction). */
-  interactive?: boolean;
+  /** Pause video while hovering / menu open (overlay only). */
+  pauseOnHover?: boolean;
+  /** Extra classes for dark overlay words. */
+  className?: string;
 };
 
-export function WordToken({
+type MenuView = "menu" | "cambridge";
+
+type CambridgeCacheEntry =
+  | { ok: true; data: CambridgeLookup }
+  | { ok: false; error: string };
+
+const cambridgeCache = new Map<
+  string,
+  Extract<CambridgeCacheEntry, { ok: true }>
+>();
+const cambridgeInflight = new Map<string, Promise<CambridgeCacheEntry>>();
+
+function cambridgeKey(lemma: string) {
+  return lemma.trim().toLowerCase();
+}
+
+function loadCambridge(lemma: string): Promise<CambridgeCacheEntry> {
+  const key = cambridgeKey(lemma);
+  const hit = cambridgeCache.get(key);
+  if (hit) return Promise.resolve(hit);
+
+  const pending = cambridgeInflight.get(key);
+  if (pending) return pending;
+
+  const req = fetch("/api/cambridge/lookup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lemma }),
+  })
+    .then(async (res) => {
+      const data = await res.json();
+      if (!data?.ok) {
+        return {
+          ok: false as const,
+          error: String(data?.error || "Cambridge lookup failed"),
+        };
+      }
+      const entry = { ok: true as const, data: data as CambridgeLookup };
+      cambridgeCache.set(key, entry);
+      return entry;
+    })
+    .catch((e) => ({
+      ok: false as const,
+      error: e instanceof Error ? e.message : String(e),
+    }))
+    .finally(() => {
+      cambridgeInflight.delete(key);
+    });
+
+  cambridgeInflight.set(key, req);
+  return req;
+}
+
+function pointerAnchor(x: number, y: number) {
+  return {
+    getBoundingClientRect: () =>
+      DOMRect.fromRect({ width: 0, height: 0, x, y }),
+  };
+}
+
+function posLabel(pos: string) {
+  const aliases: Record<string, string> = {
+    v: "verb",
+    n: "noun",
+    adj: "adjective",
+    adv: "adverb",
+    prep: "preposition",
+    conj: "conjunction",
+    pron: "pronoun",
+    excl: "exclamation",
+    exclam: "exclamation",
+  };
+  const key = pos.trim().toLowerCase().replace(/\.$/, "");
+  if (!key) return "";
+  return aliases[key] || key;
+}
+
+function CambridgePanel({
+  lemma,
+  entry,
+  loading,
+  error,
+  onBack,
+}: {
+  lemma: string;
+  entry: CambridgeLookup | null;
+  loading: boolean;
+  error: string | null;
+  onBack: () => void;
+}) {
+  const [showRu, setShowRu] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    setShowRu(false);
+  }, [entry?.lemma]);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.pause();
+      audioRef.current = null;
+    };
+  }, []);
+
+  const playUs = () => {
+    if (!entry?.audio_us_base64 && !entry?.audio_us_url) return;
+    audioRef.current?.pause();
+    const src = entry.audio_us_base64
+      ? `data:audio/mpeg;base64,${entry.audio_us_base64}`
+      : entry.audio_us_url;
+    const audio = new Audio(src);
+    audioRef.current = audio;
+    void audio.play().catch(() => {});
+  };
+
+  return (
+    <ContextMenuGroup>
+      <ContextMenuItem closeOnClick={false} onClick={onBack}>
+        <ChevronLeftIcon />
+        Back
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuLabel className="font-mono text-[10px] tracking-wide uppercase">
+        {entry?.lemma || lemma}
+        <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
+          · Cambridge
+        </span>
+      </ContextMenuLabel>
+
+      {loading ? (
+        <div className="px-1.5 py-2 text-xs text-muted-foreground">
+          Looking up…
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="px-1.5 py-2 text-xs text-destructive">{error}</div>
+      ) : null}
+
+      {entry ? (
+        <>
+          <div className="flex items-center gap-1.5 px-1.5 py-1">
+            <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground">
+              {entry.phonetic_us || "—"}
+            </span>
+            <button
+              type="button"
+              className={cn(
+                "inline-flex size-6 shrink-0 items-center justify-center rounded-md",
+                "text-foreground outline-hidden hover:bg-accent",
+                "disabled:pointer-events-none disabled:opacity-40",
+              )}
+              disabled={!entry.audio_us_base64 && !entry.audio_us_url}
+              aria-label="Play US pronunciation"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                playUs();
+              }}
+            >
+              <Volume2Icon className="size-3.5" />
+            </button>
+          </div>
+
+          <ContextMenuSeparator />
+
+          <div className="max-h-48 overflow-y-auto px-1.5 py-1">
+            <div className="flex flex-col gap-2">
+              {entry.senses.map((sense, i) => {
+                const pos = posLabel(sense.pos);
+                const prevPos =
+                  i > 0 ? posLabel(entry.senses[i - 1]!.pos) : null;
+                const showPos = pos && pos !== prevPos;
+                return (
+                  <div
+                    key={`${sense.pos}-${i}`}
+                    className="text-sm leading-snug"
+                  >
+                    {showPos ? (
+                      <div className="mb-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                        {pos}
+                      </div>
+                    ) : null}
+                    <div>{sense.definition}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {entry.translations_ru.length > 0 ? (
+            <>
+              <ContextMenuSeparator />
+              {showRu ? (
+                <div className="flex flex-col gap-0.5 px-1.5 py-1 text-sm leading-snug">
+                  {entry.translations_ru.map((t) => (
+                    <div key={t}>{t}</div>
+                  ))}
+                </div>
+              ) : (
+                <ContextMenuItem
+                  closeOnClick={false}
+                  onClick={() => setShowRu(true)}
+                >
+                  Show Russian translation
+                </ContextMenuItem>
+              )}
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </ContextMenuGroup>
+  );
+}
+
+function WordTokenInner({
   text,
   lemma,
   info,
   actions,
-  interactive = false,
+  pauseOnHover = false,
+  className,
 }: Props) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const menuRef = useRef<HTMLDivElement>(null);
+  const highlight = info?.highlight ?? "neutral";
+  const tokenClass = cn(
+    "subtitle-word inline cursor-pointer rounded-[3px] px-[1px] transition-colors hover:bg-stone-900/5",
+    highlightClass[highlight],
+    className,
+  );
+
   const hold = usePlaybackHold();
   const holding = useRef(false);
-  const highlight = info?.highlight ?? "neutral";
-  const cefr = cefrLevelColor(info?.cefr);
 
   function beginHold() {
-    if (!interactive || holding.current) return;
+    if (!pauseOnHover || holding.current) return;
     holding.current = true;
     hold.start();
   }
@@ -56,33 +294,65 @@ export function WordToken({
     hold.end();
   }
 
-  function openMenu(clientX: number, clientY: number) {
-    beginHold();
-    setPos({ x: clientX, y: clientY });
-    setOpen(true);
-  }
+  // Defer Base UI ContextMenu until first right-click so long cue lists
+  // don't mount thousands of MenuRoot instances up front.
+  const [menuReady, setMenuReady] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [bootAnchor, setBootAnchor] = useState<ReturnType<
+    typeof pointerAnchor
+  > | null>(null);
 
-  function closeMenu() {
-    setOpen(false);
-    releaseHold();
-  }
+  const [view, setView] = useState<MenuView>("menu");
+  const [cambridge, setCambridge] = useState<CambridgeLookup | null>(null);
+  const [cambridgeLoading, setCambridgeLoading] = useState(false);
+  const [cambridgeError, setCambridgeError] = useState<string | null>(null);
+  const cambridgeReq = useRef(0);
+
+  const applyCambridgeEntry = (entry: CambridgeCacheEntry) => {
+    if (entry.ok) {
+      setCambridge(entry.data);
+      setCambridgeError(null);
+      setCambridgeLoading(false);
+      return;
+    }
+    setCambridge(null);
+    setCambridgeError(entry.error);
+    setCambridgeLoading(false);
+  };
+
+  const ensureCambridge = () => {
+    const key = cambridgeKey(lemma);
+    const hit = cambridgeCache.get(key);
+    if (hit) {
+      applyCambridgeEntry(hit);
+      return;
+    }
+
+    setCambridgeLoading(true);
+    setCambridgeError(null);
+    if (!cambridgeInflight.has(key)) {
+      cambridgeReq.current += 1;
+    }
+    const reqId = cambridgeReq.current;
+    void loadCambridge(lemma).then((entry) => {
+      if (reqId !== cambridgeReq.current) return;
+      applyCambridgeEntry(entry);
+    });
+  };
+
+  const resetCambridge = () => {
+    cambridgeReq.current += 1;
+    setView("menu");
+    setCambridge(null);
+    setCambridgeLoading(false);
+    setCambridgeError(null);
+  };
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) closeMenu();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu();
-    };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeMenu closes over latest hold depth
-  }, [open]);
+    ensureCambridge();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when menu opens / lemma changes
+  }, [open, lemma]);
 
   useEffect(() => {
     return () => {
@@ -93,86 +363,118 @@ export function WordToken({
     };
   }, [hold]);
 
-  return (
-    <>
-      <button
-        type="button"
-        className={`subtitle-word inline rounded-sm px-0.5 ${hlClass[highlight]}`}
+  const openCambridge = () => {
+    setView("cambridge");
+    ensureCambridge();
+  };
+
+  const stopRowClick = (e: MouseEvent | PointerEvent) => {
+    e.stopPropagation();
+  };
+
+  if (!menuReady) {
+    return (
+      <span
+        className={tokenClass}
         title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
-        onPointerEnter={() => {
-          if (interactive) beginHold();
-        }}
+        onClick={stopRowClick}
+        onPointerEnter={() => beginHold()}
         onPointerLeave={() => {
-          if (interactive && !open) releaseHold();
+          if (!open) releaseHold();
         }}
         onContextMenu={(e) => {
-          if (!interactive) return;
           e.preventDefault();
           e.stopPropagation();
-          openMenu(e.clientX, e.clientY);
-        }}
-        onClick={(e) => {
-          if (!interactive) return;
-          e.preventDefault();
-          e.stopPropagation();
-          openMenu(e.clientX, e.clientY);
+          setBootAnchor(pointerAnchor(e.clientX, e.clientY));
+          setMenuReady(true);
+          setOpen(true);
+          beginHold();
         }}
       >
         {text}
-      </button>
-      {open ? (
-        <div
-          ref={menuRef}
-          className="fixed z-[80] min-w-44 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] py-1 shadow-lg"
-          style={{ left: pos.x, top: pos.y }}
-          role="menu"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="border-b border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-muted-foreground)]">
-            <span className="font-medium text-[var(--color-foreground)]">
-              {lemma}
-            </span>
-            {info?.cefr ? (
-              <span className={`ml-2 rounded px-1.5 py-0.5 ${cefr?.badge || ""}`}>
-                {info.cefr}
-              </span>
-            ) : null}
-            {info?.status ? (
-              <span className="ml-2">{info.status}</span>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onCreateCard();
+      </span>
+    );
+  }
+
+  return (
+    <ContextMenu
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) beginHold();
+        else {
+          releaseHold();
+          resetCambridge();
+        }
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) setBootAnchor(null);
+      }}
+    >
+      <ContextMenuTrigger
+        render={<span />}
+        className={tokenClass}
+        title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
+        onClick={stopRowClick}
+        onPointerEnter={() => beginHold()}
+        onPointerLeave={() => {
+          if (!open) releaseHold();
+        }}
+      >
+        {text}
+      </ContextMenuTrigger>
+      <ContextMenuContent
+        className={view === "cambridge" ? "w-72" : "w-52"}
+        anchor={bootAnchor ?? undefined}
+      >
+        {view === "cambridge" ? (
+          <CambridgePanel
+            lemma={lemma}
+            entry={cambridge}
+            loading={cambridgeLoading}
+            error={cambridgeError}
+            onBack={() => {
+              cambridgeReq.current += 1;
+              setView("menu");
+              setCambridgeLoading(false);
             }}
-          >
-            Create Anki card
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onMarkKnown();
-            }}
-          >
-            Mark known
-          </button>
-          <button
-            type="button"
-            className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-muted)]"
-            onClick={() => {
-              closeMenu();
-              actions.onIgnore();
-            }}
-          >
-            Ignore
-          </button>
-        </div>
-      ) : null}
-    </>
+          />
+        ) : (
+          <ContextMenuGroup>
+            <ContextMenuLabel className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] tracking-wide uppercase">
+              <span>{lemma}</span>
+              {info?.cefr ? (
+                <span
+                  className={cn(
+                    "rounded px-1 py-px text-[10px] font-semibold normal-case tracking-normal",
+                    cefrLevelColor(info.cefr)?.badge ??
+                      "bg-stone-100 text-stone-600",
+                  )}
+                >
+                  {info.cefr}
+                </span>
+              ) : null}
+              {info?.status ? (
+                <span className="text-muted-foreground">· {info.status}</span>
+              ) : null}
+            </ContextMenuLabel>
+            <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
+              Cambridge lookup
+            </ContextMenuItem>
+            <ContextMenuItem onClick={actions.onCreateCard}>
+              Create Anki card
+            </ContextMenuItem>
+            <ContextMenuItem onClick={actions.onMarkKnown}>
+              Mark known
+            </ContextMenuItem>
+            <ContextMenuItem onClick={actions.onIgnore}>
+              Ignore
+            </ContextMenuItem>
+          </ContextMenuGroup>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
+
+export const WordToken = memo(WordTokenInner);

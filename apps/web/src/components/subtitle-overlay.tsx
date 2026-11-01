@@ -31,7 +31,14 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
   if (!cue?.text) return null;
 
   return (
-    <div className="subtitle-overlay" aria-live="polite">
+    <div
+      className="subtitle-overlay"
+      aria-live="polite"
+      onContextMenu={(e) => {
+        // Keep Video.js / media-chrome from eating word context menus.
+        e.stopPropagation();
+      }}
+    >
       <p className="subtitle-cue">
         {tokenizeLine(cue.text).map((tok, ti) =>
           tok.isWord && tok.lemma ? (
@@ -41,7 +48,7 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
               lemma={tok.lemma}
               info={lookup[tok.lemma]}
               actions={makeActions(tok.lemma, cue.text)}
-              interactive
+              pauseOnHover
             />
           ) : (
             <span key={`${cue.index}-${ti}`}>{tok.text}</span>

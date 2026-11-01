@@ -7,25 +7,28 @@ import {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
 import type { WordActions } from "@/components/word-token";
 import { EpisodePlayer } from "@/components/episode-player";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function VideoTab() {
   const videoUrlRef = useRef<string | null>(null);
 
   const [cues, setCues] = useState<VttCue[]>([]);
   const [lookup, setLookup] = useState<Record<string, LookupResult>>({});
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState("S01E01");
   const [displayTitle, setDisplayTitle] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [subFile, setSubFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [defaultHint, setDefaultHint] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -60,7 +63,6 @@ export function VideoTab() {
   const makeActions = useCallback(
     (lemma: string, context: string): WordActions => ({
       onCreateCard: async () => {
-        setMessage(null);
         const res = await fetch("/api/cards/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -68,9 +70,9 @@ export function VideoTab() {
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          setError(data.error || "create card failed");
+          toast.error(data.error || "create card failed");
         } else {
-          setMessage(`Card created for “${lemma}”`);
+          toast.success(`Card created for “${lemma}”`);
         }
         setLookup((prev) => ({
           ...prev,
@@ -131,105 +133,179 @@ export function VideoTab() {
     [],
   );
 
+  const openFromSources = useCallback(
+    async (opts: {
+      videoSrc: string;
+      subText: string;
+      subName: string;
+      episodeTitle: string;
+      revokeObjectUrl?: boolean;
+    }) => {
+      const nextCues = parseSubtitleFile(opts.subText, opts.subName);
+      if (nextCues.length === 0) {
+        throw new Error("No subtitle cues found in the file");
+      }
+
+      if (opts.revokeObjectUrl !== false && videoUrlRef.current) {
+        URL.revokeObjectURL(videoUrlRef.current);
+        videoUrlRef.current = null;
+      }
+
+      if (opts.videoSrc.startsWith("blob:")) {
+        videoUrlRef.current = opts.videoSrc;
+      }
+
+      setVideoUrl(opts.videoSrc);
+      setCues(nextCues);
+      setDisplayTitle(opts.episodeTitle);
+      toast.success(
+        `Opened “${opts.episodeTitle}” · ${nextCues.length} cues`,
+      );
+      await loadLookup(nextCues);
+    },
+    [loadLookup],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const metaRes = await fetch("/api/media/default");
+        const meta = await metaRes.json();
+        if (!metaRes.ok || !meta.available) {
+          if (!cancelled) {
+            setDefaultHint(
+              meta.available === false
+                ? "Default Apothecary S01E01 media not found on disk — pick files manually."
+                : null,
+            );
+          }
+          return;
+        }
+        if (cancelled) return;
+
+        setBusy(true);
+        setTitle("S01E01");
+        setDefaultHint(meta.title);
+
+        const subRes = await fetch(meta.subsUrl as string);
+        if (!subRes.ok) {
+          throw new Error(`Failed to load default subtitles (${subRes.status})`);
+        }
+        const subText = await subRes.text();
+        if (cancelled) return;
+
+        await openFromSources({
+          videoSrc: meta.videoUrl as string,
+          subText,
+          subName: "S01E01.en.vtt",
+          episodeTitle: (meta.title as string) || "S01E01",
+          revokeObjectUrl: true,
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setDefaultHint(
+            err instanceof Error ? err.message : String(err),
+          );
+        }
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [openFromSources]);
+
   async function onOpen(e: FormEvent) {
     e.preventDefault();
     if (!videoFile || !subFile) {
-      setError("Choose both a video file and a subtitle (.vtt/.srt)");
+      toast.error("Choose both a video file and a subtitle (.vtt/.srt)");
       return;
     }
     const subName = subFile.name.toLowerCase();
     if (!subName.endsWith(".vtt") && !subName.endsWith(".srt")) {
-      setError("subtitle must be .vtt or .srt");
+      toast.error("subtitle must be .vtt or .srt");
       return;
     }
 
     setBusy(true);
-    setError(null);
-    setMessage(null);
     try {
       const text = await subFile.text();
-      const nextCues = parseSubtitleFile(text, subFile.name);
-      if (nextCues.length === 0) {
-        setError("No subtitle cues found in the file");
-        return;
-      }
-
-      if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
       const url = URL.createObjectURL(videoFile);
-      videoUrlRef.current = url;
-
-      setVideoUrl(url);
-      setCues(nextCues);
-      setDisplayTitle(title.trim() || videoFile.name);
-      setMessage(
-        `Opened “${title.trim() || videoFile.name}” · ${nextCues.length} cues`,
-      );
-      await loadLookup(nextCues);
+      await openFromSources({
+        videoSrc: url,
+        subText: text,
+        subName: subFile.name,
+        episodeTitle: title.trim() || videoFile.name,
+        revokeObjectUrl: true,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="space-y-4">
+    <section className="flex flex-col gap-4">
       <form
         onSubmit={onOpen}
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)] p-4 sm:p-5"
+        className="rounded-xl border bg-card p-4 sm:p-5"
       >
         <h2 className="font-[family-name:var(--font-heading)] text-xl">
           Open episode
         </h2>
-        <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">
-          Video and subtitles stay in the browser — nothing is uploaded.
+        <p className="mt-1 text-sm text-muted-foreground">
+          Defaults to Apothecary S01E01 dub from sibling{" "}
+          <code className="text-xs">english/tmp</code> + opensubtitles. Manual
+          picks stay in the browser.
         </p>
+        {defaultHint ? (
+          <p className="mt-2 text-xs text-muted-foreground">{defaultHint}</p>
+        ) : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <label className="block space-y-1 text-sm sm:col-span-1">
-            <span>Title</span>
-            <input
-              className="w-full rounded-lg border border-[var(--color-border)] bg-white px-3 py-2"
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="ep-title">Title</Label>
+            <Input
+              id="ep-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="S01E01"
             />
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span>Video</span>
-            <input
+          </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="ep-video">Video</Label>
+            <Input
+              id="ep-video"
               type="file"
               accept="video/*,.mp4,.webm,.mkv,.mov"
-              className="block w-full text-sm"
+              className="cursor-pointer pt-1.5"
               onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
             />
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span>Subtitles</span>
-            <input
+          </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="ep-subs">Subtitles</Label>
+            <Input
+              id="ep-subs"
               type="file"
               accept=".vtt,.srt,text/vtt"
-              className="block w-full text-sm"
+              className="cursor-pointer pt-1.5"
               onChange={(e) => setSubFile(e.target.files?.[0] || null)}
             />
-          </label>
+          </div>
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-4 rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-[var(--color-accent-foreground)] disabled:opacity-60"
-        >
+        <Button type="submit" disabled={busy} className="mt-4">
           {busy ? "Opening…" : "Open"}
-        </button>
+        </Button>
       </form>
 
       {!videoUrl ? (
-        <p className="text-sm text-[var(--color-muted-foreground)]">
+        <p className="text-sm text-muted-foreground">
           Choose a local video + subtitles to start.
         </p>
       ) : null}
-
-      {message ? <p className="text-sm text-teal-800">{message}</p> : null}
-      {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
 
       {videoUrl ? (
         <EpisodePlayer
