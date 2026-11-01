@@ -9,19 +9,15 @@ import {
 } from "react";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
-import { formatCueTime, parseSubtitleFile, type VttCue } from "@/lib/vtt";
-import { WordToken, type WordActions } from "@/components/word-token";
+import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
+import type { WordActions } from "@/components/word-token";
+import { EpisodePlayer } from "@/components/episode-player";
 
 export function VideoTab() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const cueEls = useRef<Map<number, HTMLDivElement>>(new Map());
-  const wasPlaying = useRef(false);
-  const hoverPaused = useRef(false);
   const videoUrlRef = useRef<string | null>(null);
 
   const [cues, setCues] = useState<VttCue[]>([]);
   const [lookup, setLookup] = useState<Record<string, LookupResult>>({});
-  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [displayTitle, setDisplayTitle] = useState<string | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -61,50 +57,6 @@ export function VideoTab() {
     else setLookup({});
   }, []);
 
-  const onTimeUpdate = useCallback(() => {
-    const t = videoRef.current?.currentTime ?? 0;
-    let idx: number | null = null;
-    for (let i = 0; i < cues.length; i++) {
-      const c = cues[i];
-      if (t >= c.startSec && t <= c.endSec) {
-        idx = i;
-        break;
-      }
-      if (t < c.startSec) break;
-      idx = i;
-    }
-    setActiveIdx((prev) => (prev === idx ? prev : idx));
-  }, [cues]);
-
-  useEffect(() => {
-    if (activeIdx == null) return;
-    const el = cueEls.current.get(activeIdx);
-    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [activeIdx]);
-
-  function pauseForHover() {
-    const v = videoRef.current;
-    if (!v || v.paused) return;
-    wasPlaying.current = true;
-    hoverPaused.current = true;
-    v.pause();
-  }
-
-  function resumeAfterHover() {
-    const v = videoRef.current;
-    if (!v || !hoverPaused.current) return;
-    hoverPaused.current = false;
-    if (wasPlaying.current) void v.play();
-    wasPlaying.current = false;
-  }
-
-  function seekTo(cue: VttCue) {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = cue.startSec + 0.01;
-    void v.play();
-  }
-
   const makeActions = useCallback(
     (lemma: string, context: string): WordActions => ({
       onCreateCard: async () => {
@@ -123,7 +75,12 @@ export function VideoTab() {
         setLookup((prev) => ({
           ...prev,
           [lemma]: {
-            ...(prev[lemma] || { lemma, cefr: null, anki_note_id: null, anki_interval: null }),
+            ...(prev[lemma] || {
+              lemma,
+              cefr: null,
+              anki_note_id: null,
+              anki_interval: null,
+            }),
             status: "learning",
             highlight: "learning",
             anki_note_id: data.note_id ?? prev[lemma]?.anki_note_id ?? null,
@@ -139,7 +96,12 @@ export function VideoTab() {
         setLookup((prev) => ({
           ...prev,
           [lemma]: {
-            ...(prev[lemma] || { lemma, cefr: null, anki_note_id: null, anki_interval: null }),
+            ...(prev[lemma] || {
+              lemma,
+              cefr: null,
+              anki_note_id: null,
+              anki_interval: null,
+            }),
             status: "ignored",
             highlight: "ignored",
           },
@@ -154,7 +116,12 @@ export function VideoTab() {
         setLookup((prev) => ({
           ...prev,
           [lemma]: {
-            ...(prev[lemma] || { lemma, cefr: null, anki_note_id: null, anki_interval: null }),
+            ...(prev[lemma] || {
+              lemma,
+              cefr: null,
+              anki_note_id: null,
+              anki_interval: null,
+            }),
             status: "known",
             highlight: "known",
           },
@@ -193,9 +160,10 @@ export function VideoTab() {
 
       setVideoUrl(url);
       setCues(nextCues);
-      setActiveIdx(null);
       setDisplayTitle(title.trim() || videoFile.name);
-      setMessage(`Opened “${title.trim() || videoFile.name}” · ${nextCues.length} cues`);
+      setMessage(
+        `Opened “${title.trim() || videoFile.name}” · ${nextCues.length} cues`,
+      );
       await loadLookup(nextCues);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -264,78 +232,14 @@ export function VideoTab() {
       {error ? <p className="text-sm text-[var(--color-danger)]">{error}</p> : null}
 
       {videoUrl ? (
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div
-            className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-black"
-            onMouseEnter={pauseForHover}
-            onMouseLeave={resumeAfterHover}
-            onTouchStart={pauseForHover}
-            onTouchEnd={resumeAfterHover}
-          >
-            <video
-              ref={videoRef}
-              key={videoUrl}
-              className="aspect-video w-full"
-              controls
-              playsInline
-              preload="metadata"
-              src={videoUrl}
-              onTimeUpdate={onTimeUpdate}
-            />
-            <div className="border-t border-white/10 bg-black/80 px-3 py-2 text-xs text-white/70">
-              {displayTitle || "Video"} · hover/touch pauses for reading
-            </div>
-          </div>
-
-          <div
-            className="max-h-[70vh] overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-card)]"
-            onMouseEnter={pauseForHover}
-            onMouseLeave={resumeAfterHover}
-          >
-            <div className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-card)] px-4 py-2 text-sm font-medium">
-              Subtitles · right-click / tap word for actions
-            </div>
-            <div className="space-y-1 p-2 sm:p-3">
-              {cues.map((cue, i) => (
-                <div
-                  key={cue.index}
-                  ref={(el) => {
-                    if (el) cueEls.current.set(i, el);
-                    else cueEls.current.delete(i);
-                  }}
-                  className={`flex cursor-pointer gap-3 rounded-xl px-3 py-2 text-[0.98rem] leading-relaxed ${
-                    activeIdx === i ? "cue-active" : "hover:bg-[var(--color-muted)]"
-                  }`}
-                  onClick={() => seekTo(cue)}
-                >
-                  <time className="w-12 shrink-0 pt-0.5 font-mono text-xs text-[var(--color-muted-foreground)]">
-                    {formatCueTime(cue.start)}
-                  </time>
-                  <p className="min-w-0 flex-1">
-                    {tokenizeLine(cue.text).map((tok, ti) =>
-                      tok.isWord && tok.lemma ? (
-                        <WordToken
-                          key={`${cue.index}-${ti}`}
-                          text={tok.text}
-                          lemma={tok.lemma}
-                          info={lookup[tok.lemma]}
-                          actions={makeActions(tok.lemma, cue.text)}
-                        />
-                      ) : (
-                        <span key={`${cue.index}-${ti}`}>{tok.text}</span>
-                      ),
-                    )}
-                  </p>
-                </div>
-              ))}
-              {cues.length === 0 ? (
-                <p className="p-4 text-sm text-[var(--color-muted-foreground)]">
-                  No cues loaded.
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </div>
+        <EpisodePlayer
+          key={videoUrl}
+          src={videoUrl}
+          title={displayTitle ?? undefined}
+          cues={cues}
+          lookup={lookup}
+          makeActions={makeActions}
+        />
       ) : null}
     </section>
   );
