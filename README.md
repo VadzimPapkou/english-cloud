@@ -15,10 +15,13 @@ Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (
 
 ```bash
 cp .env.example .env
+# set GROQ_API_KEY in .env (AI RU glosses on card create)
 docker compose up --build
 ```
 
 Open http://localhost:3000 and sign in with **admin / admin**.
+
+Card create pulls Cambridge fields, then calls **Groq** for AI Russian glosses only (appended under an `AI` heading in Translation). No Cursor skills / mnemonics.
 
 ### Migrate vocab from local `english` sqlite
 

@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Update Anki note fields (for anki-fill-card skill).
+"""Update Anki note fields.
 
 Usage:
-  python3 scripts/anki/update_note_fields.py --note-id 123 --morphology "..." ...
+  python3 scripts/anki/update_note_fields.py --note-id 123 --definitions "..."
   python3 scripts/anki/update_note_fields.py --lemma apothecary --translation "..."
-  python3 scripts/anki/update_note_fields.py --lemma gawk \\
-    --mnemonic "hawk → …" --mnemonic-image /path/to/hawk.jpg
-  python3 scripts/anki/update_note_fields.py --lemma skewer \\
-    --mnemonic "" --image /path/to/skewer.png
+  python3 scripts/anki/update_note_fields.py --lemma skewer --image /path/to/skewer.png
   python3 scripts/anki/update_note_fields.py --lemma abduction \\
     --context "They're saying abductions are on the rise." \\
     --context-audio tmp/context-clips/context_abduction_s01e01.mp3
@@ -33,7 +30,6 @@ FIELD_FLAGS = {
     "sound": "Sound",
     "definitions": "Definitions",
     "examples": "Examples",
-    "mnemonic": "Mnemonic",
     "origin": "Origin",
     "translation": "Translation",
     "context": "Context",
@@ -48,7 +44,7 @@ _IMG_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _SOUND_TAG_RE = re.compile(r"\[sound:[^\]]+\]", re.IGNORECASE)
-# Agent-authored RU glosses live in this block; Cambridge content stays outside.
+# Groq-authored RU glosses live in this block; Cambridge content stays outside.
 _AI_TRANSLATION_BLOCK_RE = re.compile(
     r"(?:<br\s*/?>\s*)?<div\b[^>]*\btranslation-ai\b[^>]*>[\s\S]*?</div>\s*",
     re.IGNORECASE,
@@ -57,7 +53,7 @@ _AUDIO_EXTS = {".mp3", ".ogg", ".wav", ".m4a"}
 
 
 def strip_ai_translations(text: str) -> str:
-    """Remove agent AI translation block(s); keep Cambridge (or other) content."""
+    """Remove AI translation block(s); keep Cambridge (or other) content."""
     return _AI_TRANSLATION_BLOCK_RE.sub("", text or "").strip()
 
 
@@ -164,11 +160,10 @@ def store_audio_file(
     if ext not in _AUDIO_EXTS:
         raise ValueError(f"unsupported audio type: {ext or '(none)'}")
     filename = f"{_safe_media_stem(lemma, prefix=prefix)}{ext}"
-    data = audio_path.read_bytes()
     ac.invoke(
         "storeMediaFile",
         filename=filename,
-        data=base64.b64encode(data).decode("ascii"),
+        data=base64.b64encode(audio_path.read_bytes()).decode("ascii"),
     )
     return filename
 
@@ -221,7 +216,7 @@ def compose_images(
     text: str,
     image_filenames: list[str] | str | None = None,
     *,
-    css_class: str = "mnemonic-img",
+    css_class: str = "scene-img",
 ) -> str:
     text = (text or "").strip()
     if isinstance(image_filenames, str):
@@ -233,13 +228,6 @@ def compose_images(
         f'<img src="{name}" class="{css_class}" alt="">' for name in images
     )
     return f"{text}<br>{imgs}" if text else imgs
-
-
-def compose_mnemonic(
-    text: str,
-    image_filenames: list[str] | str | None = None,
-) -> str:
-    return compose_images(text, image_filenames, css_class="mnemonic-img")
 
 
 def _field_value(ac: AnkiConnect, note_id: int, field: str) -> str:
@@ -287,8 +275,6 @@ def update_fields(
     note_id: int | None = None,
     lemma: str | None = None,
     fields: dict[str, str],
-    mnemonic_image: str | Path | None = None,
-    mnemonic_images: list[str | Path] | None = None,
     image_file: str | Path | None = None,
     image_files: list[str | Path] | None = None,
     context_audio: str | Path | None = None,
@@ -302,31 +288,17 @@ def update_fields(
 
     payload_fields = {k: v for k, v in fields.items() if v is not None}
 
-    mnemonic_paths = _normalize_image_paths(mnemonic_image, mnemonic_images)
     scene_paths = _normalize_image_paths(image_file, image_files)
-    stored_mnemonic: list[str] = []
     stored_scene: list[str] = []
     stored_context_audio: str | None = None
 
-    if mnemonic_paths or scene_paths or context_audio:
+    if scene_paths or context_audio:
         if not lemma:
             info = (ac.invoke("notesInfo", notes=[note_id]) or [None])[0] or {}
             lemma = ((info.get("fields") or {}).get("Word") or {}).get("value") or "word"
 
-    if mnemonic_paths:
-        stored_mnemonic = _store_paths(ac, lemma, mnemonic_paths, prefix="mnemonic")
-        text = payload_fields.get("Mnemonic")
-        if text is None:
-            text = strip_images(_field_value(ac, note_id, "Mnemonic"))
-        else:
-            text = strip_images(text)
-        payload_fields["Mnemonic"] = compose_images(
-            text, stored_mnemonic, css_class="mnemonic-img"
-        )
-
     if scene_paths:
         stored_scene = _store_paths(ac, lemma, scene_paths, prefix="image")
-        # standalone Image field is images only (ignore any prior text)
         payload_fields["Image"] = compose_images(
             "", stored_scene, css_class="scene-img"
         )
@@ -340,7 +312,6 @@ def update_fields(
             text = _field_value(ac, note_id, "Context")
         payload_fields["Context"] = compose_context(text, stored_context_audio)
     elif "Context" in payload_fields:
-        # Text-only update: keep existing sound, wrap for front/back template.
         existing = _field_value(ac, note_id, "Context")
         payload_fields["Context"] = compose_context(
             payload_fields["Context"],
@@ -365,8 +336,6 @@ def update_fields(
         "ok": True,
         "note_id": note_id,
         "fields": payload_fields,
-        "mnemonic_image": stored_mnemonic[0] if len(stored_mnemonic) == 1 else None,
-        "mnemonic_images": stored_mnemonic or None,
         "image": stored_scene[0] if len(stored_scene) == 1 else None,
         "images": stored_scene or None,
         "context_audio": stored_context_audio,
@@ -381,18 +350,10 @@ def main() -> None:
     ap.add_argument("--note-id", type=int)
     ap.add_argument("--lemma")
     ap.add_argument(
-        "--mnemonic-image",
-        action="append",
-        dest="mnemonic_images",
-        help="path to mnemonic scene image; repeat for several senses. "
-        "Stored in Anki media, appended inside Mnemonic as <img>",
-    )
-    ap.add_argument(
         "--image",
         action="append",
         dest="image_files",
-        help="path to standalone meaning image → Image field (not Mnemonic). "
-        "Repeat for several. Prefer this when there is no good mnemonic.",
+        help="path to standalone meaning image → Image field. Repeat for several.",
     )
     ap.add_argument(
         "--clear-image",
@@ -429,7 +390,6 @@ def main() -> None:
             note_id=args.note_id,
             lemma=args.lemma,
             fields=fields,
-            mnemonic_images=args.mnemonic_images,
             image_files=args.image_files,
             context_audio=args.context_audio,
             translation_ai=args.translation_ai,

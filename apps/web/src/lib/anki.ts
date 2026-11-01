@@ -47,6 +47,10 @@ function runPython(script: string, args: string[], timeoutMs = 90000) {
         ANKI_CONNECT_URL: ankiConnectUrl(),
         ANKI_DECK: ankiDeck(),
         SKIP_VOCAB_DB: "1",
+        ...(process.env.GROQ_API_KEY
+          ? { GROQ_API_KEY: process.env.GROQ_API_KEY }
+          : {}),
+        ...(process.env.GROQ_MODEL ? { GROQ_MODEL: process.env.GROQ_MODEL } : {}),
       },
     });
     let stdout = "";
@@ -81,7 +85,8 @@ function runPython(script: string, args: string[], timeoutMs = 90000) {
 export function createEmptyCard(opts: { lemma: string; context?: string; user?: string }) {
   const args = ["--lemma", opts.lemma, "--user", opts.user || "admin"];
   if (opts.context) args.push("--context", opts.context);
-  return runPython("create_empty_note.py", args, 90000);
+  // Cambridge fetch + Groq glosses can exceed a minute on cold starts.
+  return runPython("create_empty_note.py", args, 120000);
 }
 
 export function lookupCambridge(lemma: string) {

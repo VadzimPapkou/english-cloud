@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cambridge Dictionary lookup (US IPA + audio + defs + RU) without Anki.
 
-Same fetch path as create_empty_note.py / anki-create-card skill.
+Same fetch path as create_empty_note.py.
 Used by the viewer context-menu Cambridge panel.
 
 Usage (from repo root):
