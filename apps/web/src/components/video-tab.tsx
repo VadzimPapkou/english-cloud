@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { extractContextClip } from "@/lib/context-clip";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
@@ -16,6 +17,8 @@ import { EpisodePlayer } from "@/components/episode-player";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
 
 const UNDO_MS = 8000;
 
@@ -59,10 +62,9 @@ export function VideoTab() {
 
   useEffect(() => {
     return () => {
-      if (videoUrlRef.current) {
-        URL.revokeObjectURL(videoUrlRef.current);
-        videoUrlRef.current = null;
-      }
+      const url = videoUrlRef.current;
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+      videoUrlRef.current = null;
     };
   }, []);
 
@@ -164,23 +166,61 @@ export function VideoTab() {
   );
 
   const makeActions = useCallback(
-    (lemma: string, context: string): WordActions => ({
+    (lemma: string, cue: CueContext): WordActions => ({
       onCreateCard: async () => {
-        const res = await fetch("/api/cards/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lemma, context }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          toast.error(data.error || "create card failed");
-        } else {
-          toast.success(`Card created for “${lemma}”`);
+        const context = cue.text;
+        let contextAudioBase64: string | undefined;
+        let contextAudioExt: string | undefined;
+        const src = videoUrlRef.current;
+        const pending = toast.loading(`Creating card for “${lemma}”…`);
+        if (src) {
+          try {
+            const clip = await extractContextClip(
+              src,
+              cue.startSec,
+              cue.endSec,
+            );
+            contextAudioBase64 = clip.base64;
+            contextAudioExt = clip.ext;
+          } catch (err) {
+            toast.message("Context audio skipped", {
+              description:
+                err instanceof Error ? err.message : String(err),
+            });
+          }
         }
-        applyLocalStatus(lemma, "learning", "learning", {
-          anki_note_id:
-            data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
-        });
+        try {
+          const res = await fetch("/api/cards/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lemma,
+              context,
+              contextAudioBase64,
+              contextAudioExt,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            toast.error(data.error || "create card failed", { id: pending });
+          } else {
+            toast.success(
+              data.contextAudio
+                ? `Card created for “${lemma}” · with clip`
+                : `Card created for “${lemma}”`,
+              { id: pending },
+            );
+          }
+          applyLocalStatus(lemma, "learning", "learning", {
+            anki_note_id:
+              data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
+          });
+        } catch (err) {
+          toast.error(
+            err instanceof Error ? err.message : "create card failed",
+            { id: pending },
+          );
+        }
       },
       onDeleteCard: async () => {
         const previous = lookupRef.current[lemma];
@@ -286,14 +326,10 @@ export function VideoTab() {
         throw new Error("No subtitle cues found in the file");
       }
 
-      if (opts.revokeObjectUrl !== false && videoUrlRef.current) {
+      if (opts.revokeObjectUrl !== false && videoUrlRef.current?.startsWith("blob:")) {
         URL.revokeObjectURL(videoUrlRef.current);
-        videoUrlRef.current = null;
       }
-
-      if (opts.videoSrc.startsWith("blob:")) {
-        videoUrlRef.current = opts.videoSrc;
-      }
+      videoUrlRef.current = opts.videoSrc;
 
       setVideoUrl(opts.videoSrc);
       setCues(nextCues);

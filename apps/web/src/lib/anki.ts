@@ -81,9 +81,17 @@ function runPython(script: string, args: string[], timeoutMs = 90000) {
   });
 }
 
-export function createEmptyCard(opts: { lemma: string; context?: string; user?: string }) {
+export function createEmptyCard(opts: {
+  lemma: string;
+  context?: string;
+  user?: string;
+  contextAudioPath?: string;
+}) {
   const args = ["--lemma", opts.lemma, "--user", opts.user || "admin"];
   if (opts.context) args.push("--context", opts.context);
+  if (opts.contextAudioPath) {
+    args.push("--context-audio", opts.contextAudioPath);
+  }
   // Cambridge fetch + Groq glosses can exceed a minute on cold starts.
   return runPython("create_empty_note.py", args, 120000);
 }

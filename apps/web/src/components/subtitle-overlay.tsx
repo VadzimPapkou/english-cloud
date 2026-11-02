@@ -14,10 +14,12 @@ import type { LookupResult } from "@/lib/types";
 import type { VttCue } from "@/lib/vtt";
 import { WordToken, type WordActions } from "@/components/word-token";
 
+type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
+
 type Props = {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
-  makeActions: (lemma: string, context: string) => WordActions;
+  makeActions: (lemma: string, cue: CueContext) => WordActions;
   visible?: boolean;
 };
 
@@ -102,7 +104,7 @@ export function SubtitleOverlay({
               text={tok.text}
               lemma={tok.lemma}
               info={lookup[tok.lemma]}
-              actions={makeActions(tok.lemma, cue.text)}
+              actions={makeActions(tok.lemma, cue)}
               pauseOnHover
             />
           ) : (

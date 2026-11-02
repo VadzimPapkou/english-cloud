@@ -27,12 +27,14 @@ import { cn } from "@/lib/utils";
 /** Cover Base UI context-menu cancel window (~400–500ms) so dismiss click-through can't seek. */
 const WORD_SEEK_SUPPRESS_MS = 600;
 
+type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
+
 type Props = {
   src: string;
   title?: string;
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
-  makeActions: (lemma: string, context: string) => WordActions;
+  makeActions: (lemma: string, cue: CueContext) => WordActions;
 };
 
 function findActiveCueIndex(cues: VttCue[], t: number): number | null {
@@ -163,7 +165,7 @@ function CueSidebar({
 }: {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
-  makeActions: (lemma: string, context: string) => WordActions;
+  makeActions: (lemma: string, cue: CueContext) => WordActions;
   heightPx: number | null;
 }) {
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
@@ -277,7 +279,7 @@ function CueSidebar({
                       text={tok.text}
                       lemma={tok.lemma}
                       info={lookup[tok.lemma]}
-                      actions={makeActions(tok.lemma, cue.text)}
+                      actions={makeActions(tok.lemma, cue)}
                     />
                   );
                 })}

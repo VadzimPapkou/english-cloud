@@ -154,11 +154,15 @@ function runPython(
 export function createEmptyCard(opts: {
   lemma: string;
   context?: string;
+  contextAudioPath?: string;
   user?: string;
   deck?: string;
 }) {
   const args = ["--lemma", opts.lemma, "--user", opts.user || "admin"];
   if (opts.context) args.push("--context", opts.context);
+  if (opts.contextAudioPath) {
+    args.push("--context-audio", opts.contextAudioPath);
+  }
   const env = opts.deck ? { ANKI_DECK: opts.deck } : undefined;
   return runPython("create_empty_note.py", args, 90000, env);
 }

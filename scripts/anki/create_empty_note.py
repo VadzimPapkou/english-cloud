@@ -3,10 +3,13 @@
 
 Usage (from repo root):
   python3 scripts/anki/create_empty_note.py --lemma huddle [--context "..."] [--user Default]
+  python3 scripts/anki/create_empty_note.py --lemma huddle \\
+    --context "..." --context-audio /tmp/clip.wav
   npm run anki:create -- --lemma huddle
 
 Fills Word, Phonetic, Sound, Definitions, Examples, Translation
-(Cambridge RU + Groq AI glosses). Leaves Image / Origin empty.
+(Cambridge RU + Groq AI glosses). Optional Context text + audio clip.
+Leaves Image / Origin empty.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import base64
 import json
 import re
 import sys
+from pathlib import Path
 
 from anki_connect import AnkiConnect, AnkiConnectError
 from cambridge import (
@@ -33,6 +37,7 @@ from update_note_fields import (
     compose_context,
     merge_translation_with_ai,
     refresh_cambridge_translation,
+    store_audio_file,
 )
 
 
@@ -64,6 +69,7 @@ def create_empty_note(
     lemma: str,
     *,
     context: str = "",
+    context_audio: str | Path | None = None,
     user: str = "Default",
     allow_duplicate: bool = False,
     skip_ai: bool = False,
@@ -114,7 +120,16 @@ def create_empty_note(
         "Translation": translation,
     }
     optional_fields: dict[str, str] = {}
-    context_html = compose_context(context) if context.strip() else ""
+    stored_context_audio: str | None = None
+    if context_audio is not None:
+        stored_context_audio = store_audio_file(
+            ac, lemma, Path(context_audio), prefix="context"
+        )
+    context_html = (
+        compose_context(context, stored_context_audio)
+        if (context.strip() or stored_context_audio)
+        else ""
+    )
     if context_html:
         optional_fields["Context"] = context_html
 
@@ -191,6 +206,7 @@ def create_empty_note(
         "translation": translation,
         "translation_ai": ai_glosses or None,
         "ai_error": ai_error,
+        "context_audio": stored_context_audio,
         "source": "cambridge+groq" if ai_glosses else "cambridge",
     }
 
@@ -201,6 +217,10 @@ def main() -> None:
     )
     ap.add_argument("--lemma", required=True)
     ap.add_argument("--context", default="")
+    ap.add_argument(
+        "--context-audio",
+        help="path to context clip (wav/mp3/ogg/m4a) from the episode subtitle",
+    )
     ap.add_argument("--user", default="Default")
     ap.add_argument("--allow-duplicate", action="store_true")
     ap.add_argument(
@@ -213,6 +233,7 @@ def main() -> None:
         result = create_empty_note(
             args.lemma,
             context=args.context,
+            context_audio=args.context_audio,
             user=args.user,
             allow_duplicate=args.allow_duplicate,
             skip_ai=args.skip_ai,
