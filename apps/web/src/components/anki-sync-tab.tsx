@@ -9,6 +9,7 @@ type Status = {
   ankiConnect: { ok: boolean; version?: number; error?: string };
   ankiConnectUrl: string;
   syncPublicUrl: string;
+  syncServer: { ok: true; status: number } | { ok: false; error: string };
   syncUser: string;
   syncPass: string;
   lastSync: {
@@ -56,6 +57,11 @@ export function AnkiSyncTab() {
     }
   }
 
+  const user = status?.syncUser || "admin";
+  const pass = status?.syncPass || "admin";
+  const syncUrl = status?.syncPublicUrl || "http://localhost:8080/";
+  const syncUp = status?.syncServer?.ok === true;
+
   return (
     <section className="flex flex-col gap-4">
       <div className="rounded-xl border bg-card p-5">
@@ -63,21 +69,24 @@ export function AnkiSyncTab() {
           Self-hosted Anki sync
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Point Anki desktop / AnkiDroid / AnkiMobile at this sync server.
-          Headless AnkiConnect in Docker syncs on a timer and after card creates.
+          Anki labels the login dialog “Email / AnkiWeb” even for a self-hosted
+          server. Put the sync username there — not a real email and not an
+          ankiweb.net account.
         </p>
 
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">Sync URL</dt>
-            <dd className="break-all font-mono">
-              {status?.syncPublicUrl || "…"}
-            </dd>
+            <dd className="break-all font-mono">{syncUrl}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Credentials</dt>
-            <dd className="font-mono">
-              {status ? `${status.syncUser} / ${status.syncPass}` : "…"}
+            <dt className="text-muted-foreground">Sync server</dt>
+            <dd>
+              {status == null
+                ? "checking…"
+                : syncUp
+                  ? "reachable"
+                  : `down — ${status.syncServer.ok === false ? status.syncServer.error : "unreachable"}`}
             </dd>
           </div>
           <div>
@@ -98,20 +107,64 @@ export function AnkiSyncTab() {
           </div>
         </dl>
 
-        <ol className="mt-4 list-decimal pl-5 text-sm text-muted-foreground">
-          <li className="mb-1">
-            Open Anki → Preferences → Syncing → self-hosted sync server URL
-          </li>
-          <li className="mb-1">
-            Username <code>admin</code>, password <code>admin</code>
+        {!syncUp && status ? (
+          <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+            Sync server is down, so login with{" "}
+            <code className="font-mono">
+              {user} / {pass}
+            </code>{" "}
+            will fail. Start it first:{" "}
+            <code className="font-mono">npm run anki:syncserver</code> or{" "}
+            <code className="font-mono">docker compose up anki-sync</code>.
+          </p>
+        ) : null}
+
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>
+            Make sure the sync server is reachable (status above must say
+            reachable).
           </li>
           <li>
-            Sync once from your device, then use Force sync here if needed
+            Anki Desktop → Preferences → Syncing →{" "}
+            <strong className="font-medium text-foreground">
+              Self-hosted sync server
+            </strong>
+            : paste{" "}
+            <code className="font-mono text-foreground">{syncUrl}</code>
+          </li>
+          <li>
+            If you are logged into real AnkiWeb, click{" "}
+            <strong className="font-medium text-foreground">Log out</strong>{" "}
+            first.
+          </li>
+          <li>
+            Click the Sync button (top right), or open Preferences → Syncing →
+            AnkiWeb account. In the dialog:
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>
+                field labeled{" "}
+                <strong className="font-medium text-foreground">
+                  Email / AnkiWeb ID
+                </strong>
+                :{" "}
+                <code className="font-mono text-foreground">{user}</code>{" "}
+                (literally this word — not{" "}
+                <code className="font-mono">admin@…</code>)
+              </li>
+              <li>
+                <strong className="font-medium text-foreground">Password</strong>
+                : <code className="font-mono text-foreground">{pass}</code>
+              </li>
+            </ul>
+          </li>
+          <li>
+            On first sync choose Upload or Download, then use Force sync here
+            after creating cards from Video.
           </li>
         </ol>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button type="button" onClick={forceSync} disabled={busy}>
+          <Button type="button" onClick={forceSync} disabled={busy || !syncUp}>
             {busy ? "Syncing…" : "Force sync"}
           </Button>
           <Button

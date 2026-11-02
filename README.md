@@ -50,6 +50,7 @@ npm run dev
 
 - **Video** — local video + subtitle files in the browser (no server upload); Video.js player with in-player subtitle overlay, word hover pauses playback, LMB/RMB opens Anki/known/ignore menu; side cue list for seek.
 - **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
+  In Anki’s login dialog the first field is labeled **Email / AnkiWeb ID** — type `admin` there (not a real email). Sync server must be running (`docker compose up anki-sync` or `npm run anki:syncserver`).
 
 ## Cloud Agent
 
