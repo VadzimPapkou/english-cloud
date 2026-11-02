@@ -231,12 +231,16 @@ body {
 .subtitle-overlay {
   position: absolute;
   inset-inline: 0;
-  bottom: max(4.75rem, 12%);
+  /* Rest near the bottom; skin's --media-caption-track-y lifts with controls. */
+  bottom: 1.5rem;
   z-index: 40;
   display: flex;
   justify-content: center;
   padding-inline: 0.75rem;
   pointer-events: none;
+  translate: 0 var(--media-caption-track-y, 0px);
+  transition: translate var(--media-caption-track-duration, 0.2s) ease-out;
+  transition-delay: var(--media-caption-track-delay, 25ms);
 }
 
 /* Caps wrap width; cue itself stays inline so the bg hugs each line. */
@@ -360,7 +364,7 @@ body {
 
 @media (max-width: 640px) {
   .subtitle-overlay {
-    bottom: max(5.25rem, 14%);
+    bottom: 1.25rem;
   }
 
   .subtitle-cue {

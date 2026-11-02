@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import "@videojs/react/video/skin.css";
 import { Hotkey, Tooltip } from "@videojs/react";
@@ -162,7 +157,9 @@ function SubtitlesControlButton({
       />
       <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
         <Tooltip.Label>{label}</Tooltip.Label>
-        <Tooltip.Shortcut className="media-tooltip-shortcut">c</Tooltip.Shortcut>
+        <Tooltip.Shortcut className="media-tooltip-shortcut">
+          c
+        </Tooltip.Shortcut>
       </Tooltip.Popup>
     </Tooltip.Root>,
     host,
@@ -245,8 +242,7 @@ function CueSidebar({
       <ScrollArea
         className={cn(
           "min-h-0 flex-1",
-          !heightPx &&
-            "h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]",
+          !heightPx && "h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]",
         )}
       >
         <div
@@ -281,9 +277,7 @@ function CueSidebar({
               <p className="min-w-0 flex-1">
                 {tokenizeLine(cue.text).map((tok, ti) => {
                   if (!(tok.isWord && tok.lemma)) {
-                    return (
-                      <span key={`${cue.index}-${ti}`}>{tok.text}</span>
-                    );
+                    return <span key={`${cue.index}-${ti}`}>{tok.text}</span>;
                   }
                   return (
                     <WordToken
@@ -307,13 +301,7 @@ function CueSidebar({
   );
 }
 
-function EpisodePlayerInner({
-  src,
-  title,
-  cues,
-  lookup,
-  makeActions,
-}: Props) {
+function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [videoHeight, setVideoHeight] = useState<number | null>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
@@ -376,9 +364,7 @@ function EpisodePlayerInner({
       if (
         target &&
         (target.isContentEditable ||
-          target.closest(
-            "input, textarea, select, [contenteditable='true']",
-          ))
+          target.closest("input, textarea, select, [contenteditable='true']"))
       ) {
         return;
       }
