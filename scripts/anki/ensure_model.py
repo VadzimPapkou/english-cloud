@@ -2,9 +2,10 @@
 """Create (or migrate) the English Vocab Enrich note type + card templates.
 
 Cambridge fills Word / Phonetic / Sound / Definitions / Examples / Translation.
-Groq appends AI RU glosses into Translation. Image / Origin stay optional.
-Translation stays hidden until Show; AI glosses sit under one AI heading.
-Mnemonic has been removed.
+Groq appends AI RU glosses into Translation and translates the Context sentence
+into ContextTranslation. Image / Origin stay optional.
+ContextTranslation (full sentence) is on the back only, hidden until Show.
+Word Translation (glosses) stays visible on the back. Mnemonic has been removed.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ FIELDS = [
     "Origin",
     "Translation",
     "Context",
+    "ContextTranslation",
 ]
 
 # Dropped from the model; removed on migrate when AnkiConnect allows it.
@@ -105,6 +107,13 @@ BACK = f"""
   </div>
   {{{{/Context}}}}
 
+  {{{{#ContextTranslation}}}}
+  <div class="section translation-block">
+    <button type="button" id="show-translation" class="show-btn">Show translation</button>
+    <div id="translation" class="body translation" hidden>{{{{ContextTranslation}}}}</div>
+  </div>
+  {{{{/ContextTranslation}}}}
+
   {{{{#Definitions}}}}
   <div class="section">
     <div class="label">Definitions</div>
@@ -119,6 +128,13 @@ BACK = f"""
   </div>
   {{{{/Examples}}}}
 
+  {{{{#Translation}}}}
+  <div class="section">
+    <div class="label">Word glosses</div>
+    <div class="body rich">{{{{Translation}}}}</div>
+  </div>
+  {{{{/Translation}}}}
+
   {{{{#Image}}}}
   <div class="section">
     <div class="label">Image</div>
@@ -132,13 +148,6 @@ BACK = f"""
     <div class="body">{{{{Origin}}}}</div>
   </div>
   {{{{/Origin}}}}
-
-  {{{{#Translation}}}}
-  <div class="section translation-block">
-    <button type="button" id="show-translation" class="show-btn">Show translation</button>
-    <div id="translation" class="body rich translation" hidden>{{{{Translation}}}}</div>
-  </div>
-  {{{{/Translation}}}}
 </div>
 
 {_SHOW_TOGGLE_JS}

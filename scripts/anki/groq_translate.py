@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RU glosses for Cambridge senses via Groq Chat Completions."""
+"""RU glosses + sentence translation via Groq Chat Completions."""
 
 from __future__ import annotations
 
@@ -86,38 +86,20 @@ def parse_glosses_payload(raw: str, *, expected: int) -> list[str]:
     return glosses
 
 
-def translate_senses(
-    lemma: str,
-    senses: list[Sense],
+def _chat(
     *,
-    context: str = "",
+    messages: list[dict[str, str]],
+    temperature: float = 0.2,
+    response_format: dict | None = None,
     timeout: float = 45.0,
-) -> list[str]:
-    """Return one short RU gloss per Cambridge sense (AI-only translations)."""
-    cleaned = [s for s in senses if (s.definition or "").strip()]
-    if not cleaned:
-        return []
-
-    body = {
+) -> str:
+    body: dict = {
         "model": _model(),
-        "temperature": 0.2,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You write concise Russian vocabulary glosses for English learners. "
-                    "One short natural RU translation per Cambridge sense. "
-                    "No explanations, no English, no transliteration, no mnemonics. "
-                    "Match sense order. Output JSON: {\"glosses\":[\"...\"]}."
-                ),
-            },
-            {
-                "role": "user",
-                "content": _build_user_prompt(lemma, cleaned, context=context),
-            },
-        ],
+        "temperature": temperature,
+        "messages": messages,
     }
+    if response_format is not None:
+        body["response_format"] = response_format
     req = urllib.request.Request(
         GROQ_URL,
         data=json.dumps(body).encode("utf-8"),
@@ -141,7 +123,66 @@ def translate_senses(
         content = payload["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as e:
         raise GroqError(f"unexpected Groq payload: {payload!r}") from e
+    return str(content or "")
 
+
+def translate_sentence(text: str, *, timeout: float = 45.0) -> str:
+    """Natural Russian translation of one English subtitle / context line."""
+    source = (text or "").strip()
+    if not source:
+        return ""
+
+    raw = _chat(
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You translate English subtitle lines into natural Russian. "
+                    "Preserve tone and meaning. Reply with only the Russian translation, "
+                    "no quotes or commentary."
+                ),
+            },
+            {"role": "user", "content": source},
+        ],
+        timeout=timeout,
+    )
+    out = _FENCE_RE.sub("", raw).strip().strip('"').strip("'").strip()
+    if not out:
+        raise GroqError("empty Groq sentence translation")
+    return out
+
+
+def translate_senses(
+    lemma: str,
+    senses: list[Sense],
+    *,
+    context: str = "",
+    timeout: float = 45.0,
+) -> list[str]:
+    """Return one short RU gloss per Cambridge sense (AI-only translations)."""
+    cleaned = [s for s in senses if (s.definition or "").strip()]
+    if not cleaned:
+        return []
+
+    content = _chat(
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You write concise Russian vocabulary glosses for English learners. "
+                    "One short natural RU translation per Cambridge sense. "
+                    "No explanations, no English, no transliteration, no mnemonics. "
+                    "Match sense order. Output JSON: {\"glosses\":[\"...\"]}."
+                ),
+            },
+            {
+                "role": "user",
+                "content": _build_user_prompt(lemma, cleaned, context=context),
+            },
+        ],
+        response_format={"type": "json_object"},
+        timeout=timeout,
+    )
     return parse_glosses_payload(content, expected=len(cleaned))
 
 

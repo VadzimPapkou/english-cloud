@@ -11,6 +11,10 @@ import {
   HighlightFocusProvider,
   useHighlightFocus,
 } from "@/components/highlight-focus";
+import {
+  CueContextMenu,
+  cueRowClassName,
+} from "@/components/cue-context-menu";
 import { SubtitleOverlay } from "@/components/subtitle-overlay";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
@@ -18,9 +22,6 @@ import { formatCueTime, type VttCue } from "@/lib/vtt";
 import { tokenizeLine } from "@/lib/lemma";
 import { WordToken, type WordActions } from "@/components/word-token";
 import { cn } from "@/lib/utils";
-
-/** Cover Base UI context-menu cancel window (~400–500ms) so dismiss click-through can't seek. */
-const WORD_SEEK_SUPPRESS_MS = 600;
 
 type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
 
@@ -179,7 +180,6 @@ function CueSidebar({
 }) {
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const store = usePlayer();
-  const suppressSeekUntil = useRef(0);
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledIdx = useRef<number | null>(null);
 
@@ -245,28 +245,16 @@ function CueSidebar({
           !heightPx && "h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]",
         )}
       >
-        <div
-          className="flex flex-col gap-0.5 p-1.5 pt-0"
-          onPointerDownCapture={(e) => {
-            if ((e.target as Element).closest("[data-interactive]")) {
-              suppressSeekUntil.current =
-                performance.now() + WORD_SEEK_SUPPRESS_MS;
-            }
-          }}
-        >
+        <div className="flex flex-col gap-0.5 p-1.5 pt-0">
           {cues.map((cue, i) => (
-            <div
+            <CueContextMenu
               key={cue.index}
               ref={(node) => {
                 cueRefs.current[i] = node;
               }}
-              className={cn(
-                "flex cursor-pointer gap-3 rounded-lg px-2.5 py-2 text-[0.95rem] leading-relaxed hover:bg-secondary/80",
-                activeIdx === i && "cue-active",
-              )}
-              onClick={(e) => {
-                if (performance.now() < suppressSeekUntil.current) return;
-                if ((e.target as Element).closest("[data-interactive]")) return;
+              text={cue.text}
+              className={cueRowClassName(activeIdx === i)}
+              onSeek={() => {
                 void store.seek(cue.startSec + 0.01);
                 void store.play();
               }}
@@ -290,7 +278,7 @@ function CueSidebar({
                   );
                 })}
               </p>
-            </div>
+            </CueContextMenu>
           ))}
           {cues.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">No cues loaded.</p>

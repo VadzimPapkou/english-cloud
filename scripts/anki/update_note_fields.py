@@ -33,6 +33,7 @@ FIELD_FLAGS = {
     "origin": "Origin",
     "translation": "Translation",
     "context": "Context",
+    "context_translation": "ContextTranslation",
     "word": "Word",
     # legacy (still on some notes)
     "morphology": "Morphology",

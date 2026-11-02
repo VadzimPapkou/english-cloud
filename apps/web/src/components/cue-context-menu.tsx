@@ -1,0 +1,107 @@
+"use client";
+
+import {
+  forwardRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { CopyIcon, PlayIcon } from "lucide-react";
+import { toast } from "sonner";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { cn } from "@/lib/utils";
+
+function pointerAnchor(x: number, y: number) {
+  return {
+    getBoundingClientRect: () =>
+      DOMRect.fromRect({ width: 0, height: 0, x, y }),
+  };
+}
+
+async function copyText(value: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast.success("Copied cue");
+  } catch {
+    toast.error("Copy failed");
+  }
+}
+
+type Props = {
+  text: string;
+  className?: string;
+  children: ReactNode;
+  onSeek: () => void;
+};
+
+export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
+  function CueContextMenu({ text, className, children, onSeek }, ref) {
+    const [menuReady, setMenuReady] = useState(false);
+    const [open, setOpen] = useState(false);
+    const [bootAnchor, setBootAnchor] = useState<ReturnType<
+      typeof pointerAnchor
+    > | null>(null);
+
+    const stopInteractive = (e: MouseEvent | PointerEvent) => {
+      e.stopPropagation();
+    };
+
+    const openAtPointer = (e: MouseEvent) => {
+      // Words use their own menu and stopPropagation — this only fires on the cue chrome.
+      e.preventDefault();
+      setBootAnchor(pointerAnchor(e.clientX, e.clientY));
+      setMenuReady(true);
+      setOpen(true);
+    };
+
+    return (
+      <div ref={ref} className={className} onContextMenu={openAtPointer}>
+        {children}
+        {menuReady ? (
+          <ContextMenu
+            open={open}
+            onOpenChange={setOpen}
+            onOpenChangeComplete={(next) => {
+              if (!next) setBootAnchor(null);
+            }}
+          >
+            <ContextMenuTrigger className="hidden" />
+            <ContextMenuContent
+              className="w-48"
+              anchor={bootAnchor ?? undefined}
+              onClick={stopInteractive}
+              onPointerDown={stopInteractive}
+            >
+              <ContextMenuGroup>
+                <ContextMenuItem onClick={onSeek}>
+                  <PlayIcon />
+                  Go to cue
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={() => void copyText(text.trim())}
+                >
+                  <CopyIcon />
+                  Copy
+                </ContextMenuItem>
+              </ContextMenuGroup>
+            </ContextMenuContent>
+          </ContextMenu>
+        ) : null}
+      </div>
+    );
+  },
+);
+
+export function cueRowClassName(active: boolean) {
+  return cn(
+    "flex gap-3 rounded-lg px-2.5 py-2 text-[0.95rem] leading-relaxed hover:bg-secondary/80",
+    active && "cue-active",
+  );
+}

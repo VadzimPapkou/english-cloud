@@ -203,6 +203,11 @@ export function VideoTab() {
           const data = await res.json();
           if (!res.ok || !data.ok) {
             toast.error(data.error || "create card failed", { id: pending });
+          } else if (data.translationWarning) {
+            toast.warning(`Card created for “${lemma}”`, {
+              id: pending,
+              description: String(data.translationWarning),
+            });
           } else {
             toast.success(
               data.contextAudio

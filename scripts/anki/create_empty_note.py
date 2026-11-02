@@ -8,8 +8,8 @@ Usage (from repo root):
   npm run anki:create -- --lemma huddle
 
 Fills Word, Phonetic, Sound, Definitions, Examples, Translation
-(Cambridge RU + Groq AI glosses). Optional Context text + audio clip.
-Leaves Image / Origin empty.
+(Cambridge RU + Groq AI glosses). Optional Context text + audio clip;
+Groq also fills ContextTranslation (full-sentence RU). Leaves Image / Origin empty.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from cambridge import (
 )
 from ensure_model import ensure_model
 from env_util import get_config
-from groq_translate import GroqError, translate_senses
+from groq_translate import GroqError, translate_sentence, translate_senses
 from update_note_fields import (
     compose_context,
     merge_translation_with_ai,
@@ -86,11 +86,20 @@ def create_empty_note(
 
     ai_glosses: list[str] = []
     ai_error: str | None = None
+    context_translation = ""
     if not skip_ai:
         try:
             ai_glosses = translate_senses(lemma, entry.senses, context=context)
         except GroqError as e:
             ai_error = str(e)
+        if context.strip():
+            try:
+                context_translation = translate_sentence(context)
+            except GroqError as e:
+                if ai_error:
+                    ai_error = f"{ai_error}; sentence: {e}"
+                else:
+                    ai_error = str(e)
 
     ac = AnkiConnect()
     ensure_model(ac)
@@ -99,17 +108,25 @@ def create_empty_note(
     existing_id = _find_note_id(ac, cfg["anki_deck"], lemma)
     # On refresh, keep prior AI glosses unless Groq returned new ones.
     existing_translation = ""
+    existing_context_translation = ""
     if existing_id is not None:
         try:
             info0 = (ac.invoke("notesInfo", notes=[existing_id]) or [None])[0] or {}
+            fields0 = info0.get("fields") or {}
             existing_translation = (
-                ((info0.get("fields") or {}).get("Translation") or {}).get("value") or ""
+                (fields0.get("Translation") or {}).get("value") or ""
+            )
+            existing_context_translation = (
+                (fields0.get("ContextTranslation") or {}).get("value") or ""
             )
         except AnkiConnectError:
             existing_translation = ""
+            existing_context_translation = ""
     translation = refresh_cambridge_translation(existing_translation, cambridge_translation)
     if ai_glosses:
         translation = merge_translation_with_ai(translation, ai_glosses)
+    if not context_translation:
+        context_translation = existing_context_translation.strip()
 
     cambridge_fields = {
         "Word": lemma,
@@ -132,10 +149,13 @@ def create_empty_note(
     )
     if context_html:
         optional_fields["Context"] = context_html
+    if context_translation:
+        optional_fields["ContextTranslation"] = context_translation
 
     create_fields = {
         **cambridge_fields,
         "Context": context_html,
+        "ContextTranslation": context_translation,
         **optional_fields,
     }
 
@@ -205,9 +225,12 @@ def create_empty_note(
         "examples": examples,
         "translation": translation,
         "translation_ai": ai_glosses or None,
+        "context_translation": context_translation or None,
         "ai_error": ai_error,
         "context_audio": stored_context_audio,
-        "source": "cambridge+groq" if ai_glosses else "cambridge",
+        "source": "cambridge+groq"
+        if (ai_glosses or context_translation)
+        else "cambridge",
     }
 
 

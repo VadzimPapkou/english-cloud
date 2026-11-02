@@ -74,6 +74,8 @@ export async function POST(req: Request) {
       created?: boolean;
       lemma?: string;
       context_audio?: string | null;
+      context_translation?: string | null;
+      ai_error?: string | null;
     };
     await setWordStatus(user.id, lemma, "learning", data?.note_id ?? null);
 
@@ -84,11 +86,20 @@ export async function POST(req: Request) {
       sync.ok ? JSON.stringify(sync.result ?? null) : sync.error,
     ).catch(() => {});
 
+    const contextTranslation = data?.context_translation || null;
+    const translationWarning =
+      context && !contextTranslation
+        ? data?.ai_error ||
+          "sentence translation missing (check GROQ_API_KEY)"
+        : data?.ai_error || null;
+
     return NextResponse.json({
       ok: true,
       ...data,
       status: "learning",
       contextAudio: data?.context_audio || null,
+      contextTranslation,
+      translationWarning,
       synced: sync.ok,
       syncError: sync.ok ? undefined : sync.error,
     });
