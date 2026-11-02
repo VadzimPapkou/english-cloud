@@ -26,6 +26,7 @@ import type { CambridgeLookup, LookupResult } from "@/lib/types";
 
 export type WordActions = {
   onCreateCard: () => void;
+  onDeleteCard: () => void;
   onIgnore: () => void;
   onMarkKnown: () => void;
 };
@@ -480,12 +481,22 @@ function WordTokenInner({
                 <span className="text-muted-foreground">· {info.status}</span>
               ) : null}
             </ContextMenuLabel>
-            <ContextMenuItem
-              className="font-medium"
-              onClick={actions.onCreateCard}
-            >
-              Create Anki card
-            </ContextMenuItem>
+            {info?.anki_note_id ? (
+              <ContextMenuItem
+                variant="destructive"
+                className="font-medium"
+                onClick={actions.onDeleteCard}
+              >
+                Delete Anki card
+              </ContextMenuItem>
+            ) : (
+              <ContextMenuItem
+                className="font-medium"
+                onClick={actions.onCreateCard}
+              >
+                Create Anki card
+              </ContextMenuItem>
+            )}
             <ContextMenuSeparator />
             <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
               Cambridge lookup

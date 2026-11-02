@@ -88,6 +88,38 @@ export function createEmptyCard(opts: { lemma: string; context?: string; user?: 
   return runPython("create_empty_note.py", args, 120000);
 }
 
+/** Delete vocab note(s) for a lemma. Prefer noteId; fall back to deck+Word search. */
+export async function deleteCard(opts: {
+  lemma: string;
+  noteId?: number | null;
+}): Promise<
+  | { ok: true; deleted: number[]; noteId: number | null }
+  | { ok: false; error: string }
+> {
+  const lemma = opts.lemma.trim().toLowerCase();
+  if (!lemma) return { ok: false, error: "lemma required" };
+
+  const ids = new Set<number>();
+  if (opts.noteId != null && Number.isFinite(opts.noteId)) {
+    ids.add(Number(opts.noteId));
+  }
+
+  const found = await invokeAnki<number[]>("findNotes", {
+    query: `deck:"${ankiDeck()}" Word:"${lemma}"`,
+  });
+  if (!found.ok) return { ok: false, error: found.error };
+  for (const id of found.result || []) ids.add(Number(id));
+
+  const notes = [...ids];
+  if (notes.length === 0) {
+    return { ok: true, deleted: [], noteId: opts.noteId ?? null };
+  }
+
+  const del = await invokeAnki("deleteNotes", { notes });
+  if (!del.ok) return { ok: false, error: del.error };
+  return { ok: true, deleted: notes, noteId: notes[0] ?? null };
+}
+
 export function lookupCambridge(lemma: string) {
   return runPython("lookup_cambridge.py", ["--lemma", lemma, "--no-audio"], 60000);
 }

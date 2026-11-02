@@ -209,6 +209,38 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
           anki_note_id: data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
         });
       },
+      onDeleteCard: async () => {
+        const previous = lookupRef.current[lemma];
+        const noteId = previous?.anki_note_id ?? null;
+        // Optimistic: flip menu back to Create immediately.
+        applyLocalStatus(
+          lemma,
+          previous?.status ?? "learning",
+          previous?.highlight ?? "learning",
+          { anki_note_id: null, anki_interval: null },
+        );
+        const res = await fetch("/api/cards/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lemma, note_id: noteId }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          applyLocalStatus(
+            lemma,
+            previous?.status ?? "learning",
+            previous?.highlight ?? "learning",
+            {
+              anki_note_id: previous?.anki_note_id ?? null,
+              anki_interval: previous?.anki_interval ?? null,
+            },
+          );
+          toast.error(data.error || "delete card failed");
+          return;
+        }
+        toast.success(`Card deleted for “${lemma}”`);
+        void refreshAnkiChip();
+      },
       onIgnore: async () => {
         const previous = lookupRef.current[lemma];
         applyLocalStatus(lemma, "ignored", "ignored");
