@@ -8,7 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import "@videojs/react/video/skin.css";
-import { Hotkey } from "@videojs/react";
+import { Hotkey, Tooltip } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
 import { Captions, CaptionsOff } from "lucide-react";
 import { PlaybackHoldProvider } from "@/components/playback-hold";
@@ -131,28 +131,40 @@ function SubtitlesControlButton({
 
   if (!host) return null;
 
+  const label = enabled ? "Hide subtitles" : "Show subtitles";
+
   return createPortal(
-    <button
-      type="button"
-      className={cn(
-        "media-button media-captions-button episode-subtitles-button",
-        enabled && "is-active",
-      )}
-      aria-label={enabled ? "Hide subtitles" : "Show subtitles"}
-      aria-pressed={enabled}
-      data-active={enabled ? "" : undefined}
-      onClick={(e) => {
-        e.stopPropagation();
-        onToggle();
-      }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {enabled ? (
-        <Captions className="media-button-icon" aria-hidden />
-      ) : (
-        <CaptionsOff className="media-button-icon" aria-hidden />
-      )}
-    </button>,
+    <Tooltip.Root side="top">
+      <Tooltip.Trigger
+        render={
+          <button
+            type="button"
+            className={cn(
+              "media-button media-captions-button episode-subtitles-button",
+              enabled && "is-active",
+            )}
+            aria-label={label}
+            aria-pressed={enabled}
+            data-active={enabled ? "" : undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {enabled ? (
+              <Captions className="media-button-icon" aria-hidden />
+            ) : (
+              <CaptionsOff className="media-button-icon" aria-hidden />
+            )}
+          </button>
+        }
+      />
+      <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+        <Tooltip.Label>{label}</Tooltip.Label>
+        <Tooltip.Shortcut className="media-tooltip-shortcut">c</Tooltip.Shortcut>
+      </Tooltip.Popup>
+    </Tooltip.Root>,
     host,
   );
 }
@@ -352,6 +364,31 @@ function EpisodePlayerInner({
     });
     observer.observe(box, { childList: true, subtree: true });
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "c") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.closest(
+            "input, textarea, select, [contenteditable='true']",
+          ))
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      setSubtitlesOn((v) => !v);
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
 
   return (

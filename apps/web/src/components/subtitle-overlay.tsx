@@ -88,30 +88,32 @@ export function SubtitleOverlay({
         e.stopPropagation();
       }}
     >
-      <p
-        className="subtitle-cue"
-        data-interactive=""
-        onPointerEnter={beginHold}
-        onPointerLeave={releaseHold}
-        onPointerDown={stopPlayerGesture}
-        onPointerUp={stopPlayerGesture}
-        onClick={stopPlayerGesture}
-      >
-        {tokenizeLine(cue.text).map((tok, ti) =>
-          tok.isWord && tok.lemma ? (
-            <WordToken
-              key={`${cue.index}-${ti}`}
-              text={tok.text}
-              lemma={tok.lemma}
-              info={lookup[tok.lemma]}
-              actions={makeActions(tok.lemma, cue)}
-              pauseOnHover
-            />
-          ) : (
-            <span key={`${cue.index}-${ti}`}>{tok.text}</span>
-          ),
-        )}
-      </p>
+      <div className="subtitle-cue-wrap">
+        <p
+          className="subtitle-cue"
+          data-interactive=""
+          onPointerEnter={beginHold}
+          onPointerLeave={releaseHold}
+          onPointerDown={stopPlayerGesture}
+          onPointerUp={stopPlayerGesture}
+          onClick={stopPlayerGesture}
+        >
+          {tokenizeLine(cue.text).map((tok, ti) =>
+            tok.isWord && tok.lemma ? (
+              <WordToken
+                key={`${cue.index}-${ti}`}
+                text={tok.text}
+                lemma={tok.lemma}
+                info={lookup[tok.lemma]}
+                actions={makeActions(tok.lemma, cue)}
+                pauseOnHover
+              />
+            ) : (
+              <span key={`${cue.index}-${ti}`}>{tok.text}</span>
+            ),
+          )}
+        </p>
+      </div>
     </div>
   );
 }
