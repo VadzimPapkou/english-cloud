@@ -14,6 +14,12 @@ import {
 } from "@/lib/anime/db";
 import { fetchEnglishSubtitles } from "@/lib/anime/hianime";
 import { fetchDubDialogueSubtitles } from "@/lib/anime/external-subs";
+import {
+  clearDownloadProgress,
+  getDownloadProgress,
+  parseDownloadProgressLine,
+  setDownloadProgress,
+} from "@/lib/anime/progress";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -42,7 +48,12 @@ function which(cmd: string): string | null {
 function run(
   cmd: string,
   args: string[],
-  opts: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number },
+  opts: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    timeoutMs?: number;
+    onOutput?: (chunk: string, stream: "stdout" | "stderr") => void;
+  },
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, {
@@ -60,12 +71,16 @@ function run(
           }, opts.timeoutMs)
         : null;
     child.stdout.on("data", (d) => {
-      stdout += String(d);
+      const text = String(d);
+      stdout += text;
       if (stdout.length > 200_000) stdout = stdout.slice(-100_000);
+      opts.onOutput?.(text, "stdout");
     });
     child.stderr.on("data", (d) => {
-      stderr += String(d);
+      const text = String(d);
+      stderr += text;
       if (stderr.length > 200_000) stderr = stderr.slice(-100_000);
+      opts.onOutput?.(text, "stderr");
     });
     child.on("error", (err) => {
       if (timer) clearTimeout(timer);
@@ -76,6 +91,32 @@ function run(
       resolve({ code: code ?? 1, stdout, stderr });
     });
   });
+}
+
+function largestGrowingFile(dir: string, afterMs: number): number | null {
+  try {
+    let best = 0;
+    for (const name of fs.readdirSync(dir)) {
+      const lower = name.toLowerCase();
+      if (
+        !(
+          lower.endsWith(".mp4") ||
+          lower.endsWith(".part") ||
+          lower.endsWith(".ytdl") ||
+          lower.includes(".mp4.")
+        )
+      ) {
+        continue;
+      }
+      const full = path.join(dir, name);
+      const st = fs.statSync(full);
+      if (st.mtimeMs < afterMs - 5_000) continue;
+      if (st.size > best) best = st.size;
+    }
+    return best > 0 ? best : null;
+  } catch {
+    return null;
+  }
 }
 
 function pickNewestMp4(dir: string, afterMs: number): string | null {
@@ -97,6 +138,7 @@ async function downloadWithAniCli(input: {
   episode: string;
   mode: EpisodeMode;
   destDir: string;
+  episodeFileId: number;
 }): Promise<{ videoPath: string; stdout: string; stderr: string }> {
   const ani = which("ani-cli");
   if (!ani) {
@@ -115,25 +157,56 @@ async function downloadWithAniCli(input: {
     ANI_CLI_MENU: "fzf",
   };
 
-  const result = await run(ani, args, {
-    cwd: input.destDir,
-    env,
-    timeoutMs: 45 * 60 * 1000,
-  });
+  let lineBuf = "";
+  const filePoll = setInterval(() => {
+    const cur = getDownloadProgress(input.episodeFileId);
+    // Prefer yt-dlp % when available; file size is a fallback only.
+    if (cur?.pct != null) return;
+    const size = largestGrowingFile(input.destDir, started);
+    if (size == null) return;
+    setDownloadProgress(input.episodeFileId, {
+      downloadedBytes: size,
+      phase: "downloading",
+    });
+  }, 1000);
 
-  if (result.code !== 0) {
-    throw new Error(
-      `ani-cli failed (exit ${result.code}):\n${(result.stderr || result.stdout).slice(-2500)}`,
-    );
-  }
+  try {
+    const result = await run(ani, args, {
+      cwd: input.destDir,
+      env,
+      timeoutMs: 45 * 60 * 1000,
+      onOutput: (chunk) => {
+        // yt-dlp rewrites the same line with \r — treat as line breaks.
+        lineBuf += chunk.replace(/\r/g, "\n");
+        const parts = lineBuf.split("\n");
+        lineBuf = parts.pop() ?? "";
+        for (const line of parts) {
+          const parsed = parseDownloadProgressLine(line);
+          if (parsed) setDownloadProgress(input.episodeFileId, parsed);
+        }
+        if (lineBuf) {
+          const parsedLive = parseDownloadProgressLine(lineBuf);
+          if (parsedLive) setDownloadProgress(input.episodeFileId, parsedLive);
+        }
+      },
+    });
 
-  const found = pickNewestMp4(input.destDir, started);
-  if (!found) {
-    throw new Error(
-      `ani-cli finished but no mp4 found in ${input.destDir}\n${result.stdout.slice(-1500)}`,
-    );
+    if (result.code !== 0) {
+      throw new Error(
+        `ani-cli failed (exit ${result.code}):\n${(result.stderr || result.stdout).slice(-2500)}`,
+      );
+    }
+
+    const found = pickNewestMp4(input.destDir, started);
+    if (!found) {
+      throw new Error(
+        `ani-cli finished but no mp4 found in ${input.destDir}\n${result.stdout.slice(-1500)}`,
+      );
+    }
+    return { videoPath: found, stdout: result.stdout, stderr: result.stderr };
+  } finally {
+    clearInterval(filePoll);
   }
-  return { videoPath: found, stdout: result.stdout, stderr: result.stderr };
 }
 
 async function runDownloadJob(episodeFileId: number): Promise<void> {
@@ -144,6 +217,14 @@ async function runDownloadJob(episodeFileId: number): Promise<void> {
   }
 
   await setEpisodeStatus(episodeFileId, { status: "downloading", error: null });
+  setDownloadProgress(episodeFileId, {
+    phase: "downloading",
+    pct: 0,
+    downloadedBytes: 0,
+    totalBytes: null,
+    speedBps: null,
+    etaSec: null,
+  });
   const destDir = ensureAnimeCacheDir();
   const finalName = episodeVideoFilename(row.title, row.episode, row.mode);
   const finalPath = path.join(destDir, finalName);
@@ -157,6 +238,13 @@ async function runDownloadJob(episodeFileId: number): Promise<void> {
         bytes: st.size,
         error: null,
       });
+      setDownloadProgress(episodeFileId, {
+        phase: "done",
+        pct: 100,
+        downloadedBytes: st.size,
+        totalBytes: st.size,
+        etaSec: 0,
+      });
       return;
     }
 
@@ -165,6 +253,7 @@ async function runDownloadJob(episodeFileId: number): Promise<void> {
       episode: row.episode,
       mode: row.mode,
       destDir,
+      episodeFileId,
     });
 
     if (path.resolve(videoPath) !== path.resolve(finalPath)) {
@@ -183,6 +272,14 @@ async function runDownloadJob(episodeFileId: number): Promise<void> {
 
     const st = fs.statSync(finalPath);
 
+    setDownloadProgress(episodeFileId, {
+      phase: "subs",
+      pct: 100,
+      downloadedBytes: st.size,
+      totalBytes: st.size,
+      etaSec: 0,
+    });
+
     await setEpisodeStatus(episodeFileId, {
       status: "ready",
       videoPath: finalPath,
@@ -192,11 +289,22 @@ async function runDownloadJob(episodeFileId: number): Promise<void> {
 
     // Sub: HiAnime softsubs (JP timing). Dub: SDH / Whisper (EN timing).
     await ensureModeSubtitles(episodeFileId);
+    setDownloadProgress(episodeFileId, {
+      phase: "done",
+      pct: 100,
+      downloadedBytes: st.size,
+      totalBytes: st.size,
+      etaSec: 0,
+    });
   } catch (err) {
+    setDownloadProgress(episodeFileId, { phase: "error" });
     await setEpisodeStatus(episodeFileId, {
       status: "error",
       error: err instanceof Error ? err.message : String(err),
     });
+  } finally {
+    // Keep last snapshot briefly for the client; drop after settle.
+    setTimeout(() => clearDownloadProgress(episodeFileId), 15_000);
   }
 }
 

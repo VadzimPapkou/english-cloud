@@ -1,6 +1,6 @@
 # English Cloud
 
-Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (`admin`/`admin`), headless AnkiConnect, and a Next.js app with **Video** + **Anki sync** tabs.
+Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (`admin`/`admin`), headless AnkiConnect, and a Next.js app with **/videos** and **/anki** routes.
 
 ## Stack
 
@@ -35,7 +35,8 @@ npm run dev
 ## App tabs
 
 - **Video** — browse/download anime via HiAnime + `ani-cli` into a tmp cache (Range-streamed; unused files expire after `ANIME_CACHE_TTL_HOURS`, default 2h), pick/upload subtitles stored in Postgres, or open local video + `.vtt`/`.srt`; word hover pauses playback, LMB/RMB opens Anki/known/ignore menu; side cue list for seek. Requires `ani-cli` (+ `yt-dlp`/`ffmpeg`). **Dub** captions live in Postgres: reuse DB row, else download via OpenSubtitles / SubDL / Groq Whisper (HiAnime dub is signs-only). **Sub** uses HiAnime English softsubs. Notes: `docs/anime-dub-subs.md`.
-- **Anki sync** — shows sync URL + `admin`/`admin`, AnkiConnect status, force sync.
+- **/videos** — hub cards → `/videos/anime`, `/videos/upload`; watch at `/videos/anime/[season]/[ep]`.
+- **/anki** — sync URL + `admin`/`admin`, AnkiConnect status, force sync.
   In Anki’s login dialog the first field is labeled **Email / AnkiWeb ID** — type `admin` there (not a real email). Sync server must be running (`docker compose up anki-sync` or `npm run anki:syncserver`).
 
 ## Cloud Agent

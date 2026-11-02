@@ -1,51 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { AnkiSyncTab } from "@/components/anki-sync-tab";
-import { VideoTab } from "@/components/video-tab";
 import { Button } from "@/components/ui/button";
 import { cefrLevelColor } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
 
-type Tab = "video" | "anki";
-
 type Me = { id: number; username: string; base_level: string };
 
-const NAV: { id: Tab; label: string }[] = [
-  { id: "video", label: "Video" },
-  { id: "anki", label: "Anki sync" },
-];
+const NAV: { href: string; label: string; match: (path: string) => boolean }[] =
+  [
+    {
+      href: "/videos",
+      label: "Videos",
+      match: (path) => path === "/videos" || path.startsWith("/videos/"),
+    },
+    {
+      href: "/anki",
+      label: "Anki sync",
+      match: (path) => path === "/anki" || path.startsWith("/anki/"),
+    },
+  ];
 
-function parseTab(raw: string | null): Tab {
-  return raw === "anki" ? "anki" : "video";
-}
-
-export function AppShell() {
+export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const [tab, setTabState] = useState<Tab>(() =>
-    parseTab(searchParams.get("tab")),
-  );
+  const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTabState(parseTab(searchParams.get("tab")));
-  }, [searchParams]);
-
-  const setTab = useCallback(
-    (next: Tab) => {
-      setTabState(next);
-      const params = new URLSearchParams(searchParams.toString());
-      if (next === "video") params.delete("tab");
-      else params.set("tab", next);
-      const qs = params.toString();
-      router.replace(qs ? `/?${qs}` : "/", { scroll: false });
-    },
-    [router, searchParams],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -86,9 +69,12 @@ export function AppShell() {
     <div className="flex min-h-full w-full flex-col bg-background">
       <header className="sticky top-0 z-40 grid h-14 w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background/95 px-3 backdrop-blur-md sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 justify-self-start">
-          <span className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+          <Link
+            href="/videos"
+            className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
+          >
             English Cloud
-          </span>
+          </Link>
           <span
             className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white"
             title={me.username}
@@ -114,13 +100,12 @@ export function AppShell() {
         </div>
 
         <nav className="flex items-center justify-center gap-1 rounded-full bg-secondary p-1">
-          {NAV.map(({ id, label }) => {
-            const active = tab === id;
+          {NAV.map(({ href, label, match }) => {
+            const active = match(pathname);
             return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
+              <Link
+                key={href}
+                href={href}
                 className={cn(
                   "rounded-full px-4 py-1.5 text-sm transition-colors",
                   active
@@ -129,7 +114,7 @@ export function AppShell() {
                 )}
               >
                 {label}
-              </button>
+              </Link>
             );
           })}
         </nav>
@@ -151,11 +136,7 @@ export function AppShell() {
 
       <main className="min-w-0 flex-1 overflow-x-hidden pb-6">
         <div className="mx-auto w-full max-w-[var(--yt-watch-max)] px-3 pt-3 sm:px-6 sm:pt-4">
-          {tab === "video" ? (
-            <VideoTab />
-          ) : (
-            <AnkiSyncTab />
-          )}
+          {children}
         </div>
       </main>
     </div>

@@ -8,6 +8,7 @@ import {
   type EpisodeMode,
 } from "@/lib/anime/db";
 import { enqueueDownload, downloadInFlight } from "@/lib/anime/download";
+import { getDownloadProgress } from "@/lib/anime/progress";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
 export const runtime = "nodejs";
@@ -98,6 +99,7 @@ function serialize(r: {
   last_used_at: Date;
   video_path: string | null;
 }) {
+  const progress = getDownloadProgress(r.id);
   return {
     id: r.id,
     sourceId: r.source_id,
@@ -109,5 +111,15 @@ function serialize(r: {
     error: r.error,
     lastUsedAt: r.last_used_at,
     videoUrl: r.status === "ready" ? `/api/anime/cache/${r.id}/video` : null,
+    progress: progress
+      ? {
+          pct: progress.pct,
+          downloadedBytes: progress.downloadedBytes,
+          totalBytes: progress.totalBytes,
+          speedBps: progress.speedBps,
+          etaSec: progress.etaSec,
+          phase: progress.phase,
+        }
+      : null,
   };
 }
