@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { usePlayer } from "@videojs/react/video";
 import { usePlaybackHold } from "@/components/playback-hold";
 import { tokenizeLine } from "@/lib/lemma";
@@ -60,6 +66,11 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
 
   if (!cue?.text) return null;
 
+  const stopPlayerGesture = (e: MouseEvent | PointerEvent) => {
+    // Keep Video.js tap-to-pause from firing under the cue strip.
+    e.stopPropagation();
+  };
+
   return (
     <div
       className="subtitle-overlay"
@@ -71,8 +82,12 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
     >
       <p
         className="subtitle-cue"
+        data-interactive=""
         onPointerEnter={beginHold}
         onPointerLeave={releaseHold}
+        onPointerDown={stopPlayerGesture}
+        onPointerUp={stopPlayerGesture}
+        onClick={stopPlayerGesture}
       >
         {tokenizeLine(cue.text).map((tok, ti) =>
           tok.isWord && tok.lemma ? (

@@ -109,6 +109,14 @@ function pointerAnchor(x: number, y: number) {
   };
 }
 
+/** Portals to body are hidden while a media-skin (or other) element is fullscreen. */
+function portalContainerFor(el: Element | null): HTMLElement | undefined {
+  if (typeof document === "undefined") return undefined;
+  const fs = document.fullscreenElement;
+  if (fs instanceof HTMLElement && el && fs.contains(el)) return fs;
+  return undefined;
+}
+
 function posLabel(pos: string) {
   const aliases: Record<string, string> = {
     v: "verb",
@@ -281,6 +289,9 @@ function WordTokenInner({
 
   const hold = usePlaybackHold();
   const holding = useRef(false);
+  const [portalContainer, setPortalContainer] = useState<
+    HTMLElement | undefined
+  >(undefined);
 
   function beginHold() {
     if (!pauseOnHover || holding.current) return;
@@ -375,10 +386,16 @@ function WordTokenInner({
   const openAtPointer = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setPortalContainer(portalContainerFor(e.currentTarget as HTMLElement));
     setBootAnchor(pointerAnchor(e.clientX, e.clientY));
     setMenuReady(true);
     setOpen(true);
     beginHold();
+  };
+
+  // videojs tap gestures ignore [data-interactive] targets
+  const interactiveProps = {
+    "data-interactive": "" as const,
   };
 
   if (!menuReady) {
@@ -386,7 +403,10 @@ function WordTokenInner({
       <span
         className={tokenClass}
         title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
+        {...interactiveProps}
         onClick={openAtPointer}
+        onPointerDown={stopRowClick}
+        onPointerUp={stopRowClick}
         onPointerEnter={() => beginHold()}
         onPointerLeave={() => {
           if (!open) releaseHold();
@@ -417,7 +437,10 @@ function WordTokenInner({
         render={<span />}
         className={tokenClass}
         title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
+        {...interactiveProps}
         onClick={openAtPointer}
+        onPointerDown={stopRowClick}
+        onPointerUp={stopRowClick}
         onContextMenu={openAtPointer}
         onPointerEnter={() => beginHold()}
         onPointerLeave={() => {
@@ -429,6 +452,7 @@ function WordTokenInner({
       <ContextMenuContent
         className={view === "cambridge" ? "w-72" : "w-52"}
         anchor={bootAnchor ?? undefined}
+        container={portalContainer}
         onClick={stopRowClick}
         onPointerDown={stopRowClick}
       >
