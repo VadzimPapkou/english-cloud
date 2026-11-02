@@ -142,7 +142,7 @@ export function AppShell() {
       <main className="min-w-0 flex-1 overflow-x-hidden pb-6">
         <div className="mx-auto w-full max-w-[var(--yt-watch-max)] px-3 pt-3 sm:px-6 sm:pt-4">
           {tab === "video" ? (
-            <VideoTab onOpenAnkiTab={() => setTab("anki")} />
+            <VideoTab />
           ) : (
             <AnkiSyncTab />
           )}

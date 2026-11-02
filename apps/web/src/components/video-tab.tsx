@@ -16,18 +16,8 @@ import { EpisodePlayer } from "@/components/episode-player";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 
 const UNDO_MS = 7000;
-
-type AnkiChip = {
-  syncUp: boolean;
-  lastLabel: string | null;
-};
-
-type Props = {
-  onOpenAnkiTab?: () => void;
-};
 
 function emptyLookup(lemma: string): LookupResult {
   return {
@@ -48,7 +38,7 @@ async function postStatus(lemma: string, status: UserWordStatus | "clear") {
   });
 }
 
-export function VideoTab({ onOpenAnkiTab }: Props = {}) {
+export function VideoTab() {
   const videoUrlRef = useRef<string | null>(null);
   const lookupRef = useRef<Record<string, LookupResult>>({});
 
@@ -62,8 +52,6 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
   const [busy, setBusy] = useState(false);
   const [defaultHint, setDefaultHint] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(true);
-  const [ankiChip, setAnkiChip] = useState<AnkiChip | null>(null);
-  const [cardJustCreated, setCardJustCreated] = useState(false);
 
   useEffect(() => {
     lookupRef.current = lookup;
@@ -77,31 +65,6 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
       }
     };
   }, []);
-
-  const refreshAnkiChip = useCallback(async () => {
-    try {
-      const res = await fetch("/api/anki/status");
-      const data = await res.json();
-      if (!res.ok || !data.ok) return;
-      const syncUp = data.syncServer?.ok === true;
-      const last = data.lastSync as
-        | { status: string; created_at: string }
-        | null
-        | undefined;
-      setAnkiChip({
-        syncUp,
-        lastLabel: last
-          ? `${last.status} · ${new Date(last.created_at).toLocaleString()}`
-          : null,
-      });
-    } catch {
-      /* ignore — chip is optional */
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshAnkiChip();
-  }, [refreshAnkiChip]);
 
   const loadLookup = useCallback(async (nextCues: VttCue[]) => {
     const lemmas = new Set<string>();
@@ -202,8 +165,6 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
           toast.error(data.error || "create card failed");
         } else {
           toast.success(`Card created for “${lemma}”`);
-          setCardJustCreated(true);
-          void refreshAnkiChip();
         }
         applyLocalStatus(lemma, "learning", "learning", {
           anki_note_id: data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
@@ -239,7 +200,6 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
           return;
         }
         toast.success(`Card deleted for “${lemma}”`);
-        void refreshAnkiChip();
       },
       onIgnore: async () => {
         const previous = lookupRef.current[lemma];
@@ -270,7 +230,7 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
         });
       },
     }),
-    [applyLocalStatus, refreshAnkiChip, undoStatusChange],
+    [applyLocalStatus, undoStatusChange],
   );
 
   const openFromSources = useCallback(
@@ -389,41 +349,8 @@ export function VideoTab({ onOpenAnkiTab }: Props = {}) {
     }
   }
 
-  const showSyncBanner =
-    ankiChip && (!ankiChip.syncUp || cardJustCreated);
-
   return (
     <section className="flex flex-col gap-5">
-      {showSyncBanner ? (
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm",
-            ankiChip.syncUp
-              ? "bg-secondary/80 text-muted-foreground"
-              : "border border-amber-500/40 bg-amber-500/10 text-foreground",
-          )}
-        >
-          {ankiChip.syncUp ? (
-            <span>
-              Anki sync OK
-              {ankiChip.lastLabel ? ` · last ${ankiChip.lastLabel}` : ""}
-              {cardJustCreated ? " · card ready to sync" : ""}
-            </span>
-          ) : (
-            <span>Anki sync down — cards won’t reach Anki until it’s up</span>
-          )}
-          {onOpenAnkiTab ? (
-            <button
-              type="button"
-              className="ml-auto text-xs font-medium underline-offset-2 hover:underline"
-              onClick={onOpenAnkiTab}
-            >
-              Open Anki sync
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
       {videoUrl ? (
         <EpisodePlayer
           key={videoUrl}
