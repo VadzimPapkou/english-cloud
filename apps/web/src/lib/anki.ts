@@ -46,7 +46,6 @@ function runPython(script: string, args: string[], timeoutMs = 90000) {
         ...process.env,
         ANKI_CONNECT_URL: ankiConnectUrl(),
         ANKI_DECK: ankiDeck(),
-        SKIP_VOCAB_DB: "1",
         ...(process.env.GROQ_API_KEY
           ? { GROQ_API_KEY: process.env.GROQ_API_KEY }
           : {}),

@@ -91,7 +91,6 @@ function runPython(
       env: {
         ...process.env,
         ANKI_CONNECT_URL: ankiConnectUrl(),
-        // Prefer Postgres path — skip sqlite user_words in create_empty_note
         DATABASE_URL: process.env.DATABASE_URL || "",
         ...envOverrides,
       },

@@ -23,26 +23,12 @@ Open http://localhost:3000 and sign in with **admin / admin**.
 
 Card create pulls Cambridge fields, then calls **Groq** for AI Russian glosses only (appended under an `AI` heading in Translation). No Cursor skills / mnemonics.
 
-### Migrate vocab from local `english` sqlite
-
-With Postgres up:
-
-```bash
-pip install 'psycopg[binary]' bcrypt   # once
-npm run migrate:vocab
-# or:
-DATABASE_URL=postgres://english:english@localhost:5432/english \
-VOCAB_SQLITE_PATH=/Users/vadim/projects/english/vocab.sqlite \
-python3 scripts/migrate_vocab.py
-```
-
 ### Local web (without full compose)
 
 ```bash
 # start at least postgres (+ anki services if you need sync)
 npm run web:install
 npm run migrate          # schema
-npm run migrate:vocab    # optional word import
 npm run dev
 ```
 

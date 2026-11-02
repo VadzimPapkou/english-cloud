@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import base64
 import json
-import os
 import re
 import sys
 
@@ -27,7 +26,6 @@ from cambridge import (
     format_examples,
     format_translations,
 )
-from db_util import connect, get_user_id, upsert_user_word
 from ensure_model import ensure_model
 from env_util import get_config
 from groq_translate import GroqError, translate_senses
@@ -176,26 +174,6 @@ def create_empty_note(
                 pass
             update_fields = {**cambridge_fields, **optional_fields}
             ac.invoke("updateNoteFields", note={"id": note_id, "fields": update_fields})
-
-    # In english-cloud, Next.js owns Postgres user_words. Skip sqlite when
-    # SKIP_VOCAB_DB=1 or VOCAB_DB_PATH is unset/missing.
-    skip_db = os.environ.get("SKIP_VOCAB_DB", "").lower() in ("1", "true", "yes")
-    if not skip_db:
-        try:
-            con = connect()
-            try:
-                user_id = get_user_id(con, user)
-                upsert_user_word(
-                    con,
-                    user_id=user_id,
-                    lemma=lemma,
-                    status="learning",
-                    anki_note_id=note_id,
-                )
-            finally:
-                con.close()
-        except FileNotFoundError:
-            pass
 
     return {
         "ok": True,

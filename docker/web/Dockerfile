@@ -16,16 +16,14 @@ RUN npm run build
 FROM node:22-bookworm-slim AS runner
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-pip ca-certificates \
-  && rm -rf /var/lib/apt/lists/* \
-  && pip3 install --break-system-packages --no-cache-dir 'psycopg[binary]' bcrypt || true
+  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    PROJECT_ROOT=/app \
-    SKIP_VOCAB_DB=1
+    PROJECT_ROOT=/app
 
 COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
