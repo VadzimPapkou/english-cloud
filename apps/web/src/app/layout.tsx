@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Fraunces, Source_Sans_3 } from "next/font/google";
+import { Roboto } from "next/font/google";
+import { ColorSchemeSync } from "@/components/color-scheme";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const display = Fraunces({
-  variable: "--font-fraunces",
+const sans = Roboto({
+  variable: "--font-roboto",
   subsets: ["latin"],
-});
-
-const sans = Source_Sans_3({
-  variable: "--font-source-sans",
-  subsets: ["latin"],
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -18,12 +15,18 @@ export const metadata: Metadata = {
   description: "Cloud vocab + video + Anki sync MVP",
 };
 
+const themeBoot = `(function(){try{if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} h-full`}>
+    <html lang="en" className={`${sans.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans antialiased">
+        <ColorSchemeSync />
         {children}
         <Toaster />
       </body>

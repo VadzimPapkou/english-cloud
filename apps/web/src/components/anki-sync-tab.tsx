@@ -64,8 +64,8 @@ export function AnkiSyncTab() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="rounded-xl border bg-card p-5">
-        <h2 className="font-[family-name:var(--font-heading)] text-xl">
+      <div className="max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
+        <h2 className="text-xl font-medium tracking-tight">
           Self-hosted Anki sync
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -164,12 +164,18 @@ export function AnkiSyncTab() {
         </ol>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button type="button" onClick={forceSync} disabled={busy || !syncUp}>
+          <Button
+            type="button"
+            className="rounded-full px-5"
+            onClick={forceSync}
+            disabled={busy || !syncUp}
+          >
             {busy ? "Syncing…" : "Force sync"}
           </Button>
           <Button
             type="button"
             variant="outline"
+            className="rounded-full px-5"
             onClick={() => void refresh()}
           >
             Refresh status

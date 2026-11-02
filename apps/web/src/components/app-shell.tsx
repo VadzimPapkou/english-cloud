@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { AnkiSyncTab } from "@/components/anki-sync-tab";
 import { VideoTab } from "@/components/video-tab";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,11 @@ import { cn } from "@/lib/utils";
 type Tab = "video" | "anki";
 
 type Me = { id: number; username: string; base_level: string };
+
+const NAV: { id: Tab; label: string }[] = [
+  { id: "video", label: "Video" },
+  { id: "anki", label: "Anki sync" },
+];
 
 export function AppShell() {
   const router = useRouter();
@@ -50,49 +56,68 @@ export function AppShell() {
     return <main className="p-6 text-muted-foreground">Loading…</main>;
   }
 
+  const initial = me.username.slice(0, 1).toUpperCase();
+
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-3 pb-8 pt-4 sm:px-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-        <div>
-          <h1 className="font-[family-name:var(--font-heading)] text-2xl tracking-tight sm:text-3xl">
-            English Cloud
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {me.username} · base {me.base_level}
-          </p>
+    <div className="flex min-h-full w-full flex-col bg-background">
+      <header className="sticky top-0 z-40 grid h-14 w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background/95 px-3 backdrop-blur-md sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 justify-self-start">
+          <span
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-sm font-medium text-white"
+            title={me.username}
+            aria-hidden
+          >
+            {initial}
+          </span>
+          <div className="hidden min-w-0 text-xs leading-tight text-muted-foreground sm:block">
+            <div className="truncate font-medium text-foreground">
+              {me.username}
+            </div>
+            <div>base {me.base_level}</div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <nav className="flex rounded-xl border bg-card p-1">
-            {(
-              [
-                ["video", "Video"],
-                ["anki", "Anki sync"],
-              ] as const
-            ).map(([id, label]) => (
+
+        <nav className="flex items-center justify-center gap-1 rounded-full bg-secondary p-1">
+          {NAV.map(({ id, label }) => {
+            const active = tab === id;
+            return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium",
-                  tab === id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground",
+                  "rounded-full px-4 py-1.5 text-sm transition-colors",
+                  active
+                    ? "bg-background font-medium text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {label}
               </button>
-            ))}
-          </nav>
-          <Button type="button" variant="outline" onClick={logout}>
-            Log out
+            );
+          })}
+        </nav>
+
+        <div className="justify-self-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-full"
+            aria-label="Log out"
+            onClick={logout}
+            title="Log out"
+          >
+            <LogOut className="size-5" />
           </Button>
         </div>
       </header>
 
-      <div className="mt-4 flex-1">
-        {tab === "video" ? <VideoTab /> : <AnkiSyncTab />}
-      </div>
+      <main className="min-w-0 flex-1 overflow-x-hidden pb-6">
+        <div className="mx-auto w-full max-w-[var(--yt-watch-max)] px-3 pt-3 sm:px-6 sm:pt-4">
+          {tab === "video" ? <VideoTab /> : <AnkiSyncTab />}
+        </div>
+      </main>
     </div>
   );
 }

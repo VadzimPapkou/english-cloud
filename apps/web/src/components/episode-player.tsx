@@ -37,24 +37,23 @@ function CueSidebar({
     const c = cues[i]!;
     if (currentTime >= c.startSec && currentTime <= c.endSec) {
       activeIdx = i;
-      break;
     }
     if (currentTime < c.startSec) break;
     activeIdx = i;
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="sticky top-0 z-10 border-b bg-card px-4 py-2 text-sm font-medium">
-        All cues · click a word
+    <div className="overflow-hidden rounded-xl bg-card lg:sticky lg:top-[calc(var(--yt-header-h)+12px)]">
+      <div className="border-b px-3 py-2.5 text-sm font-medium">
+        Transcript · click a word
       </div>
-      <ScrollArea className="h-[min(70vh,720px)]">
-        <div className="flex flex-col gap-1 p-2 sm:p-3">
+      <ScrollArea className="h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]">
+        <div className="flex flex-col gap-0.5 p-1.5">
           {cues.map((cue, i) => (
             <div
               key={cue.index}
               className={cn(
-                "flex cursor-pointer gap-3 rounded-lg px-3 py-2 text-[0.98rem] leading-relaxed",
+                "flex cursor-pointer gap-3 rounded-lg px-2.5 py-2 text-[0.95rem] leading-relaxed hover:bg-secondary/80",
                 activeIdx === i && "cue-active",
               )}
               onClick={() => {
@@ -101,33 +100,41 @@ export function EpisodePlayer({
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div className="overflow-hidden rounded-xl border bg-black shadow-sm">
-            <VideoSkin
-              className="episode-video-skin"
-              style={
-                {
-                  width: "100%",
-                  aspectRatio: "16 / 9",
-                  "--media-accent-color": "#0f766e",
-                  "--media-accent-text-color": "#f8fffd",
-                  "--media-border-radius": "0px",
-                  "--media-border-color": "transparent",
-                  "--media-font-family":
-                    "var(--font-source-sans), 'Source Sans 3', system-ui, sans-serif",
-                } as CSSProperties
-              }
-            >
-              <Video src={src} playsInline preload="metadata" />
-              <SubtitleOverlay
-                cues={cues}
-                lookup={lookup}
-                makeActions={makeActions}
-              />
-            </VideoSkin>
+        {/* YouTube watch-flexy: primary grows, secondary ~402px, page max ~1750 */}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
+          <div className="min-w-0">
+            <div className="overflow-hidden rounded-xl bg-black">
+              <VideoSkin
+                className="episode-video-skin"
+                style={
+                  {
+                    width: "100%",
+                    aspectRatio: "16 / 9",
+                    "--media-accent-color": "#ff0000",
+                    "--media-accent-text-color": "#ffffff",
+                    "--media-border-radius": "0px",
+                    "--media-border-color": "transparent",
+                    "--media-font-family":
+                      "var(--font-roboto), Roboto, Arial, sans-serif",
+                  } as CSSProperties
+                }
+              >
+                <Video src={src} playsInline preload="metadata" />
+                <SubtitleOverlay
+                  cues={cues}
+                  lookup={lookup}
+                  makeActions={makeActions}
+                />
+              </VideoSkin>
+            </div>
             {title ? (
-              <div className="border-t border-white/10 bg-black/80 px-3 py-2 text-xs text-white/70">
-                {title} · hover overlay to pause · click word for menu
+              <div className="mt-3 px-0.5">
+                <h2 className="text-xl font-medium leading-snug tracking-tight">
+                  {title}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Hover overlay to pause · click a word for the menu
+                </p>
               </div>
             ) : null}
           </div>

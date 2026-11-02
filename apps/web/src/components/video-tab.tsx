@@ -29,6 +29,7 @@ export function VideoTab() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [defaultHint, setDefaultHint] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(true);
 
   useEffect(() => {
     return () => {
@@ -158,6 +159,7 @@ export function VideoTab() {
       setVideoUrl(opts.videoSrc);
       setCues(nextCues);
       setDisplayTitle(opts.episodeTitle);
+      setPickerOpen(false);
       toast.success(
         `Opened “${opts.episodeTitle}” · ${nextCues.length} cues`,
       );
@@ -249,64 +251,7 @@ export function VideoTab() {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <form
-        onSubmit={onOpen}
-        className="rounded-xl border bg-card p-4 sm:p-5"
-      >
-        <h2 className="font-[family-name:var(--font-heading)] text-xl">
-          Open episode
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Defaults to Apothecary S01E01 dub from sibling{" "}
-          <code className="text-xs">english/tmp</code> + opensubtitles. Manual
-          picks stay in the browser.
-        </p>
-        {defaultHint ? (
-          <p className="mt-2 text-xs text-muted-foreground">{defaultHint}</p>
-        ) : null}
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5 text-sm">
-            <Label htmlFor="ep-title">Title</Label>
-            <Input
-              id="ep-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="S01E01"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 text-sm">
-            <Label htmlFor="ep-video">Video</Label>
-            <Input
-              id="ep-video"
-              type="file"
-              accept="video/*,.mp4,.webm,.mkv,.mov"
-              className="cursor-pointer pt-1.5"
-              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 text-sm">
-            <Label htmlFor="ep-subs">Subtitles</Label>
-            <Input
-              id="ep-subs"
-              type="file"
-              accept=".vtt,.srt,text/vtt"
-              className="cursor-pointer pt-1.5"
-              onChange={(e) => setSubFile(e.target.files?.[0] || null)}
-            />
-          </div>
-        </div>
-        <Button type="submit" disabled={busy} className="mt-4">
-          {busy ? "Opening…" : "Open"}
-        </Button>
-      </form>
-
-      {!videoUrl ? (
-        <p className="text-sm text-muted-foreground">
-          Choose a local video + subtitles to start.
-        </p>
-      ) : null}
-
+    <section className="flex flex-col gap-5">
       {videoUrl ? (
         <EpisodePlayer
           key={videoUrl}
@@ -317,6 +262,65 @@ export function VideoTab() {
           makeActions={makeActions}
         />
       ) : null}
+
+      <details
+        open={pickerOpen}
+        onToggle={(e) => setPickerOpen(e.currentTarget.open)}
+        className="group rounded-xl bg-secondary/60 open:bg-secondary/80"
+      >
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            Open episode
+            <span className="text-xs font-normal text-muted-foreground group-open:hidden">
+              · change files
+            </span>
+          </span>
+        </summary>
+        <form onSubmit={onOpen} className="border-t border-black/5 px-4 pb-4 pt-3">
+          <p className="text-sm text-muted-foreground">
+            Defaults to Apothecary S01E01 dub from sibling{" "}
+            <code className="text-xs">english/tmp</code> + opensubtitles. Manual
+            picks stay in the browser.
+          </p>
+          {defaultHint ? (
+            <p className="mt-2 text-xs text-muted-foreground">{defaultHint}</p>
+          ) : null}
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div className="flex flex-col gap-1.5 text-sm">
+              <Label htmlFor="ep-title">Title</Label>
+              <Input
+                id="ep-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="S01E01"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 text-sm">
+              <Label htmlFor="ep-video">Video</Label>
+              <Input
+                id="ep-video"
+                type="file"
+                accept="video/*,.mp4,.webm,.mkv,.mov"
+                className="cursor-pointer pt-1.5"
+                onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 text-sm">
+              <Label htmlFor="ep-subs">Subtitles</Label>
+              <Input
+                id="ep-subs"
+                type="file"
+                accept=".vtt,.srt,text/vtt"
+                className="cursor-pointer pt-1.5"
+                onChange={(e) => setSubFile(e.target.files?.[0] || null)}
+              />
+            </div>
+          </div>
+          <Button type="submit" disabled={busy} className="mt-4 rounded-full px-5">
+            {busy ? "Opening…" : "Open"}
+          </Button>
+        </form>
+      </details>
     </section>
   );
 }

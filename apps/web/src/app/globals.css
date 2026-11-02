@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-source-sans), "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-roboto), Roboto, Arial, Helvetica, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-fraunces), Fraunces, Georgia, serif;
+  --font-heading: var(--font-roboto), Roboto, Arial, Helvetica, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,39 +48,121 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+  YouTube 2025–26 watch redesign (Mohan / Terleski): darker immersive page,
+  less chrome, video stays the focus. Tokens match current web dark/light.
+*/
 :root {
-  --background: oklch(0.97 0.005 75);
-  --foreground: oklch(0.22 0.01 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.45 0.08 175);
-  --primary-foreground: oklch(0.98 0.01 175);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.96 0.008 75);
-  --muted-foreground: oklch(0.5 0.015 60);
-  --accent: oklch(0.96 0.01 175);
-  --accent-foreground: oklch(0.28 0.05 175);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.012 75);
-  --input: oklch(0.9 0.012 75);
-  --ring: oklch(0.55 0.06 175);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.45 0.08 175);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.96 0.01 175);
-  --sidebar-accent-foreground: oklch(0.28 0.05 175);
-  --sidebar-border: oklch(0.9 0.012 75);
-  --sidebar-ring: oklch(0.55 0.06 175);
+  --yt-header-h: 56px;
+  --yt-watch-max: 1856px;
+  --yt-secondary: 402px;
+  --yt-red: #ff0000;
+
+  --background: #ffffff;
+  --foreground: #0f0f0f;
+  --card: #ffffff;
+  --card-foreground: #0f0f0f;
+  --popover: #ffffff;
+  --popover-foreground: #0f0f0f;
+  --primary: #0f0f0f;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f2f2;
+  --secondary-foreground: #0f0f0f;
+  --muted: #f2f2f2;
+  --muted-foreground: #606060;
+  --accent: #f2f2f2;
+  --accent-foreground: #0f0f0f;
+  --destructive: #cc0000;
+  --border: #e5e5e5;
+  --input: #cccccc;
+  --ring: #3ea6ff;
+  --chart-1: #ff0000;
+  --chart-2: #3ea6ff;
+  --chart-3: #606060;
+  --chart-4: #0f0f0f;
+  --chart-5: #aaaaaa;
+  --radius: 0.75rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f0f0f;
+  --sidebar-primary: #0f0f0f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f2f2;
+  --sidebar-accent-foreground: #0f0f0f;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #3ea6ff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f0f0f;
+    --foreground: #f1f1f1;
+    --card: #212121;
+    --card-foreground: #f1f1f1;
+    --popover: #212121;
+    --popover-foreground: #f1f1f1;
+    --primary: #f1f1f1;
+    --primary-foreground: #0f0f0f;
+    --secondary: #272727;
+    --secondary-foreground: #f1f1f1;
+    --muted: #272727;
+    --muted-foreground: #aaaaaa;
+    --accent: #272727;
+    --accent-foreground: #f1f1f1;
+    --destructive: #ff4e45;
+    --border: #303030;
+    --input: #303030;
+    --ring: #3ea6ff;
+    --chart-1: #ff0000;
+    --chart-2: #3ea6ff;
+    --chart-3: #aaaaaa;
+    --chart-4: #f1f1f1;
+    --chart-5: #717171;
+    --sidebar: #0f0f0f;
+    --sidebar-foreground: #f1f1f1;
+    --sidebar-primary: #f1f1f1;
+    --sidebar-primary-foreground: #0f0f0f;
+    --sidebar-accent: #272727;
+    --sidebar-accent-foreground: #f1f1f1;
+    --sidebar-border: #303030;
+    --sidebar-ring: #3ea6ff;
+    color-scheme: dark;
+  }
+}
+
+.dark {
+  --background: #0f0f0f;
+  --foreground: #f1f1f1;
+  --card: #212121;
+  --card-foreground: #f1f1f1;
+  --popover: #212121;
+  --popover-foreground: #f1f1f1;
+  --primary: #f1f1f1;
+  --primary-foreground: #0f0f0f;
+  --secondary: #272727;
+  --secondary-foreground: #f1f1f1;
+  --muted: #272727;
+  --muted-foreground: #aaaaaa;
+  --accent: #272727;
+  --accent-foreground: #f1f1f1;
+  --destructive: #ff4e45;
+  --border: #303030;
+  --input: #303030;
+  --ring: #3ea6ff;
+  --chart-1: #ff0000;
+  --chart-2: #3ea6ff;
+  --chart-3: #aaaaaa;
+  --chart-4: #f1f1f1;
+  --chart-5: #717171;
+  --sidebar: #0f0f0f;
+  --sidebar-foreground: #f1f1f1;
+  --sidebar-primary: #f1f1f1;
+  --sidebar-primary-foreground: #0f0f0f;
+  --sidebar-accent: #272727;
+  --sidebar-accent-foreground: #f1f1f1;
+  --sidebar-border: #303030;
+  --sidebar-ring: #3ea6ff;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -102,15 +184,26 @@ body {
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, oklch(0.94 0.02 75) 0%, transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, oklch(0.94 0.02 175) 0%, transparent 50%),
-    var(--background);
+  background: var(--background);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #717171;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #aaaaaa;
 }
 
 .cue-active {
-  background: color-mix(in oklab, var(--primary) 12%, white);
-  outline: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
+  background: var(--secondary);
 }
 
 .episode-video-skin {
@@ -132,7 +225,7 @@ body {
   margin: 0;
   max-width: min(52rem, 100%);
   padding: 0.45rem 0.85rem;
-  border-radius: 0.65rem;
+  border-radius: 0.5rem;
   background: color-mix(in oklab, #0b1220 72%, transparent);
   color: #f8fafc;
   font-size: clamp(1rem, 2.4vw, 1.45rem);
@@ -143,7 +236,6 @@ body {
   text-wrap: balance;
   box-shadow: 0 8px 28px color-mix(in oklab, #000 35%, transparent);
   backdrop-filter: blur(8px);
-  /* Whole strip receives hover so pause isn't limited to words. */
   pointer-events: auto;
 }
 
@@ -207,4 +299,22 @@ body {
 }
 .hl-neutral {
   color: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hl-learning {
+    background: color-mix(in oklab, #2dd4bf 22%, transparent);
+    color: #99f6e4;
+  }
+  .hl-known {
+    color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
+  }
+}
+
+.dark .hl-learning {
+  background: color-mix(in oklab, #2dd4bf 22%, transparent);
+  color: #99f6e4;
+}
+.dark .hl-known {
+  color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
 }

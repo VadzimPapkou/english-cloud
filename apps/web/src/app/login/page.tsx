@@ -41,15 +41,13 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-12">
-      <p className="font-[family-name:var(--font-heading)] text-3xl tracking-tight">
-        English Cloud
-      </p>
+      <p className="text-2xl font-medium tracking-tight">English Cloud</p>
       <p className="mt-2 text-sm text-muted-foreground">
         Sign in with admin / admin for the MVP.
       </p>
       <form
         onSubmit={onSubmit}
-        className="mt-8 flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm"
+        className="mt-8 flex flex-col gap-4 rounded-xl bg-secondary/60 p-6"
       >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="username">Username</Label>
@@ -71,7 +69,7 @@ function LoginForm() {
           />
         </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={busy} className="w-full">
+        <Button type="submit" disabled={busy} className="w-full rounded-full">
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </form>
