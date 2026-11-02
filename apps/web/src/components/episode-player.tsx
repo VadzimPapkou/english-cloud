@@ -42,6 +42,132 @@ function findActiveCueIndex(cues: VttCue[], t: number): number | null {
   return null;
 }
 
+/** Current cue, or the last one that already started (for A/S/D nav). */
+function findCueNavIndex(cues: VttCue[], t: number): number {
+  let idx = -1;
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i]!;
+    if (t >= c.startSec && t <= c.endSec) return i;
+    if (t < c.startSec) break;
+    idx = i;
+  }
+  return idx;
+}
+
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    Boolean(
+      target.closest("input, textarea, select, [contenteditable='true']"),
+    )
+  );
+}
+
+const SEEK_STEP_SEC = 5;
+
+/**
+ * Page-wide player shortcuts (YouTube-like + subtitle nav).
+ * Skin already binds the same keys while the player is focused; document
+ * target covers transcript / page chrome. Arrow seek uses capture so the
+ * step stays ±5s even when the skin’s ±10s binding would otherwise win.
+ */
+function PlayerPageHotkeys({
+  cues,
+  onToggleSubtitles,
+}: {
+  cues: VttCue[];
+  onToggleSubtitles: () => void;
+}) {
+  const store = usePlayer();
+  const cuesRef = useRef(cues);
+  cuesRef.current = cues;
+  const toggleSubsRef = useRef(onToggleSubtitles);
+  toggleSubsRef.current = onToggleSubtitles;
+
+  useEffect(() => {
+    const seekToCue = (cue: VttCue) => {
+      void store.seek(cue.startSec + 0.01);
+      void store.play();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableKeyboardTarget(e.target)) return;
+
+      const currentTime = Number(store.currentTime ?? 0);
+      // Physical key — works the same on EN/RU layouts (e.key would be "а"/"ь"/…).
+      const code = e.code;
+
+      // ±5s seek — capture so we override the skin’s default ±10s.
+      if (code === "ArrowLeft" || code === "ArrowRight") {
+        e.preventDefault();
+        const delta = code === "ArrowLeft" ? -SEEK_STEP_SEC : SEEK_STEP_SEC;
+        void store.seek(Math.max(0, currentTime + delta));
+        return;
+      }
+
+      // Volume ↑/↓: only when the player is focused (skin’s player-scoped hotkeys).
+
+      if (e.repeat) return;
+
+      if (code === "KeyF") {
+        e.preventDefault();
+        if (store.isFullscreen) void store.exitFullscreen();
+        else void store.requestFullscreen();
+        return;
+      }
+
+      if (code === "KeyM") {
+        e.preventDefault();
+        const muted = Boolean(store.muted);
+        const volume = Number(store.volume ?? 1);
+        store.setMuted(!(muted || volume === 0));
+        return;
+      }
+
+      if (code === "KeyC") {
+        e.preventDefault();
+        toggleSubsRef.current();
+        return;
+      }
+
+      if (code === "KeyA" || code === "KeyS" || code === "KeyD") {
+        const list = cuesRef.current;
+        if (list.length === 0) return;
+
+        e.preventDefault();
+        const idx = findCueNavIndex(list, currentTime);
+
+        if (code === "KeyA") {
+          const target = list[idx <= 0 ? 0 : idx - 1];
+          if (target) seekToCue(target);
+          return;
+        }
+
+        if (code === "KeyS") {
+          const target = list[idx < 0 ? 0 : idx];
+          if (target) seekToCue(target);
+          return;
+        }
+
+        // KeyD — next cue
+        if (idx < 0) {
+          seekToCue(list[0]!);
+          return;
+        }
+        if (idx >= list.length - 1) return;
+        seekToCue(list[idx + 1]!);
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [store]);
+
+  return null;
+}
+
 function TranscriptLegend() {
   const { showAllStatuses, setShowAllStatuses } = useHighlightFocus();
   return (
@@ -342,34 +468,15 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "c") return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.repeat) return;
-
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable ||
-          target.closest("input, textarea, select, [contenteditable='true']"))
-      ) {
-        return;
-      }
-
-      e.preventDefault();
-      setSubtitlesOn((v) => !v);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
-        {/* Space anywhere (incl. transcript) toggles playback; player-scoped Space still wins when focused. */}
+        {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
         <Hotkey keys="Space" action="togglePaused" target="document" />
+        <PlayerPageHotkeys
+          cues={cues}
+          onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
+        />
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
           <div className="min-w-0">
             <div
