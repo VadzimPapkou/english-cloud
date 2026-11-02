@@ -1,0 +1,13 @@
+{
+  "name": "english-cloud-anime-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Archived anime helpers. Live dub caption pipeline is in apps/web (see docs/anime-dub-subs.md).",
+  "scripts": {
+    "fetch-dub-subs-anipm-backup": "node backup/fetch-anipm-subs.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.56.1"
+  }
+}

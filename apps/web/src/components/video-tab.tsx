@@ -13,6 +13,7 @@ import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
 import type { WordActions } from "@/components/word-token";
+import { AnimeBrowse } from "@/components/anime-browse";
 import { EpisodePlayer } from "@/components/episode-player";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +55,7 @@ export function VideoTab() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [defaultHint, setDefaultHint] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
     lookupRef.current = lookup;
@@ -443,6 +444,24 @@ export function VideoTab() {
         />
       ) : null}
 
+      <AnimeBrowse
+        busy={busy}
+        onOpen={async (payload) => {
+          setBusy(true);
+          try {
+            await openFromSources({
+              videoSrc: payload.videoUrl,
+              subText: payload.subText,
+              subName: payload.subName,
+              episodeTitle: payload.episodeTitle,
+              revokeObjectUrl: true,
+            });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+
       <details
         open={pickerOpen}
         onToggle={(e) => setPickerOpen(e.currentTarget.open)}
@@ -450,15 +469,15 @@ export function VideoTab() {
       >
         <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
-            Open episode
+            Local files
             <span className="text-xs font-normal text-muted-foreground group-open:hidden">
-              · change files
+              · video + subtitles from disk
             </span>
           </span>
         </summary>
         <form onSubmit={onOpen} className="border-t border-black/5 px-4 pb-4 pt-3">
           <p className="text-sm text-muted-foreground">
-            Opens the bundled demo episode when available, or pick your own
+            Bundled demo loads automatically when available. Or pick your own
             video and subtitle files (stay in the browser).
           </p>
           {defaultHint ? (

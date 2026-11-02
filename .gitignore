@@ -9,7 +9,9 @@ data/uploads/*
 !data/uploads/.gitkeep
 data/anki/
 data/anki-sync/
+tmp/anime-cache/
 .DS_Store
 *.tsbuildinfo
 apps/web/.next/
 apps/web/node_modules/
+scripts/anime/node_modules/
