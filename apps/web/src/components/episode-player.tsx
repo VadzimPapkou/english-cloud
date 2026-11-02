@@ -438,6 +438,8 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
   const [videoHeight, setVideoHeight] = useState<number | null>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
+  /** Native media ratio — YouTube sizes the player to the video, not a fixed 16:9. */
+  const [videoAspect, setVideoAspect] = useState<string | null>(null);
 
   useEffect(() => {
     const el = videoBoxRef.current;
@@ -486,6 +488,47 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
     return () => observer.disconnect();
   }, []);
 
+  // Match the player frame to the video’s intrinsic aspect (YouTube in-page behavior).
+  useEffect(() => {
+    const box = videoBoxRef.current;
+    if (!box) return;
+
+    setVideoAspect(null);
+
+    let video: HTMLVideoElement | null = null;
+    let mo: MutationObserver | null = null;
+
+    const readAspect = () => {
+      if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return;
+      setVideoAspect(`${video.videoWidth} / ${video.videoHeight}`);
+    };
+
+    const bind = (el: HTMLVideoElement) => {
+      video = el;
+      el.addEventListener("loadedmetadata", readAspect);
+      readAspect();
+    };
+
+    const existing = box.querySelector("video") as HTMLVideoElement | null;
+    if (existing) {
+      bind(existing);
+    } else {
+      mo = new MutationObserver(() => {
+        const found = box.querySelector("video") as HTMLVideoElement | null;
+        if (!found) return;
+        mo?.disconnect();
+        mo = null;
+        bind(found);
+      });
+      mo.observe(box, { childList: true, subtree: true });
+    }
+
+    return () => {
+      mo?.disconnect();
+      video?.removeEventListener("loadedmetadata", readAspect);
+    };
+  }, [src]);
+
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
@@ -512,6 +555,9 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
                     "--media-border-color": "transparent",
                     "--media-font-family":
                       "var(--font-roboto), Roboto, Arial, sans-serif",
+                    ...(videoAspect
+                      ? { "--episode-video-aspect": videoAspect }
+                      : null),
                   } as CSSProperties
                 }
               >

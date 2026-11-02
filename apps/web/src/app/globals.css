@@ -209,7 +209,8 @@ body {
 .episode-video-skin {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  /* YouTube: player frame matches the video’s native ratio (JS sets --episode-video-aspect). */
+  aspect-ratio: var(--episode-video-aspect, 16 / 9);
   /* YouTube-like controls: fade opacity only — no entrance blur/scale slide */
   --media-hidden-blur: 0px;
   --media-hidden-scale: 1;
@@ -231,16 +232,19 @@ body {
 .subtitle-overlay {
   position: absolute;
   inset-inline: 0;
-  /* Rest near the bottom; skin's --media-caption-track-y lifts with controls. */
-  bottom: 1.5rem;
+  /*
+    Fallback when content-box JS hasn’t measured yet.
+    Once measured, left/width/bottom are set inline to the object-fit: contain
+    picture. Do NOT reuse --media-caption-track-y — that lift is for native
+    ::cue (player-bottom anchored) and double-raises our content-box overlay.
+  */
+  bottom: 0.5rem;
   z-index: 40;
   display: flex;
   justify-content: center;
   padding-inline: 0.75rem;
   pointer-events: none;
-  translate: 0 var(--media-caption-track-y, 0px);
-  transition: translate var(--media-caption-track-duration, 0.2s) ease-out;
-  transition-delay: var(--media-caption-track-delay, 25ms);
+  transition: bottom var(--media-duration-controls, 0.2s) ease-out;
 }
 
 /* Caps wrap width; cue itself stays inline so the bg hugs each line. */
@@ -363,10 +367,6 @@ body {
 }
 
 @media (max-width: 640px) {
-  .subtitle-overlay {
-    bottom: 1.25rem;
-  }
-
   .subtitle-cue {
     font-size: clamp(0.95rem, 3.8vw, 1.15rem);
     padding: 0.18em 0.4em;
