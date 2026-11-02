@@ -1,9 +1,13 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import "@videojs/react/video/skin.css";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
 import { PlaybackHoldProvider } from "@/components/playback-hold";
+import {
+  HighlightFocusProvider,
+  useHighlightFocus,
+} from "@/components/highlight-focus";
 import { SubtitleOverlay } from "@/components/subtitle-overlay";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
@@ -19,6 +23,39 @@ type Props = {
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, context: string) => WordActions;
 };
+
+function TranscriptLegend() {
+  const { showAllStatuses, setShowAllStatuses } = useHighlightFocus();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1">
+        <span className="hl-swatch hl-swatch-unknown" aria-hidden />
+        unknown
+      </span>
+      <span className="text-muted-foreground/50" aria-hidden>
+        ·
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="hl-swatch hl-swatch-learning" aria-hidden />
+        learning
+      </span>
+      <span className="text-muted-foreground/50" aria-hidden>
+        ·
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="hl-swatch hl-swatch-known" aria-hidden />
+        known
+      </span>
+      <button
+        type="button"
+        className="ml-auto text-[11px] underline-offset-2 hover:text-foreground hover:underline"
+        onClick={() => setShowAllStatuses(!showAllStatuses)}
+      >
+        {showAllStatuses ? "Focus unknown" : "Show all statuses"}
+      </button>
+    </div>
+  );
+}
 
 function CueSidebar({
   cues,
@@ -47,8 +84,9 @@ function CueSidebar({
       <div className="border-b px-3 py-2.5 text-sm font-medium">
         Transcript · click a word
       </div>
+      <TranscriptLegend />
       <ScrollArea className="h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]">
-        <div className="flex flex-col gap-0.5 p-1.5">
+        <div className="flex flex-col gap-0.5 p-1.5 pt-0">
           {cues.map((cue, i) => (
             <div
               key={cue.index}
@@ -65,8 +103,13 @@ function CueSidebar({
                 {formatCueTime(cue.start)}
               </time>
               <p className="min-w-0 flex-1">
-                {tokenizeLine(cue.text).map((tok, ti) =>
-                  tok.isWord && tok.lemma ? (
+                {tokenizeLine(cue.text).map((tok, ti) => {
+                  if (!(tok.isWord && tok.lemma)) {
+                    return (
+                      <span key={`${cue.index}-${ti}`}>{tok.text}</span>
+                    );
+                  }
+                  return (
                     <WordToken
                       key={`${cue.index}-${ti}`}
                       text={tok.text}
@@ -74,10 +117,8 @@ function CueSidebar({
                       info={lookup[tok.lemma]}
                       actions={makeActions(tok.lemma, cue.text)}
                     />
-                  ) : (
-                    <span key={`${cue.index}-${ti}`}>{tok.text}</span>
-                  ),
-                )}
+                  );
+                })}
               </p>
             </div>
           ))}
@@ -90,7 +131,7 @@ function CueSidebar({
   );
 }
 
-export function EpisodePlayer({
+function EpisodePlayerInner({
   src,
   title,
   cues,
@@ -100,7 +141,6 @@ export function EpisodePlayer({
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
-        {/* YouTube watch-flexy: primary grows, secondary ~402px, page max ~1750 */}
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
           <div className="min-w-0">
             <div className="overflow-hidden rounded-xl bg-black">
@@ -138,9 +178,23 @@ export function EpisodePlayer({
               </div>
             ) : null}
           </div>
-          <CueSidebar cues={cues} lookup={lookup} makeActions={makeActions} />
+          <div className="min-w-0">
+            <CueSidebar
+              cues={cues}
+              lookup={lookup}
+              makeActions={makeActions}
+            />
+          </div>
         </div>
       </PlaybackHoldProvider>
     </VideoPlayer>
+  );
+}
+
+export function EpisodePlayer(props: Props) {
+  return (
+    <HighlightFocusProvider>
+      <EpisodePlayerInner {...props} />
+    </HighlightFocusProvider>
   );
 }

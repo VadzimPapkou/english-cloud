@@ -264,10 +264,17 @@ body {
   color: #ecfeff;
 }
 
+/* Focus mode: non-target statuses stay plain on the dark cue strip */
+.subtitle-cue .hl-plain {
+  color: inherit;
+  font-weight: inherit;
+  background: transparent;
+}
+
 .subtitle-cue .hl-known,
 .subtitle-cue .hl-ignored,
 .subtitle-cue .hl-auto-familiar {
-  color: color-mix(in oklab, #e2e8f0 75%, transparent);
+  color: color-mix(in oklab, #e2e8f0 82%, transparent);
   font-weight: 500;
 }
 
@@ -297,8 +304,29 @@ body {
 .hl-auto-familiar {
   color: #a8a29e;
 }
-.hl-neutral {
+.hl-neutral,
+.hl-plain {
   color: inherit;
+  font-weight: inherit;
+  background: transparent;
+}
+
+/* Legend swatches (always show full palette for the key) */
+.hl-swatch {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.hl-swatch-unknown {
+  background: color-mix(in oklab, #f59e0b 70%, transparent);
+}
+.hl-swatch-learning {
+  background: color-mix(in oklab, #14b8a6 65%, transparent);
+}
+.hl-swatch-known {
+  background: color-mix(in oklab, #065f46 45%, #a8a29e);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -309,6 +337,9 @@ body {
   .hl-known {
     color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
   }
+  .hl-swatch-known {
+    background: color-mix(in oklab, #5eead4 50%, #78716c);
+  }
 }
 
 .dark .hl-learning {
@@ -317,4 +348,13 @@ body {
 }
 .dark .hl-known {
   color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
+}
+.dark .hl-swatch-known {
+  background: color-mix(in oklab, #5eead4 50%, #78716c);
+}
+
+/* Hide native CC when study overlay is the subtitle system */
+.episode-video-skin .video-controls-captions-button,
+.episode-video-skin .media-captions-button {
+  display: none !important;
 }

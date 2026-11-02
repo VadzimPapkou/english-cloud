@@ -28,7 +28,11 @@ function findActiveCue(cues: VttCue[], t: number): VttCue | null {
   return null;
 }
 
-export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
+export function SubtitleOverlay({
+  cues,
+  lookup,
+  makeActions,
+}: Props) {
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const cue = useMemo(
     () => findActiveCue(cues, currentTime),

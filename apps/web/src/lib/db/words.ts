@@ -66,3 +66,11 @@ export async function setWordStatus(
     [userId, lemma.toLowerCase(), status, ankiNoteId ?? null],
   );
 }
+
+/** Remove user status so highlight falls back to unknown / auto-familiar. */
+export async function clearWordStatus(userId: number, lemma: string) {
+  await getPool().query(
+    `DELETE FROM user_words WHERE user_id = $1 AND lemma = $2`,
+    [userId, lemma.toLowerCase()],
+  );
+}

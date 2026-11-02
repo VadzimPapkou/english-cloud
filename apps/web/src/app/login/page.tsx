@@ -10,8 +10,8 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") || "/";
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +43,7 @@ function LoginForm() {
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-12">
       <p className="text-2xl font-medium tracking-tight">English Cloud</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Sign in with admin / admin for the MVP.
+        Sign in to watch, look up words, and sync Anki cards.
       </p>
       <form
         onSubmit={onSubmit}

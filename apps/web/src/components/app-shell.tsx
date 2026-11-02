@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { AnkiSyncTab } from "@/components/anki-sync-tab";
 import { VideoTab } from "@/components/video-tab";
@@ -17,11 +17,34 @@ const NAV: { id: Tab; label: string }[] = [
   { id: "anki", label: "Anki sync" },
 ];
 
+function parseTab(raw: string | null): Tab {
+  return raw === "anki" ? "anki" : "video";
+}
+
 export function AppShell() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("video");
+  const searchParams = useSearchParams();
+  const [tab, setTabState] = useState<Tab>(() =>
+    parseTab(searchParams.get("tab")),
+  );
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTabState(parseTab(searchParams.get("tab")));
+  }, [searchParams]);
+
+  const setTab = useCallback(
+    (next: Tab) => {
+      setTabState(next);
+      const params = new URLSearchParams(searchParams.toString());
+      if (next === "video") params.delete("tab");
+      else params.set("tab", next);
+      const qs = params.toString();
+      router.replace(qs ? `/?${qs}` : "/", { scroll: false });
+    },
+    [router, searchParams],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -61,11 +84,14 @@ export function AppShell() {
   return (
     <div className="flex min-h-full w-full flex-col bg-background">
       <header className="sticky top-0 z-40 grid h-14 w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background/95 px-3 backdrop-blur-md sm:px-6">
-        <div className="flex min-w-0 items-center gap-2 justify-self-start">
+        <div className="flex min-w-0 items-center gap-2.5 justify-self-start">
+          <span className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            English Cloud
+          </span>
           <span
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-sm font-medium text-white"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white"
             title={me.username}
-            aria-hidden
+            aria-label={me.username}
           >
             {initial}
           </span>
@@ -73,7 +99,7 @@ export function AppShell() {
             <div className="truncate font-medium text-foreground">
               {me.username}
             </div>
-            <div>base {me.base_level}</div>
+            <div>Level {me.base_level}</div>
           </div>
         </div>
 
@@ -115,7 +141,11 @@ export function AppShell() {
 
       <main className="min-w-0 flex-1 overflow-x-hidden pb-6">
         <div className="mx-auto w-full max-w-[var(--yt-watch-max)] px-3 pt-3 sm:px-6 sm:pt-4">
-          {tab === "video" ? <VideoTab /> : <AnkiSyncTab />}
+          {tab === "video" ? (
+            <VideoTab onOpenAnkiTab={() => setTab("anki")} />
+          ) : (
+            <AnkiSyncTab />
+          )}
         </div>
       </main>
     </div>

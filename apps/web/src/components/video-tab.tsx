@@ -9,16 +9,48 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { tokenizeLine } from "@/lib/lemma";
-import type { LookupResult } from "@/lib/types";
+import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
 import type { WordActions } from "@/components/word-token";
 import { EpisodePlayer } from "@/components/episode-player";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
-export function VideoTab() {
+const UNDO_MS = 7000;
+
+type AnkiChip = {
+  syncUp: boolean;
+  lastLabel: string | null;
+};
+
+type Props = {
+  onOpenAnkiTab?: () => void;
+};
+
+function emptyLookup(lemma: string): LookupResult {
+  return {
+    lemma,
+    cefr: null,
+    anki_note_id: null,
+    anki_interval: null,
+    status: null,
+    highlight: "unknown",
+  };
+}
+
+async function postStatus(lemma: string, status: UserWordStatus | "clear") {
+  await fetch("/api/words/status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lemma, status }),
+  });
+}
+
+export function VideoTab({ onOpenAnkiTab }: Props = {}) {
   const videoUrlRef = useRef<string | null>(null);
+  const lookupRef = useRef<Record<string, LookupResult>>({});
 
   const [cues, setCues] = useState<VttCue[]>([]);
   const [lookup, setLookup] = useState<Record<string, LookupResult>>({});
@@ -30,6 +62,12 @@ export function VideoTab() {
   const [busy, setBusy] = useState(false);
   const [defaultHint, setDefaultHint] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(true);
+  const [ankiChip, setAnkiChip] = useState<AnkiChip | null>(null);
+  const [cardJustCreated, setCardJustCreated] = useState(false);
+
+  useEffect(() => {
+    lookupRef.current = lookup;
+  }, [lookup]);
 
   useEffect(() => {
     return () => {
@@ -39,6 +77,31 @@ export function VideoTab() {
       }
     };
   }, []);
+
+  const refreshAnkiChip = useCallback(async () => {
+    try {
+      const res = await fetch("/api/anki/status");
+      const data = await res.json();
+      if (!res.ok || !data.ok) return;
+      const syncUp = data.syncServer?.ok === true;
+      const last = data.lastSync as
+        | { status: string; created_at: string }
+        | null
+        | undefined;
+      setAnkiChip({
+        syncUp,
+        lastLabel: last
+          ? `${last.status} · ${new Date(last.created_at).toLocaleString()}`
+          : null,
+      });
+    } catch {
+      /* ignore — chip is optional */
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshAnkiChip();
+  }, [refreshAnkiChip]);
 
   const loadLookup = useCallback(async (nextCues: VttCue[]) => {
     const lemmas = new Set<string>();
@@ -61,6 +124,71 @@ export function VideoTab() {
     else setLookup({});
   }, []);
 
+  const applyLocalStatus = useCallback(
+    (
+      lemma: string,
+      status: UserWordStatus | null,
+      highlight: WordHighlight,
+      extra?: Partial<LookupResult>,
+    ) => {
+      setLookup((prev) => ({
+        ...prev,
+        [lemma]: {
+          ...(prev[lemma] || emptyLookup(lemma)),
+          status,
+          highlight,
+          ...extra,
+        },
+      }));
+    },
+    [],
+  );
+
+  const undoStatusChange = useCallback(
+    async (lemma: string, previous: LookupResult | undefined) => {
+      const prevStatus = previous?.status ?? null;
+      if (prevStatus) {
+        await postStatus(lemma, prevStatus);
+        applyLocalStatus(
+          lemma,
+          prevStatus,
+          previous?.highlight ??
+            (prevStatus === "known"
+              ? "known"
+              : prevStatus === "ignored"
+                ? "ignored"
+                : "learning"),
+          previous
+            ? {
+                cefr: previous.cefr,
+                anki_note_id: previous.anki_note_id,
+                anki_interval: previous.anki_interval,
+              }
+            : undefined,
+        );
+      } else {
+        await postStatus(lemma, "clear");
+        applyLocalStatus(
+          lemma,
+          null,
+          previous?.highlight === "auto-familiar"
+            ? "auto-familiar"
+            : previous?.highlight === "unknown"
+              ? "unknown"
+              : "unknown",
+          previous
+            ? {
+                cefr: previous.cefr,
+                anki_note_id: previous.anki_note_id,
+                anki_interval: previous.anki_interval,
+              }
+            : undefined,
+        );
+      }
+    },
+    [applyLocalStatus],
+  );
+
   const makeActions = useCallback(
     (lemma: string, context: string): WordActions => ({
       onCreateCard: async () => {
@@ -74,64 +202,43 @@ export function VideoTab() {
           toast.error(data.error || "create card failed");
         } else {
           toast.success(`Card created for “${lemma}”`);
+          setCardJustCreated(true);
+          void refreshAnkiChip();
         }
-        setLookup((prev) => ({
-          ...prev,
-          [lemma]: {
-            ...(prev[lemma] || {
-              lemma,
-              cefr: null,
-              anki_note_id: null,
-              anki_interval: null,
-            }),
-            status: "learning",
-            highlight: "learning",
-            anki_note_id: data.note_id ?? prev[lemma]?.anki_note_id ?? null,
-          },
-        }));
+        applyLocalStatus(lemma, "learning", "learning", {
+          anki_note_id: data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
+        });
       },
       onIgnore: async () => {
-        await fetch("/api/words/status", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lemma, status: "ignored" }),
-        });
-        setLookup((prev) => ({
-          ...prev,
-          [lemma]: {
-            ...(prev[lemma] || {
-              lemma,
-              cefr: null,
-              anki_note_id: null,
-              anki_interval: null,
-            }),
-            status: "ignored",
-            highlight: "ignored",
+        const previous = lookupRef.current[lemma];
+        applyLocalStatus(lemma, "ignored", "ignored");
+        await postStatus(lemma, "ignored");
+        toast(`Ignored “${lemma}”`, {
+          duration: UNDO_MS,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void undoStatusChange(lemma, previous);
+            },
           },
-        }));
+        });
       },
       onMarkKnown: async () => {
-        await fetch("/api/words/status", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lemma, status: "known" }),
-        });
-        setLookup((prev) => ({
-          ...prev,
-          [lemma]: {
-            ...(prev[lemma] || {
-              lemma,
-              cefr: null,
-              anki_note_id: null,
-              anki_interval: null,
-            }),
-            status: "known",
-            highlight: "known",
+        const previous = lookupRef.current[lemma];
+        applyLocalStatus(lemma, "known", "known");
+        await postStatus(lemma, "known");
+        toast(`Marked “${lemma}” known`, {
+          duration: UNDO_MS,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void undoStatusChange(lemma, previous);
+            },
           },
-        }));
+        });
       },
     }),
-    [],
+    [applyLocalStatus, refreshAnkiChip, undoStatusChange],
   );
 
   const openFromSources = useCallback(
@@ -178,7 +285,7 @@ export function VideoTab() {
           if (!cancelled) {
             setDefaultHint(
               meta.available === false
-                ? "Default Apothecary S01E01 media not found on disk — pick files manually."
+                ? "Bundled demo not found — pick a video and subtitles below."
                 : null,
             );
           }
@@ -250,8 +357,41 @@ export function VideoTab() {
     }
   }
 
+  const showSyncBanner =
+    ankiChip && (!ankiChip.syncUp || cardJustCreated);
+
   return (
     <section className="flex flex-col gap-5">
+      {showSyncBanner ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm",
+            ankiChip.syncUp
+              ? "bg-secondary/80 text-muted-foreground"
+              : "border border-amber-500/40 bg-amber-500/10 text-foreground",
+          )}
+        >
+          {ankiChip.syncUp ? (
+            <span>
+              Anki sync OK
+              {ankiChip.lastLabel ? ` · last ${ankiChip.lastLabel}` : ""}
+              {cardJustCreated ? " · card ready to sync" : ""}
+            </span>
+          ) : (
+            <span>Anki sync down — cards won’t reach Anki until it’s up</span>
+          )}
+          {onOpenAnkiTab ? (
+            <button
+              type="button"
+              className="ml-auto text-xs font-medium underline-offset-2 hover:underline"
+              onClick={onOpenAnkiTab}
+            >
+              Open Anki sync
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {videoUrl ? (
         <EpisodePlayer
           key={videoUrl}
@@ -278,9 +418,8 @@ export function VideoTab() {
         </summary>
         <form onSubmit={onOpen} className="border-t border-black/5 px-4 pb-4 pt-3">
           <p className="text-sm text-muted-foreground">
-            Defaults to Apothecary S01E01 dub from sibling{" "}
-            <code className="text-xs">english/tmp</code> + opensubtitles. Manual
-            picks stay in the browser.
+            Opens the bundled demo episode when available, or pick your own
+            video and subtitle files (stay in the browser).
           </p>
           {defaultHint ? (
             <p className="mt-2 text-xs text-muted-foreground">{defaultHint}</p>

@@ -19,18 +19,10 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { usePlaybackHold } from "@/components/playback-hold";
+import { useHighlightFocus } from "@/components/highlight-focus";
 import { cefrLevelColor } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
-import type { CambridgeLookup, LookupResult, WordHighlight } from "@/lib/types";
-
-const highlightClass: Record<WordHighlight, string> = {
-  "auto-familiar": "hl-auto-familiar",
-  learning: "hl-learning",
-  known: "hl-known",
-  ignored: "hl-ignored",
-  unknown: "hl-unknown",
-  neutral: "hl-neutral",
-};
+import type { CambridgeLookup, LookupResult } from "@/lib/types";
 
 export type WordActions = {
   onCreateCard: () => void;
@@ -280,10 +272,11 @@ function WordTokenInner({
   pauseOnHover = false,
   className,
 }: Props) {
+  const { classFor } = useHighlightFocus();
   const highlight = info?.highlight ?? "neutral";
   const tokenClass = cn(
     "subtitle-word inline cursor-pointer rounded-[3px] px-[1px] transition-colors hover:bg-stone-900/5",
-    highlightClass[highlight],
+    classFor(highlight),
     className,
   );
 
@@ -487,11 +480,15 @@ function WordTokenInner({
                 <span className="text-muted-foreground">· {info.status}</span>
               ) : null}
             </ContextMenuLabel>
+            <ContextMenuItem
+              className="font-medium"
+              onClick={actions.onCreateCard}
+            >
+              Create Anki card
+            </ContextMenuItem>
+            <ContextMenuSeparator />
             <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
               Cambridge lookup
-            </ContextMenuItem>
-            <ContextMenuItem onClick={actions.onCreateCard}>
-              Create Anki card
             </ContextMenuItem>
             <ContextMenuItem onClick={actions.onMarkKnown}>
               Mark known
