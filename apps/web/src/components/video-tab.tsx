@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const UNDO_MS = 7000;
+const UNDO_MS = 8000;
 
 function emptyLookup(lemma: string): LookupResult {
   return {
@@ -107,49 +107,60 @@ export function VideoTab() {
     [],
   );
 
+  const refreshLemma = useCallback(async (lemma: string) => {
+    try {
+      const res = await fetch("/api/words/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lemmas: [lemma] }),
+      });
+      const data = await res.json();
+      const next = data?.lookup?.[lemma] as LookupResult | undefined;
+      if (res.ok && next) {
+        setLookup((prev) => ({ ...prev, [lemma]: next }));
+      }
+    } catch {
+      /* keep optimistic state */
+    }
+  }, []);
+
+  const restoreSnapshot = useCallback(
+    (lemma: string, previous: LookupResult | undefined) => {
+      if (previous) {
+        setLookup((prev) => ({ ...prev, [lemma]: previous }));
+      } else {
+        setLookup((prev) => {
+          const cur = prev[lemma] || emptyLookup(lemma);
+          return {
+            ...prev,
+            [lemma]: {
+              ...cur,
+              status: null,
+              highlight: "unknown",
+            },
+          };
+        });
+      }
+    },
+    [],
+  );
+
   const undoStatusChange = useCallback(
     async (lemma: string, previous: LookupResult | undefined) => {
       const prevStatus = previous?.status ?? null;
       if (prevStatus) {
         await postStatus(lemma, prevStatus);
-        applyLocalStatus(
-          lemma,
-          prevStatus,
-          previous?.highlight ??
-            (prevStatus === "known"
-              ? "known"
-              : prevStatus === "ignored"
-                ? "ignored"
-                : "learning"),
-          previous
-            ? {
-                cefr: previous.cefr,
-                anki_note_id: previous.anki_note_id,
-                anki_interval: previous.anki_interval,
-              }
-            : undefined,
-        );
+        restoreSnapshot(lemma, previous);
       } else {
         await postStatus(lemma, "clear");
-        applyLocalStatus(
-          lemma,
-          null,
-          previous?.highlight === "auto-familiar"
-            ? "auto-familiar"
-            : previous?.highlight === "unknown"
-              ? "unknown"
-              : "unknown",
-          previous
-            ? {
-                cefr: previous.cefr,
-                anki_note_id: previous.anki_note_id,
-                anki_interval: previous.anki_interval,
-              }
-            : undefined,
-        );
+        if (previous) {
+          restoreSnapshot(lemma, { ...previous, status: null });
+        } else {
+          await refreshLemma(lemma);
+        }
       }
     },
-    [applyLocalStatus],
+    [refreshLemma, restoreSnapshot],
   );
 
   const makeActions = useCallback(
@@ -167,7 +178,8 @@ export function VideoTab() {
           toast.success(`Card created for “${lemma}”`);
         }
         applyLocalStatus(lemma, "learning", "learning", {
-          anki_note_id: data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
+          anki_note_id:
+            data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
         });
       },
       onDeleteCard: async () => {
@@ -200,6 +212,7 @@ export function VideoTab() {
           return;
         }
         toast.success(`Card deleted for “${lemma}”`);
+        await refreshLemma(lemma);
       },
       onIgnore: async () => {
         const previous = lookupRef.current[lemma];
@@ -229,8 +242,35 @@ export function VideoTab() {
           },
         });
       },
+      onClearStatus: async () => {
+        const previous = lookupRef.current[lemma];
+        // Keep Anki link: drop back to learning instead of deleting the row.
+        if (previous?.anki_note_id) {
+          applyLocalStatus(lemma, "learning", "learning", {
+            anki_note_id: previous.anki_note_id,
+            anki_interval: previous.anki_interval,
+          });
+          await postStatus(lemma, "learning");
+        } else {
+          applyLocalStatus(lemma, null, "unknown", {
+            anki_note_id: null,
+            anki_interval: null,
+          });
+          await postStatus(lemma, "clear");
+          await refreshLemma(lemma);
+        }
+        toast(`Cleared status for “${lemma}”`, {
+          duration: UNDO_MS,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void undoStatusChange(lemma, previous);
+            },
+          },
+        });
+      },
     }),
-    [applyLocalStatus, undoStatusChange],
+    [applyLocalStatus, refreshLemma, undoStatusChange],
   );
 
   const openFromSources = useCallback(

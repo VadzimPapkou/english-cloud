@@ -1,23 +1,37 @@
 export const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export type CefrLevel = (typeof CEFR_LEVELS)[number];
 
-export const CEFR_LEVEL_COLORS: Record<CefrLevel, { text: string; badge: string }> = {
-  A1: { text: "text-green-700", badge: "bg-green-100 text-green-800" },
-  A2: { text: "text-lime-700", badge: "bg-lime-100 text-lime-800" },
-  B1: { text: "text-amber-700", badge: "bg-amber-100 text-amber-900" },
-  B2: { text: "text-orange-700", badge: "bg-orange-100 text-orange-900" },
-  C1: { text: "text-red-700", badge: "bg-red-100 text-red-800" },
-  C2: { text: "text-purple-700", badge: "bg-purple-100 text-purple-800" },
+/** CSS classes from globals.css — work in light + system dark. */
+export const CEFR_LEVEL_COLORS: Record<
+  CefrLevel,
+  { text: string; badge: string }
+> = {
+  A1: { text: "cefr-text-a1", badge: "cefr-badge cefr-a1" },
+  A2: { text: "cefr-text-a2", badge: "cefr-badge cefr-a2" },
+  B1: { text: "cefr-text-b1", badge: "cefr-badge cefr-b1" },
+  B2: { text: "cefr-text-b2", badge: "cefr-badge cefr-b2" },
+  C1: { text: "cefr-text-c1", badge: "cefr-badge cefr-c1" },
+  C2: { text: "cefr-text-c2", badge: "cefr-badge cefr-c2" },
 };
 
-const ORDER: Record<string, number> = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
+const ORDER: Record<string, number> = {
+  A1: 1,
+  A2: 2,
+  B1: 3,
+  B2: 4,
+  C1: 5,
+  C2: 6,
+};
 
 export function cefrRank(level: string | null | undefined): number | null {
   if (!level) return null;
   return ORDER[level.toUpperCase()] ?? null;
 }
 
-export function isAtOrBelowBase(wordCefr: string | null | undefined, baseLevel: string): boolean {
+export function isAtOrBelowBase(
+  wordCefr: string | null | undefined,
+  baseLevel: string,
+): boolean {
   const w = cefrRank(wordCefr);
   const b = cefrRank(baseLevel);
   if (w == null || b == null) return false;

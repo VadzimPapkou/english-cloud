@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { AnkiSyncTab } from "@/components/anki-sync-tab";
 import { VideoTab } from "@/components/video-tab";
 import { Button } from "@/components/ui/button";
+import { cefrLevelColor } from "@/lib/cefr";
 import { cn } from "@/lib/utils";
 
 type Tab = "video" | "anki";
@@ -99,7 +100,16 @@ export function AppShell() {
             <div className="truncate font-medium text-foreground">
               {me.username}
             </div>
-            <div>Level {me.base_level}</div>
+            <div className="mt-0.5 flex items-center gap-1">
+              <span>Level</span>
+              <span
+                className={
+                  cefrLevelColor(me.base_level)?.badge ?? "cefr-badge"
+                }
+              >
+                {me.base_level}
+              </span>
+            </div>
           </div>
         </div>
 

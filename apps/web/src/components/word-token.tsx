@@ -11,6 +11,7 @@ import {
 import { ChevronLeftIcon, Volume2Icon } from "lucide-react";
 import {
   ContextMenu,
+  ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
@@ -21,6 +22,7 @@ import {
 import { usePlaybackHold } from "@/components/playback-hold";
 import { useHighlightFocus } from "@/components/highlight-focus";
 import { cefrLevelColor } from "@/lib/cefr";
+import { statusBadgeClass, statusDisplayLabel } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
 import type { CambridgeLookup, LookupResult } from "@/lib/types";
 
@@ -29,6 +31,7 @@ export type WordActions = {
   onDeleteCard: () => void;
   onIgnore: () => void;
   onMarkKnown: () => void;
+  onClearStatus: () => void;
 };
 
 type Props = {
@@ -275,10 +278,9 @@ function WordTokenInner({
 }: Props) {
   const { classFor } = useHighlightFocus();
   const highlight = info?.highlight ?? "neutral";
-  const tokenClass = cn(
-    "subtitle-word inline cursor-pointer rounded-[3px] px-[1px] transition-colors hover:bg-stone-900/5",
-    classFor(highlight),
-    className,
+  const statusLabel = statusDisplayLabel(
+    info?.status,
+    Boolean(info?.anki_note_id),
   );
 
   const hold = usePlaybackHold();
@@ -312,6 +314,13 @@ function WordTokenInner({
   const [cambridgeLoading, setCambridgeLoading] = useState(false);
   const [cambridgeError, setCambridgeError] = useState<string | null>(null);
   const cambridgeReq = useRef(0);
+
+  const tokenClass = cn(
+    "subtitle-word inline cursor-pointer rounded-[3px] px-[1px]",
+    classFor(highlight),
+    open && "is-menu-open",
+    className,
+  );
 
   const applyCambridgeEntry = (entry: CambridgeCacheEntry) => {
     if (entry.ok) {
@@ -444,7 +453,7 @@ function WordTokenInner({
         {text}
       </ContextMenuTrigger>
       <ContextMenuContent
-        className={view === "cambridge" ? "w-72" : "w-52"}
+        className={view === "cambridge" ? "w-72" : "w-56"}
         anchor={bootAnchor ?? undefined}
         container={portalContainer}
         onClick={stopRowClick}
@@ -463,51 +472,85 @@ function WordTokenInner({
             }}
           />
         ) : (
-          <ContextMenuGroup>
-            <ContextMenuLabel className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] tracking-wide uppercase">
-              <span>{lemma}</span>
-              {info?.cefr ? (
-                <span
-                  className={cn(
-                    "rounded px-1 py-px text-[10px] font-semibold normal-case tracking-normal",
-                    cefrLevelColor(info.cefr)?.badge ??
-                      "bg-stone-100 text-stone-600",
-                  )}
-                >
-                  {info.cefr}
+          <>
+            <div className="flex flex-col gap-1 px-1.5 py-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-sm font-semibold tracking-tight text-foreground">
+                  {lemma}
                 </span>
-              ) : null}
-              {info?.status ? (
-                <span className="text-muted-foreground">· {info.status}</span>
-              ) : null}
-            </ContextMenuLabel>
-            {info?.anki_note_id ? (
-              <ContextMenuItem
-                variant="destructive"
-                className="font-medium"
-                onClick={actions.onDeleteCard}
-              >
-                Delete Anki card
-              </ContextMenuItem>
-            ) : (
-              <ContextMenuItem
-                className="font-medium"
-                onClick={actions.onCreateCard}
-              >
-                Create Anki card
-              </ContextMenuItem>
-            )}
+                {info?.cefr ? (
+                  <span
+                    className={
+                      cefrLevelColor(info.cefr)?.badge ??
+                      "cefr-badge bg-stone-100 text-stone-600"
+                    }
+                  >
+                    {info.cefr}
+                  </span>
+                ) : null}
+              </div>
+              {statusLabel ? (
+                <span className={statusBadgeClass(info?.status)}>
+                  {statusLabel}
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  Not marked yet
+                </span>
+              )}
+            </div>
+
             <ContextMenuSeparator />
-            <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
-              Cambridge lookup
-            </ContextMenuItem>
-            <ContextMenuItem onClick={actions.onMarkKnown}>
-              Mark known
-            </ContextMenuItem>
-            <ContextMenuItem onClick={actions.onIgnore}>
-              Ignore
-            </ContextMenuItem>
-          </ContextMenuGroup>
+
+            <ContextMenuGroup>
+              <ContextMenuLabel>Anki</ContextMenuLabel>
+              {info?.anki_note_id ? (
+                <ContextMenuItem
+                  variant="destructive"
+                  onClick={actions.onDeleteCard}
+                >
+                  Delete card
+                </ContextMenuItem>
+              ) : (
+                <ContextMenuItem onClick={actions.onCreateCard}>
+                  Create card
+                </ContextMenuItem>
+              )}
+            </ContextMenuGroup>
+
+            <ContextMenuSeparator />
+
+            <ContextMenuGroup>
+              <ContextMenuLabel>Dictionary</ContextMenuLabel>
+              <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
+                Cambridge
+              </ContextMenuItem>
+            </ContextMenuGroup>
+
+            <ContextMenuSeparator />
+
+            <ContextMenuGroup>
+              <ContextMenuLabel>Status</ContextMenuLabel>
+              <ContextMenuCheckboxItem
+                checked={info?.status === "known"}
+                onCheckedChange={(checked) => {
+                  if (checked) actions.onMarkKnown();
+                  else actions.onClearStatus();
+                }}
+              >
+                Known
+              </ContextMenuCheckboxItem>
+              <ContextMenuCheckboxItem
+                checked={info?.status === "ignored"}
+                onCheckedChange={(checked) => {
+                  if (checked) actions.onIgnore();
+                  else actions.onClearStatus();
+                }}
+              >
+                Ignored
+              </ContextMenuCheckboxItem>
+            </ContextMenuGroup>
+          </>
         )}
       </ContextMenuContent>
     </ContextMenu>

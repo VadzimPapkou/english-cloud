@@ -239,29 +239,79 @@ body {
   pointer-events: auto;
 }
 
-.subtitle-cue .subtitle-word {
-  pointer-events: auto;
-  cursor: pointer;
+/*
+  Word highlight tokens
+  unknown  amber  — needs attention
+  learning sky    — in Anki / studying
+  known    emerald — competence
+  ignored  slate  — filtered out
+*/
+:root {
+  --hl-unknown: #e8910f;
+  --hl-learning: #0b9fd9;
+  --hl-known: #0f9f6e;
+  --hl-ignored: #8b919a;
+  --hl-menu-open: #f5b942;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hl-unknown: #f0a929;
+    --hl-learning: #38bdf8;
+    --hl-known: #34d399;
+    --hl-ignored: #94a3b8;
+    --hl-menu-open: #fbbf24;
+  }
+}
+
+.dark {
+  --hl-unknown: #f0a929;
+  --hl-learning: #38bdf8;
+  --hl-known: #34d399;
+  --hl-ignored: #94a3b8;
+  --hl-menu-open: #fbbf24;
+}
+
+.subtitle-word {
   border-radius: 0.25rem;
   transition:
     background-color 120ms ease,
-    color 120ms ease;
+    box-shadow 120ms ease;
+}
+
+/* Shared hover — sidebar transcript + video cue */
+.subtitle-word:hover,
+.subtitle-word:focus-visible {
+  background: color-mix(in oklab, var(--hl-menu-open) 26%, transparent);
+  outline: none;
+}
+
+.subtitle-cue .subtitle-word {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .subtitle-cue .subtitle-word:hover,
 .subtitle-cue .subtitle-word:focus-visible {
-  background: color-mix(in oklab, #fbbf24 45%, transparent);
-  color: #fff7ed;
-  outline: none;
+  background: color-mix(in oklab, var(--hl-menu-open) 30%, transparent);
+}
+
+/* Active target while its context menu is open — a step above hover */
+.subtitle-word.is-menu-open {
+  background: color-mix(in oklab, var(--hl-menu-open) 34%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--hl-menu-open) 55%, transparent);
+}
+.subtitle-cue .subtitle-word.is-menu-open {
+  background: color-mix(in oklab, var(--hl-menu-open) 38%, transparent) !important;
 }
 
 .subtitle-cue .hl-unknown {
-  background: color-mix(in oklab, #f59e0b 42%, transparent);
+  background: color-mix(in oklab, var(--hl-unknown) 46%, transparent);
 }
 
 .subtitle-cue .hl-learning {
-  background: color-mix(in oklab, #2dd4bf 35%, transparent);
-  color: #ecfeff;
+  background: color-mix(in oklab, var(--hl-learning) 38%, transparent);
+  color: #e0f2fe;
 }
 
 /* Focus mode: non-target statuses stay plain on the dark cue strip */
@@ -271,11 +321,16 @@ body {
   background: transparent;
 }
 
-.subtitle-cue .hl-known,
+.subtitle-cue .hl-known {
+  color: color-mix(in oklab, var(--hl-known) 55%, #e2e8f0);
+  font-weight: 500;
+}
+
 .subtitle-cue .hl-ignored,
 .subtitle-cue .hl-auto-familiar {
-  color: color-mix(in oklab, #e2e8f0 82%, transparent);
+  color: color-mix(in oklab, #e2e8f0 55%, transparent);
   font-weight: 500;
+  text-decoration: none;
 }
 
 @media (max-width: 640px) {
@@ -289,29 +344,60 @@ body {
   }
 }
 
+/* Transcript / light surfaces */
 .hl-unknown {
-  background: color-mix(in oklab, #f59e0b 28%, transparent);
+  background: color-mix(in oklab, var(--hl-unknown) 26%, transparent);
+  color: color-mix(in oklab, var(--hl-unknown) 35%, #1c1917);
   font-weight: 600;
 }
 .hl-learning {
-  background: color-mix(in oklab, #14b8a6 18%, transparent);
-  color: #115e59;
+  background: color-mix(in oklab, var(--hl-learning) 18%, transparent);
+  color: color-mix(in oklab, var(--hl-learning) 55%, #0f172a);
 }
 .hl-known {
-  color: color-mix(in oklab, #065f46 55%, #78716c);
+  color: color-mix(in oklab, var(--hl-known) 50%, #57534e);
 }
-.hl-ignored,
+.hl-ignored {
+  color: var(--hl-ignored);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--hl-ignored) 45%, transparent);
+}
 .hl-auto-familiar {
-  color: #a8a29e;
+  color: color-mix(in oklab, var(--hl-ignored) 70%, #a8a29e);
 }
 .hl-neutral,
 .hl-plain {
   color: inherit;
   font-weight: inherit;
   background: transparent;
+  text-decoration: none;
 }
 
-/* Legend swatches (always show full palette for the key) */
+@media (prefers-color-scheme: dark) {
+  .hl-unknown {
+    color: color-mix(in oklab, var(--hl-unknown) 40%, #fafaf9);
+  }
+  .hl-learning {
+    background: color-mix(in oklab, var(--hl-learning) 22%, transparent);
+    color: color-mix(in oklab, var(--hl-learning) 35%, #f0f9ff);
+  }
+  .hl-known {
+    color: color-mix(in oklab, var(--hl-known) 45%, #a8a29e);
+  }
+}
+
+.dark .hl-unknown {
+  color: color-mix(in oklab, var(--hl-unknown) 40%, #fafaf9);
+}
+.dark .hl-learning {
+  background: color-mix(in oklab, var(--hl-learning) 22%, transparent);
+  color: color-mix(in oklab, var(--hl-learning) 35%, #f0f9ff);
+}
+.dark .hl-known {
+  color: color-mix(in oklab, var(--hl-known) 45%, #a8a29e);
+}
+
+/* Legend swatches */
 .hl-swatch {
   display: inline-block;
   width: 0.55rem;
@@ -320,37 +406,216 @@ body {
   vertical-align: middle;
 }
 .hl-swatch-unknown {
-  background: color-mix(in oklab, #f59e0b 70%, transparent);
+  background: var(--hl-unknown);
 }
 .hl-swatch-learning {
-  background: color-mix(in oklab, #14b8a6 65%, transparent);
+  background: var(--hl-learning);
 }
 .hl-swatch-known {
-  background: color-mix(in oklab, #065f46 45%, #a8a29e);
+  background: var(--hl-known);
+}
+.hl-swatch-ignored {
+  background: var(--hl-ignored);
+}
+
+/* Status chips in menus / chrome */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.35rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.status-unknown {
+  background: color-mix(in oklab, var(--hl-unknown) 18%, transparent);
+  color: color-mix(in oklab, var(--hl-unknown) 70%, #1c1917);
+}
+.status-learning {
+  background: color-mix(in oklab, var(--hl-learning) 16%, transparent);
+  color: color-mix(in oklab, var(--hl-learning) 65%, #0f172a);
+}
+.status-known {
+  background: color-mix(in oklab, var(--hl-known) 16%, transparent);
+  color: color-mix(in oklab, var(--hl-known) 65%, #064e3b);
+}
+.status-ignored {
+  background: color-mix(in oklab, var(--hl-ignored) 18%, transparent);
+  color: color-mix(in oklab, var(--hl-ignored) 80%, #334155);
 }
 
 @media (prefers-color-scheme: dark) {
-  .hl-learning {
-    background: color-mix(in oklab, #2dd4bf 22%, transparent);
-    color: #99f6e4;
+  .status-unknown {
+    color: color-mix(in oklab, var(--hl-unknown) 55%, #fff);
   }
-  .hl-known {
-    color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
+  .status-learning {
+    color: color-mix(in oklab, var(--hl-learning) 50%, #fff);
   }
-  .hl-swatch-known {
-    background: color-mix(in oklab, #5eead4 50%, #78716c);
+  .status-known {
+    color: color-mix(in oklab, var(--hl-known) 50%, #fff);
+  }
+  .status-ignored {
+    color: color-mix(in oklab, var(--hl-ignored) 70%, #fff);
   }
 }
 
-.dark .hl-learning {
-  background: color-mix(in oklab, #2dd4bf 22%, transparent);
-  color: #99f6e4;
+.dark .status-unknown {
+  color: color-mix(in oklab, var(--hl-unknown) 55%, #fff);
 }
-.dark .hl-known {
-  color: color-mix(in oklab, #5eead4 45%, #aaaaaa);
+.dark .status-learning {
+  color: color-mix(in oklab, var(--hl-learning) 50%, #fff);
 }
-.dark .hl-swatch-known {
-  background: color-mix(in oklab, #5eead4 50%, #78716c);
+.dark .status-known {
+  color: color-mix(in oklab, var(--hl-known) 50%, #fff);
+}
+.dark .status-ignored {
+  color: color-mix(in oklab, var(--hl-ignored) 70%, #fff);
+}
+
+/*
+  CEFR badges — difficulty ramp: soft green → teal → sky → indigo → violet → rose
+*/
+.cefr-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.35rem;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.cefr-a1 {
+  background: color-mix(in oklab, #10b981 16%, transparent);
+  color: #047857;
+}
+.cefr-a2 {
+  background: color-mix(in oklab, #14b8a6 16%, transparent);
+  color: #0f766e;
+}
+.cefr-b1 {
+  background: color-mix(in oklab, #0ea5e9 16%, transparent);
+  color: #0369a1;
+}
+.cefr-b2 {
+  background: color-mix(in oklab, #6366f1 16%, transparent);
+  color: #4338ca;
+}
+.cefr-c1 {
+  background: color-mix(in oklab, #a855f7 16%, transparent);
+  color: #7e22ce;
+}
+.cefr-c2 {
+  background: color-mix(in oklab, #f43f5e 16%, transparent);
+  color: #be123c;
+}
+.cefr-text-a1 {
+  color: #047857;
+}
+.cefr-text-a2 {
+  color: #0f766e;
+}
+.cefr-text-b1 {
+  color: #0369a1;
+}
+.cefr-text-b2 {
+  color: #4338ca;
+}
+.cefr-text-c1 {
+  color: #7e22ce;
+}
+.cefr-text-c2 {
+  color: #be123c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cefr-a1 {
+    background: color-mix(in oklab, #34d399 18%, transparent);
+    color: #6ee7b7;
+  }
+  .cefr-a2 {
+    background: color-mix(in oklab, #2dd4bf 18%, transparent);
+    color: #5eead4;
+  }
+  .cefr-b1 {
+    background: color-mix(in oklab, #38bdf8 18%, transparent);
+    color: #7dd3fc;
+  }
+  .cefr-b2 {
+    background: color-mix(in oklab, #818cf8 18%, transparent);
+    color: #a5b4fc;
+  }
+  .cefr-c1 {
+    background: color-mix(in oklab, #c084fc 18%, transparent);
+    color: #d8b4fe;
+  }
+  .cefr-c2 {
+    background: color-mix(in oklab, #fb7185 18%, transparent);
+    color: #fda4af;
+  }
+  .cefr-text-a1 {
+    color: #6ee7b7;
+  }
+  .cefr-text-a2 {
+    color: #5eead4;
+  }
+  .cefr-text-b1 {
+    color: #7dd3fc;
+  }
+  .cefr-text-b2 {
+    color: #a5b4fc;
+  }
+  .cefr-text-c1 {
+    color: #d8b4fe;
+  }
+  .cefr-text-c2 {
+    color: #fda4af;
+  }
+}
+
+.dark .cefr-a1 {
+  background: color-mix(in oklab, #34d399 18%, transparent);
+  color: #6ee7b7;
+}
+.dark .cefr-a2 {
+  background: color-mix(in oklab, #2dd4bf 18%, transparent);
+  color: #5eead4;
+}
+.dark .cefr-b1 {
+  background: color-mix(in oklab, #38bdf8 18%, transparent);
+  color: #7dd3fc;
+}
+.dark .cefr-b2 {
+  background: color-mix(in oklab, #818cf8 18%, transparent);
+  color: #a5b4fc;
+}
+.dark .cefr-c1 {
+  background: color-mix(in oklab, #c084fc 18%, transparent);
+  color: #d8b4fe;
+}
+.dark .cefr-c2 {
+  background: color-mix(in oklab, #fb7185 18%, transparent);
+  color: #fda4af;
+}
+.dark .cefr-text-a1 {
+  color: #6ee7b7;
+}
+.dark .cefr-text-a2 {
+  color: #5eead4;
+}
+.dark .cefr-text-b1 {
+  color: #7dd3fc;
+}
+.dark .cefr-text-b2 {
+  color: #a5b4fc;
+}
+.dark .cefr-text-c1 {
+  color: #d8b4fe;
+}
+.dark .cefr-text-c2 {
+  color: #fda4af;
 }
 
 /* Hide native CC when study overlay is the subtitle system */

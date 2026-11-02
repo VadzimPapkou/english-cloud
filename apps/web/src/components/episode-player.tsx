@@ -32,19 +32,17 @@ function TranscriptLegend() {
         <span className="hl-swatch hl-swatch-unknown" aria-hidden />
         unknown
       </span>
-      <span className="text-muted-foreground/50" aria-hidden>
-        ·
-      </span>
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-learning" aria-hidden />
         learning
       </span>
-      <span className="text-muted-foreground/50" aria-hidden>
-        ·
-      </span>
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-known" aria-hidden />
         known
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="hl-swatch hl-swatch-ignored" aria-hidden />
+        ignored
       </span>
       <button
         type="button"
