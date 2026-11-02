@@ -6,9 +6,11 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { createPortal } from "react-dom";
 import "@videojs/react/video/skin.css";
 import { Hotkey } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
+import { Captions, CaptionsOff } from "lucide-react";
 import { PlaybackHoldProvider } from "@/components/playback-hold";
 import {
   HighlightFocusProvider,
@@ -32,6 +34,15 @@ type Props = {
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, context: string) => WordActions;
 };
+
+function findActiveCueIndex(cues: VttCue[], t: number): number | null {
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i]!;
+    if (t >= c.startSec && t <= c.endSec) return i;
+    if (t < c.startSec) return null;
+  }
+  return null;
+}
 
 function TranscriptLegend() {
   const { showAllStatuses, setShowAllStatuses } = useHighlightFocus();
@@ -64,6 +75,86 @@ function TranscriptLegend() {
   );
 }
 
+function SubtitlesControlButton({
+  skinEl,
+  enabled,
+  onToggle,
+}: {
+  skinEl: HTMLElement | null;
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!skinEl) return;
+
+    let cancelled = false;
+    let mount: HTMLElement | null = null;
+
+    const place = () => {
+      const secondary = skinEl.querySelector(".video-controls-secondary");
+      if (!secondary || cancelled) return;
+
+      if (!mount) {
+        mount = document.createElement("span");
+        mount.dataset.episodeSubtitlesSlot = "";
+        mount.style.display = "contents";
+      }
+
+      // Sit where PiP used to be — immediately before fullscreen.
+      const fullscreen = secondary.querySelector(".media-fullscreen-button");
+      if (fullscreen) {
+        if (mount.nextElementSibling !== fullscreen) {
+          secondary.insertBefore(mount, fullscreen);
+        }
+      } else if (!mount.isConnected) {
+        secondary.appendChild(mount);
+      }
+
+      setHost((prev) => (prev === mount ? prev : mount));
+    };
+
+    place();
+    const observer = new MutationObserver(place);
+    observer.observe(skinEl, { childList: true, subtree: true });
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      mount?.remove();
+      setHost(null);
+    };
+  }, [skinEl]);
+
+  if (!host) return null;
+
+  return createPortal(
+    <button
+      type="button"
+      className={cn(
+        "media-button media-captions-button episode-subtitles-button",
+        enabled && "is-active",
+      )}
+      aria-label={enabled ? "Hide subtitles" : "Show subtitles"}
+      aria-pressed={enabled}
+      data-active={enabled ? "" : undefined}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {enabled ? (
+        <Captions className="media-button-icon" aria-hidden />
+      ) : (
+        <CaptionsOff className="media-button-icon" aria-hidden />
+      )}
+    </button>,
+    host,
+  );
+}
+
 function CueSidebar({
   cues,
   lookup,
@@ -78,7 +169,10 @@ function CueSidebar({
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const store = usePlayer();
   const suppressSeekUntil = useRef(0);
+  const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lastScrolledIdx = useRef<number | null>(null);
 
+  // Highlight: current cue, or the last one that already started.
   let activeIdx: number | null = null;
   for (let i = 0; i < cues.length; i++) {
     const c = cues[i]!;
@@ -88,6 +182,33 @@ function CueSidebar({
     if (currentTime < c.startSec) break;
     activeIdx = i;
   }
+
+  // Follow the exact on-screen subtitle switch.
+  const playingIdx = findActiveCueIndex(cues, currentTime);
+
+  useEffect(() => {
+    if (playingIdx == null || playingIdx === lastScrolledIdx.current) return;
+
+    const el = cueRefs.current[playingIdx];
+    if (!el) return;
+
+    const viewport = el.closest(
+      "[data-slot='scroll-area-viewport']",
+    ) as HTMLElement | null;
+    if (!viewport) return;
+
+    const elRect = el.getBoundingClientRect();
+    const vpRect = viewport.getBoundingClientRect();
+    const fullyVisible =
+      elRect.top >= vpRect.top - 1 && elRect.bottom <= vpRect.bottom + 1;
+
+    lastScrolledIdx.current = playingIdx;
+    if (fullyVisible) return;
+
+    // Put the active cue at the top of the transcript viewport.
+    const nextTop = viewport.scrollTop + (elRect.top - vpRect.top);
+    viewport.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+  }, [playingIdx]);
 
   return (
     <div
@@ -126,6 +247,9 @@ function CueSidebar({
           {cues.map((cue, i) => (
             <div
               key={cue.index}
+              ref={(node) => {
+                cueRefs.current[i] = node;
+              }}
               className={cn(
                 "flex cursor-pointer gap-3 rounded-lg px-2.5 py-2 text-[0.95rem] leading-relaxed hover:bg-secondary/80",
                 activeIdx === i && "cue-active",
@@ -178,6 +302,8 @@ function EpisodePlayerInner({
 }: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [videoHeight, setVideoHeight] = useState<number | null>(null);
+  const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
+  const [subtitlesOn, setSubtitlesOn] = useState(true);
 
   useEffect(() => {
     const el = videoBoxRef.current;
@@ -199,6 +325,31 @@ function EpisodePlayerInner({
       ro.disconnect();
       document.removeEventListener("fullscreenchange", sync);
     };
+  }, []);
+
+  useEffect(() => {
+    const box = videoBoxRef.current;
+    if (!box) return;
+
+    const findSkin = () =>
+      (box.querySelector(".episode-video-skin") as HTMLElement | null) ??
+      (box.querySelector(".media-skin") as HTMLElement | null);
+
+    const existing = findSkin();
+    if (existing) {
+      setSkinEl(existing);
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      const found = findSkin();
+      if (found) {
+        setSkinEl(found);
+        observer.disconnect();
+      }
+    });
+    observer.observe(box, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -230,6 +381,12 @@ function EpisodePlayerInner({
                   cues={cues}
                   lookup={lookup}
                   makeActions={makeActions}
+                  visible={subtitlesOn}
+                />
+                <SubtitlesControlButton
+                  skinEl={skinEl}
+                  enabled={subtitlesOn}
+                  onToggle={() => setSubtitlesOn((v) => !v)}
                 />
               </VideoSkin>
             </div>

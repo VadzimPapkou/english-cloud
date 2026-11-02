@@ -636,8 +636,13 @@ body {
   color: #fda4af;
 }
 
-/* Hide native CC when study overlay is the subtitle system */
-.episode-video-skin .video-controls-captions-button,
-.episode-video-skin .media-captions-button {
+/* Hide PiP — study player doesn't use it */
+.episode-video-skin .media-pip-button {
   display: none !important;
+}
+
+/* Custom study-subtitle toggle sits in the controls bar via portal */
+.episode-video-skin .episode-subtitles-button .media-button-icon {
+  width: var(--media-icon-size, calc(var(--media-spacing) * 4.5));
+  height: var(--media-icon-size, calc(var(--media-spacing) * 4.5));
 }

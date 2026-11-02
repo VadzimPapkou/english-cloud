@@ -405,7 +405,6 @@ function WordTokenInner({
     return (
       <span
         className={tokenClass}
-        title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
         {...interactiveProps}
         onClick={openAtPointer}
         onPointerDown={stopRowClick}
@@ -439,7 +438,6 @@ function WordTokenInner({
       <ContextMenuTrigger
         render={<span />}
         className={tokenClass}
-        title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
         {...interactiveProps}
         onClick={openAtPointer}
         onPointerDown={stopRowClick}
@@ -491,11 +489,7 @@ function WordTokenInner({
                 <span className={cn(statusBadgeClass(info?.status), "w-fit")}>
                   {statusLabel}
                 </span>
-              ) : (
-                <span className="w-fit text-[11px] text-muted-foreground">
-                  Not marked yet
-                </span>
-              )}
+              ) : null}
             </div>
 
             <ContextMenuSeparator />

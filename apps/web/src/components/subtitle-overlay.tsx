@@ -18,6 +18,7 @@ type Props = {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, context: string) => WordActions;
+  visible?: boolean;
 };
 
 function findActiveCue(cues: VttCue[], t: number): VttCue | null {
@@ -32,6 +33,7 @@ export function SubtitleOverlay({
   cues,
   lookup,
   makeActions,
+  visible = true,
 }: Props) {
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const cue = useMemo(
@@ -62,13 +64,13 @@ export function SubtitleOverlay({
     };
   }, [hold]);
 
-  // Cue gaps unmount the strip without pointerleave — drop the hold.
+  // Cue gaps / hidden overlay unmount the strip without pointerleave — drop the hold.
   useEffect(() => {
-    if (!cue?.text) releaseHold();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when active cue disappears
-  }, [cue?.text]);
+    if (!visible || !cue?.text) releaseHold();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when cue or visibility drops
+  }, [cue?.text, visible]);
 
-  if (!cue?.text) return null;
+  if (!visible || !cue?.text) return null;
 
   const stopPlayerGesture = (e: MouseEvent | PointerEvent) => {
     // Keep Video.js tap-to-pause from firing under the cue strip.
