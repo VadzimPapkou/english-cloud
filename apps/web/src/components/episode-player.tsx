@@ -46,7 +46,7 @@ function CueSidebar({
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <div className="sticky top-0 z-10 border-b bg-card px-4 py-2 text-sm font-medium">
-        All cues · right-click a word
+        All cues · click a word
       </div>
       <ScrollArea className="h-[min(70vh,720px)]">
         <div className="flex flex-col gap-1 p-2 sm:p-3">
@@ -127,7 +127,7 @@ export function EpisodePlayer({
             </VideoSkin>
             {title ? (
               <div className="border-t border-white/10 bg-black/80 px-3 py-2 text-xs text-white/70">
-                {title} · hover overlay word to pause · right-click for menu
+                {title} · hover overlay to pause · click word for menu
               </div>
             ) : null}
           </div>

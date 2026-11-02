@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { usePlayer } from "@videojs/react/video";
+import { usePlaybackHold } from "@/components/playback-hold";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
 import type { VttCue } from "@/lib/vtt";
@@ -27,6 +28,35 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
     () => findActiveCue(cues, currentTime),
     [cues, currentTime],
   );
+  const hold = usePlaybackHold();
+  const holding = useRef(false);
+
+  const beginHold = () => {
+    if (holding.current) return;
+    holding.current = true;
+    hold.start();
+  };
+
+  const releaseHold = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    hold.end();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (holding.current) {
+        holding.current = false;
+        hold.end();
+      }
+    };
+  }, [hold]);
+
+  // Cue gaps unmount the strip without pointerleave — drop the hold.
+  useEffect(() => {
+    if (!cue?.text) releaseHold();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when active cue disappears
+  }, [cue?.text]);
 
   if (!cue?.text) return null;
 
@@ -39,7 +69,11 @@ export function SubtitleOverlay({ cues, lookup, makeActions }: Props) {
         e.stopPropagation();
       }}
     >
-      <p className="subtitle-cue">
+      <p
+        className="subtitle-cue"
+        onPointerEnter={beginHold}
+        onPointerLeave={releaseHold}
+      >
         {tokenizeLine(cue.text).map((tok, ti) =>
           tok.isWord && tok.lemma ? (
             <WordToken

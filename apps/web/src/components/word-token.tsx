@@ -294,7 +294,7 @@ function WordTokenInner({
     hold.end();
   }
 
-  // Defer Base UI ContextMenu until first right-click so long cue lists
+  // Defer Base UI ContextMenu until first open so long cue lists
   // don't mount thousands of MenuRoot instances up front.
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
@@ -372,24 +372,26 @@ function WordTokenInner({
     e.stopPropagation();
   };
 
+  const openAtPointer = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBootAnchor(pointerAnchor(e.clientX, e.clientY));
+    setMenuReady(true);
+    setOpen(true);
+    beginHold();
+  };
+
   if (!menuReady) {
     return (
       <span
         className={tokenClass}
         title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
-        onClick={stopRowClick}
+        onClick={openAtPointer}
         onPointerEnter={() => beginHold()}
         onPointerLeave={() => {
           if (!open) releaseHold();
         }}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setBootAnchor(pointerAnchor(e.clientX, e.clientY));
-          setMenuReady(true);
-          setOpen(true);
-          beginHold();
-        }}
+        onContextMenu={openAtPointer}
       >
         {text}
       </span>
@@ -415,7 +417,8 @@ function WordTokenInner({
         render={<span />}
         className={tokenClass}
         title={lemma + (info?.cefr ? ` · ${info.cefr}` : "")}
-        onClick={stopRowClick}
+        onClick={openAtPointer}
+        onContextMenu={openAtPointer}
         onPointerEnter={() => beginHold()}
         onPointerLeave={() => {
           if (!open) releaseHold();
@@ -426,6 +429,8 @@ function WordTokenInner({
       <ContextMenuContent
         className={view === "cambridge" ? "w-72" : "w-52"}
         anchor={bootAnchor ?? undefined}
+        onClick={stopRowClick}
+        onPointerDown={stopRowClick}
       >
         {view === "cambridge" ? (
           <CambridgePanel
