@@ -307,7 +307,6 @@ export function useVideoSession() {
       subName: string;
       episodeTitle: string;
       revokeObjectUrl?: boolean;
-      toastOpen?: boolean;
     }) => {
       const nextCues = parseSubtitleFile(opts.subText, opts.subName);
       if (nextCues.length === 0) {
@@ -325,11 +324,6 @@ export function useVideoSession() {
       setVideoUrl(opts.videoSrc);
       setCues(nextCues);
       setDisplayTitle(opts.episodeTitle);
-      if (opts.toastOpen !== false) {
-        toast.success(
-          `Opened “${opts.episodeTitle}” · ${nextCues.length} cues`,
-        );
-      }
       await loadLookup(nextCues);
     },
     [loadLookup],

@@ -66,6 +66,24 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 const SEEK_STEP_SEC = 5;
 
+/** Start playback once the media has enough data (once per mount). */
+function AutoPlayWhenReady() {
+  const store = usePlayer();
+  const canPlay = usePlayer((s) => Boolean(s.canPlay));
+  const attempted = useRef(false);
+
+  useEffect(() => {
+    if (!canPlay || attempted.current) return;
+    attempted.current = true;
+    void store.play().catch(() => {
+      // Autoplay blocked by the browser — user can press play.
+      attempted.current = false;
+    });
+  }, [canPlay, store]);
+
+  return null;
+}
+
 /**
  * Page-wide player shortcuts (YouTube-like + subtitle nav).
  * Skin already binds the same keys while the player is focused; document
@@ -473,6 +491,7 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
       <PlaybackHoldProvider>
         {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
         <Hotkey keys="Space" action="togglePaused" target="document" />
+        <AutoPlayWhenReady />
         <PlayerPageHotkeys
           cues={cues}
           onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
@@ -496,7 +515,7 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
                   } as CSSProperties
                 }
               >
-                <Video src={src} playsInline preload="metadata" />
+                <Video src={src} playsInline preload="auto" />
                 <SubtitleOverlay
                   cues={cues}
                   lookup={lookup}
