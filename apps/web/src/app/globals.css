@@ -208,6 +208,24 @@ body {
 
 .episode-video-skin {
   position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* YouTube-like controls: fade opacity only — no entrance blur/scale slide */
+  --media-hidden-blur: 0px;
+  --media-hidden-scale: 1;
+  --media-hidden-offset: 0px;
+  --media-duration-controls: 0.2s;
+}
+
+/* Real monitor fullscreen: drop the 16:9 box so the skin fills the screen */
+.episode-video-skin:fullscreen,
+.episode-video-skin:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
 }
 
 .subtitle-overlay {

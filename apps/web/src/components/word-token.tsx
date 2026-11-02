@@ -473,28 +473,26 @@ function WordTokenInner({
           />
         ) : (
           <>
-            <div className="flex flex-col gap-1 px-1.5 py-1.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-sm font-semibold tracking-tight text-foreground">
-                  {lemma}
+            <div className="flex flex-wrap items-center gap-1.5 px-1.5 py-1.5">
+              <span className="font-mono text-sm font-semibold tracking-tight text-foreground">
+                {lemma}
+              </span>
+              {info?.cefr ? (
+                <span
+                  className={
+                    cefrLevelColor(info.cefr)?.badge ??
+                    "cefr-badge bg-stone-100 text-stone-600"
+                  }
+                >
+                  {info.cefr}
                 </span>
-                {info?.cefr ? (
-                  <span
-                    className={
-                      cefrLevelColor(info.cefr)?.badge ??
-                      "cefr-badge bg-stone-100 text-stone-600"
-                    }
-                  >
-                    {info.cefr}
-                  </span>
-                ) : null}
-              </div>
+              ) : null}
               {statusLabel ? (
-                <span className={statusBadgeClass(info?.status)}>
+                <span className={cn(statusBadgeClass(info?.status), "w-fit")}>
                   {statusLabel}
                 </span>
               ) : (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="w-fit text-[11px] text-muted-foreground">
                   Not marked yet
                 </span>
               )}
