@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
@@ -24,31 +24,15 @@ const NAV: { href: string; label: string; match: (path: string) => boolean }[] =
     },
   ];
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  user,
+  children,
+}: {
+  user: Me;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/auth/me");
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          router.replace("/login");
-          return;
-        }
-        if (!cancelled) setMe(data.user);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -56,14 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.refresh();
   }
 
-  if (error) {
-    return <main className="p-6 text-destructive">{error}</main>;
-  }
-  if (!me) {
-    return <main className="p-6 text-muted-foreground">Loading…</main>;
-  }
-
-  const initial = me.username.slice(0, 1).toUpperCase();
+  const initial = user.username.slice(0, 1).toUpperCase();
 
   return (
     <div className="flex min-h-full w-full flex-col bg-background">
@@ -77,23 +54,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <span
             className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white"
-            title={me.username}
-            aria-label={me.username}
+            title={user.username}
+            aria-label={user.username}
           >
             {initial}
           </span>
           <div className="hidden min-w-0 text-xs leading-tight text-muted-foreground sm:block">
             <div className="truncate font-medium text-foreground">
-              {me.username}
+              {user.username}
             </div>
             <div className="mt-0.5 flex items-center gap-1">
               <span>Level</span>
               <span
                 className={
-                  cefrLevelColor(me.base_level)?.badge ?? "cefr-badge"
+                  cefrLevelColor(user.base_level)?.badge ?? "cefr-badge"
                 }
               >
-                {me.base_level}
+                {user.base_level}
               </span>
             </div>
           </div>

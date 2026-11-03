@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { AnimeSearchResultsSkeleton } from "@/components/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function AnimeSearch() {
       return;
     }
     setSearching(true);
+    setHits([]);
     try {
       const res = await fetch(`/api/anime/search?q=${encodeURIComponent(q)}`);
       const data = await res.json();
@@ -92,7 +94,9 @@ export function AnimeSearch() {
         </Button>
       </form>
 
-      {hits.length > 0 ? (
+      {searching ? (
+        <AnimeSearchResultsSkeleton />
+      ) : hits.length > 0 ? (
         <ul className="flex max-w-xl flex-col gap-1">
           {hits.map((hit) => (
             <li key={hit.id}>

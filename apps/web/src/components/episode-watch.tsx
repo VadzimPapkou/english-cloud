@@ -8,6 +8,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EpisodePlayer } from "@/components/episode-player";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
+import type { EpisodeWithCache } from "@/lib/anime/episodes";
 import { progressDetail } from "@/lib/anime/progress";
 import { cn } from "@/lib/utils";
 
@@ -33,14 +34,6 @@ type CacheItem = {
   progress?: DownloadProgress | null;
 };
 
-type EpisodeRow = {
-  number: string;
-  cache: {
-    sub: { id: number; status: string } | null;
-    dub: { id: number; status: string } | null;
-  };
-};
-
 type SubItem = {
   id: number;
   label: string;
@@ -53,9 +46,16 @@ type Props = {
   episode: string;
   title: string;
   mode: "sub" | "dub";
+  episodes: EpisodeWithCache[];
 };
 
-export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
+export function EpisodeWatch({
+  seasonId,
+  episode,
+  title,
+  mode,
+  episodes,
+}: Props) {
   const router = useRouter();
   const {
     cues,
@@ -72,7 +72,6 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
   >("queued");
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const runIdRef = useRef(0);
 
@@ -216,26 +215,6 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
       clearPoll();
     };
   }, [clearPoll, start]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(
-          `/api/anime/episodes?sourceId=${encodeURIComponent(seasonId)}`,
-        );
-        const data = await res.json();
-        if (!cancelled && res.ok && data.ok) {
-          setEpisodes(data.episodes || []);
-        }
-      } catch {
-        /* ignore */
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [seasonId]);
 
   function goEpisode(epNumber: string) {
     const params = new URLSearchParams({ mode, title });

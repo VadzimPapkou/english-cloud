@@ -4,23 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { AnkiStatus } from "@/lib/anki/status";
 
-type Status = {
-  ok: boolean;
-  ankiConnect: { ok: boolean; version?: number; error?: string };
-  ankiConnectUrl: string;
-  syncPublicUrl: string;
-  syncServer: { ok: true; status: number } | { ok: false; error: string };
-  syncUser: string;
-  syncPass: string;
-  lastSync: {
-    id: number;
-    kind: string;
-    status: string;
-    detail: string | null;
-    created_at: string;
-  } | null;
-};
+type Status = AnkiStatus;
 
 function CopyField({
   label,
@@ -68,9 +54,17 @@ function CopyField({
   );
 }
 
-export function AnkiSyncTab() {
-  const [status, setStatus] = useState<Status | null>(null);
+export function AnkiSyncTab({
+  initialStatus,
+}: {
+  initialStatus: Status;
+}) {
+  const [status, setStatus] = useState<Status>(initialStatus);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setStatus(initialStatus);
+  }, [initialStatus]);
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/anki/status");
@@ -81,10 +75,6 @@ export function AnkiSyncTab() {
     }
     setStatus(data);
   }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   async function forceSync() {
     setBusy(true);
@@ -104,10 +94,10 @@ export function AnkiSyncTab() {
     }
   }
 
-  const user = status?.syncUser || "admin";
-  const pass = status?.syncPass || "admin";
-  const syncUrl = status?.syncPublicUrl || "http://localhost:8080/";
-  const syncUp = status?.syncServer?.ok === true;
+  const user = status.syncUser || "admin";
+  const pass = status.syncPass || "admin";
+  const syncUrl = status.syncPublicUrl || "http://localhost:8080/";
+  const syncUp = status.syncServer.ok === true;
 
   return (
     <section className="flex flex-col gap-4">
@@ -121,11 +111,9 @@ export function AnkiSyncTab() {
           <div>
             <div className="text-muted-foreground">Sync server</div>
             <div>
-              {status == null
-                ? "checking…"
-                : syncUp
-                  ? "reachable"
-                  : `down — ${status.syncServer.ok === false ? status.syncServer.error : "unreachable"}`}
+              {syncUp
+                ? "reachable"
+                : `down — ${status.syncServer.ok === false ? status.syncServer.error : "unreachable"}`}
             </div>
           </div>
           <CopyField label="Username" value={user} />
@@ -133,22 +121,22 @@ export function AnkiSyncTab() {
           <div>
             <div className="text-muted-foreground">AnkiConnect</div>
             <div>
-              {status?.ankiConnect.ok
+              {status.ankiConnect.ok
                 ? `ok · v${status.ankiConnect.version}`
-                : status?.ankiConnect.error || "checking…"}
+                : status.ankiConnect.error || "unreachable"}
             </div>
           </div>
           <div>
             <div className="text-muted-foreground">Last sync event</div>
             <div>
-              {status?.lastSync
+              {status.lastSync
                 ? `${status.lastSync.status} · ${status.lastSync.kind} · ${status.lastSync.created_at}`
                 : "none yet"}
             </div>
           </div>
         </div>
 
-        {!syncUp && status ? (
+        {!syncUp ? (
           <p className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
             Sync server is down — login will fail. Start it with{" "}
             <code className="font-mono">npm run anki:syncserver</code> or{" "}

@@ -1,56 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import type { EpisodeWithCache } from "@/lib/anime/episodes";
 import { cn } from "@/lib/utils";
-
-type EpisodeRow = {
-  id: string;
-  number: string;
-  cache: {
-    sub: { id: number; status: string } | null;
-    dub: { id: number; status: string } | null;
-  };
-};
 
 type Props = {
   seasonId: string;
   title: string;
+  episodes: EpisodeWithCache[];
 };
 
-export function SeasonEpisodes({ seasonId, title }: Props) {
+export function SeasonEpisodes({ seasonId, title, episodes }: Props) {
   const router = useRouter();
-  const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"sub" | "dub">("dub");
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(
-          `/api/anime/episodes?sourceId=${encodeURIComponent(seasonId)}`,
-        );
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || "Episodes failed");
-        if (!cancelled) setEpisodes(data.episodes || []);
-      } catch (err) {
-        if (!cancelled) {
-          toast.error(err instanceof Error ? err.message : String(err));
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [seasonId]);
 
   function openEpisode(epNumber: string) {
     const params = new URLSearchParams({ mode, title });
@@ -75,7 +40,7 @@ export function SeasonEpisodes({ seasonId, title }: Props) {
             {title}
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {loading ? "Loading episodes…" : `${episodes.length} episodes`}
+            {episodes.length} episodes
           </p>
         </div>
         <div className="flex rounded-full bg-secondary p-0.5 text-xs">
@@ -97,12 +62,7 @@ export function SeasonEpisodes({ seasonId, title }: Props) {
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          Loading…
-        </div>
-      ) : episodes.length === 0 ? (
+      {episodes.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No episodes found.{" "}
           <Link
