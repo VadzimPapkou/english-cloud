@@ -1,4 +1,4 @@
-import { listEpisodes } from "@/lib/anime/hianime";
+import { providerEpisodes } from "@/lib/anime/provider";
 import { findEpisodeFile } from "@/lib/anime/db";
 
 export type EpisodeCacheRef = {
@@ -18,7 +18,7 @@ export type EpisodeWithCache = {
 export async function listEpisodesWithCache(
   sourceId: string,
 ): Promise<EpisodeWithCache[]> {
-  const episodes = await listEpisodes(sourceId);
+  const episodes = await providerEpisodes(sourceId);
   return Promise.all(
     episodes.map(async (ep) => {
       const [sub, dub] = await Promise.all([

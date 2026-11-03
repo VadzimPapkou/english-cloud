@@ -5,6 +5,7 @@ import {
   listExpiredEpisodeFiles,
 } from "@/lib/anime/db";
 import { animeCacheTtlMs } from "@/lib/anime/paths";
+import { isStreamMarker } from "@/lib/anime/stream-resolve";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -32,7 +33,8 @@ export async function sweepAnimeCache(force = false): Promise<SweepResult> {
   const expired = await listExpiredEpisodeFiles(cutoff);
   let removedEpisodes = 0;
   for (const row of expired) {
-    if (row.video_path) {
+    // Clean leftover local mp4s from the old ani-cli cache era.
+    if (row.video_path && !isStreamMarker(row.video_path)) {
       try {
         if (fs.existsSync(row.video_path)) fs.unlinkSync(row.video_path);
         const vtt = row.video_path.replace(/\.mp4$/i, ".vtt");

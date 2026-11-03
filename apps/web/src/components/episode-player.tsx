@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import "@videojs/react/video/skin.css";
 import { Hotkey, Tooltip } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
+import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 import { Captions, CaptionsOff } from "lucide-react";
 import { PlaybackHoldProvider } from "@/components/playback-hold";
 import {
@@ -561,7 +562,11 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
                   } as CSSProperties
                 }
               >
-                <Video src={src} playsInline preload="auto" />
+                {/\/api\/anime\/cache\/\d+\/video(?:\?|$)/.test(src) ? (
+                  <HlsJsVideo src={src} playsInline preload="auto" />
+                ) : (
+                  <Video src={src} playsInline preload="auto" />
+                )}
                 <SubtitleOverlay
                   cues={cues}
                   lookup={lookup}

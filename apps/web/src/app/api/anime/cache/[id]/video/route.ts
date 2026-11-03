@@ -1,11 +1,15 @@
-import fs from "fs";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
 import { getEpisodeFile, touchEpisodeFile } from "@/lib/anime/db";
-import { nodeStreamBody, parseRange } from "@/lib/anime/stream";
+import { fetchProxied, proxyUrlFor } from "@/lib/anime/hls-proxy";
+import {
+  isStreamMarker,
+  resolvePlayback,
+} from "@/lib/anime/stream-resolve";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -27,39 +31,53 @@ export async function GET(request: NextRequest, ctx: Ctx) {
       { status: 404 },
     );
   }
-  if (!fs.existsSync(row.video_path)) {
+
+  if (!isStreamMarker(row.video_path)) {
     return NextResponse.json(
-      { ok: false, error: "file missing on disk" },
-      { status: 404 },
+      {
+        ok: false,
+        error:
+          "Legacy local cache entry — re-open the episode to resolve a stream",
+      },
+      { status: 410 },
     );
   }
 
   await touchEpisodeFile(id);
 
-  const size = fs.statSync(row.video_path).size;
-  const range = parseRange(request.headers.get("range"), size);
+  try {
+    const playback = await resolvePlayback({
+      sourceId: row.source_id,
+      episode: row.episode,
+      mode: row.mode,
+    });
 
-  if (range) {
-    const { start, end } = range;
-    return new NextResponse(nodeStreamBody(row.video_path, start, end), {
-      status: 206,
+    // Direct mp4: redirect through signed proxy (single hop).
+    if (!playback.isM3U8) {
+      const url = proxyUrlFor(playback.masterUrl, playback.referer);
+      return NextResponse.redirect(new URL(url, request.url), 302);
+    }
+
+    const proxied = await fetchProxied({
+      url: playback.masterUrl,
+      referer: playback.referer,
+    });
+
+    return new NextResponse(new Uint8Array(proxied.body), {
+      status: 200,
       headers: {
-        "Content-Type": "video/mp4",
-        "Content-Length": String(end - start + 1),
-        "Content-Range": `bytes ${start}-${end}/${size}`,
-        "Accept-Ranges": "bytes",
-        "Cache-Control": "private, no-store",
+        "Content-Type": proxied.contentType,
+        "Cache-Control": "private, max-age=60",
+        "Access-Control-Allow-Origin": request.headers.get("origin") || "*",
       },
     });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      },
+      { status: 502 },
+    );
   }
-
-  return new NextResponse(nodeStreamBody(row.video_path), {
-    status: 200,
-    headers: {
-      "Content-Type": "video/mp4",
-      "Content-Length": String(size),
-      "Accept-Ranges": "bytes",
-      "Cache-Control": "private, no-store",
-    },
-  });
 }

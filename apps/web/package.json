@@ -12,10 +12,13 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@consumet/extensions": "^1.8.8",
+    "@videojs/hlsjs-video": "^10.2.0",
     "@videojs/react": "^10.2.0",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "got-scraping": "^4.2.2",
     "iron-session": "^8.0.4",
     "lucide-react": "^0.511.0",
     "next": "^15.5.0",

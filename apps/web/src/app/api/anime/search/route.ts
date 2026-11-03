@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
-import { searchAnime } from "@/lib/anime/hianime";
+import { providerSearch } from "@/lib/anime/provider";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const results = await searchAnime(q);
+    const results = await providerSearch(q);
     return NextResponse.json({ ok: true, results });
   } catch (err) {
     return NextResponse.json(

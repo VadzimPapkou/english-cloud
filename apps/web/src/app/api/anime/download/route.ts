@@ -1,4 +1,3 @@
-import fs from "fs";
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
 import {
@@ -9,6 +8,7 @@ import {
 } from "@/lib/anime/db";
 import { enqueueDownload, downloadInFlight } from "@/lib/anime/download";
 import { getDownloadProgress } from "@/lib/anime/progress";
+import { isStreamMarker } from "@/lib/anime/stream-resolve";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
 export const runtime = "nodejs";
@@ -45,11 +45,7 @@ export async function POST(request: NextRequest) {
   }
 
   const existing = await findEpisodeFile({ sourceId, episode, mode });
-  if (
-    existing?.status === "ready" &&
-    existing.video_path &&
-    fs.existsSync(existing.video_path)
-  ) {
+  if (existing?.status === "ready" && isStreamMarker(existing.video_path)) {
     return NextResponse.json({
       ok: true,
       item: serialize(existing),
@@ -57,9 +53,10 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // Legacy local-file rows or broken ready → re-resolve.
   if (
     existing?.status === "ready" &&
-    (!existing.video_path || !fs.existsSync(existing.video_path))
+    !isStreamMarker(existing.video_path)
   ) {
     await setEpisodeStatus(existing.id, {
       status: "queued",

@@ -56,7 +56,7 @@ export function VideoLoadingFrame({
                 {status === "queued"
                   ? "Queued…"
                   : status === "downloading"
-                    ? "Caching episode…"
+                    ? "Resolving stream…"
                     : status === "subs"
                       ? "Loading subtitles…"
                       : "Preparing…"}
