@@ -62,7 +62,12 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
     };
 
     return (
-      <div ref={ref} className={className} onContextMenu={openAtPointer}>
+      <div
+        ref={ref}
+        className={className}
+        onContextMenu={openAtPointer}
+        onDoubleClick={onSeek}
+      >
         {children}
         {menuReady ? (
           <ContextMenu

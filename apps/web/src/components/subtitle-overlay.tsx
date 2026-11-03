@@ -65,6 +65,7 @@ export function SubtitleOverlay({
   makeActions,
   visible = true,
 }: Props) {
+  const store = usePlayer();
   const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const cue = useMemo(
     () => findActiveCue(cues, currentTime),
@@ -217,6 +218,11 @@ export function SubtitleOverlay({
             onPointerDown={stopPlayerGesture}
             onPointerUp={stopPlayerGesture}
             onClick={stopPlayerGesture}
+            onDoubleClick={(e) => {
+              stopPlayerGesture(e);
+              void store.seek(cue.startSec + 0.01);
+              void store.play();
+            }}
           >
             {tokenizeLine(cue.text).map((tok, ti) =>
               tok.isWord && tok.lemma ? (

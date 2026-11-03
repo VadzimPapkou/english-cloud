@@ -389,6 +389,12 @@ function WordTokenInner({
   const openAtPointer = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    // Second click of a double-click: close word menu, cue row seeks.
+    if (e.detail > 1) {
+      setOpen(false);
+      releaseHold();
+      return;
+    }
     setPortalContainer(portalContainerFor(e.currentTarget as HTMLElement));
     setBootAnchor(pointerAnchor(e.clientX, e.clientY));
     setMenuReady(true);
@@ -524,6 +530,7 @@ function WordTokenInner({
             <ContextMenuGroup>
               <ContextMenuLabel>Status</ContextMenuLabel>
               <ContextMenuCheckboxItem
+                closeOnClick
                 checked={info?.status === "known"}
                 onCheckedChange={(checked) => {
                   if (checked) actions.onMarkKnown();
@@ -533,6 +540,7 @@ function WordTokenInner({
                 Known
               </ContextMenuCheckboxItem>
               <ContextMenuCheckboxItem
+                closeOnClick
                 checked={info?.status === "ignored"}
                 onCheckedChange={(checked) => {
                   if (checked) actions.onIgnore();
