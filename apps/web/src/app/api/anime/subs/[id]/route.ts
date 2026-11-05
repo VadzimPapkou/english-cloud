@@ -30,7 +30,8 @@ export async function GET(request: NextRequest, ctx: Ctx) {
         id: sub.id,
         label: sub.label,
         lang: sub.lang,
-        sourceKind: sub.source_kind,
+        providerId: sub.provider_id,
+        providerRef: sub.provider_ref,
         content: sub.content,
       },
     });

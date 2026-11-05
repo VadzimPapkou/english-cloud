@@ -20,7 +20,10 @@ export type FetchedSubtitle = {
   label: string;
   lang: string;
   content: string;
-  sourceUrl: string;
+  /** FK → anime_subtitle_providers.id */
+  providerId: string;
+  /** Free-form detail: release tag, filename, remote URL, … */
+  providerRef?: string | null;
 };
 
 export type ZokoEmbedConfig = {
@@ -291,6 +294,7 @@ export async function fetchEnglishSubtitles(input: {
     label: "English (sub)",
     lang: "en",
     content,
-    sourceUrl: pick.src,
+    providerId: "stream",
+    providerRef: pick.src,
   };
 }

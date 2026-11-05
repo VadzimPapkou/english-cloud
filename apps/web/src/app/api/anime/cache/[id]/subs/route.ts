@@ -20,7 +20,8 @@ function serializeSubs(
     episodeFileId: s.episode_file_id,
     lang: s.lang,
     label: s.label,
-    sourceKind: s.source_kind,
+    providerId: s.provider_id,
+    providerRef: s.provider_ref,
     lastUsedAt: s.last_used_at,
     createdAt: s.created_at,
     url: `/api/anime/subs/${s.id}`,
@@ -122,7 +123,8 @@ export async function POST(request: NextRequest, ctx: Ctx) {
     episode: row.episode,
     lang: body.lang || "en",
     label: body.label?.trim() || body.fileName || "Upload",
-    sourceKind: "upload",
+    providerId: "upload",
+    providerRef: body.fileName || null,
     content,
   });
 
@@ -134,7 +136,8 @@ export async function POST(request: NextRequest, ctx: Ctx) {
       id: sub.id,
       label: sub.label,
       lang: sub.lang,
-      sourceKind: sub.source_kind,
+      providerId: sub.provider_id,
+      providerRef: sub.provider_ref,
       url: `/api/anime/subs/${sub.id}`,
     },
   });

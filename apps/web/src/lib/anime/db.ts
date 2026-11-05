@@ -2,7 +2,17 @@ import { getPool } from "@/lib/db/pool";
 
 export type EpisodeMode = "sub" | "dub";
 export type EpisodeStatus = "queued" | "downloading" | "ready" | "error";
-export type SubSourceKind = "stream" | "upload" | "external";
+
+/** Matches anime_subtitle_providers.id */
+export type SubtitleProviderId =
+  | "subvault"
+  | "opensubtitles"
+  | "subdl"
+  | "english-script"
+  | "stream"
+  | "upload"
+  | "external"
+  | (string & {});
 
 export type AnimeEpisodeFile = {
   id: number;
@@ -26,7 +36,8 @@ export type AnimeSubtitleFile = {
   episode: string;
   lang: string;
   label: string;
-  source_kind: SubSourceKind;
+  provider_id: string;
+  provider_ref: string | null;
   content: string;
   last_used_at: Date;
   created_at: Date;
@@ -167,14 +178,16 @@ export async function insertSubtitle(input: {
   episode: string;
   lang?: string;
   label: string;
-  sourceKind: SubSourceKind;
+  providerId: SubtitleProviderId;
+  providerRef?: string | null;
   content: string;
 }): Promise<AnimeSubtitleFile> {
   const pool = getPool();
   const { rows } = await pool.query<AnimeSubtitleFile>(
     `INSERT INTO anime_subtitle_files
-       (episode_file_id, source_id, title, episode, lang, label, source_kind, content, last_used_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+       (episode_file_id, source_id, title, episode, lang, label,
+        provider_id, provider_ref, content, last_used_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
      RETURNING *`,
     [
       input.episodeFileId ?? null,
@@ -183,7 +196,8 @@ export async function insertSubtitle(input: {
       input.episode,
       input.lang ?? "en",
       input.label,
-      input.sourceKind,
+      input.providerId,
+      input.providerRef ?? null,
       input.content,
     ],
   );
@@ -196,8 +210,8 @@ export async function listSubtitleMeta(input: {
 }): Promise<Omit<AnimeSubtitleFile, "content">[]> {
   const pool = getPool();
   const { rows } = await pool.query(
-    `SELECT id, episode_file_id, source_id, title, episode, lang, label, source_kind,
-            last_used_at, created_at
+    `SELECT id, episode_file_id, source_id, title, episode, lang, label,
+            provider_id, provider_ref, last_used_at, created_at
      FROM anime_subtitle_files
      WHERE source_id = $1 AND episode = $2
      ORDER BY created_at DESC`,

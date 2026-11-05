@@ -6,7 +6,7 @@ import {
   type EpisodeMode,
 } from "@/lib/anime/db";
 import { fetchEnglishSubtitles } from "@/lib/anime/hianime";
-import { fetchDubDialogueSubtitles } from "@/lib/anime/external-subs";
+import { fetchDubDialogueSubtitles } from "@/lib/anime/subs";
 import {
   clearDownloadProgress,
   getDownloadProgress,
@@ -99,7 +99,7 @@ export async function ensureEnglishSubSubtitles(
 /**
  * Ensure full English dialogue captions matching the episode audio:
  * - sub → ZokoAnime sub-embed softsubs (JP audio timing)
- * - dub → OpenSubtitles/SubDL/Whisper download into DB
+ * - dub → SubVault / OpenSubtitles / SubDL download into DB
  */
 export async function ensureModeSubtitles(
   episodeFileId: number,
@@ -112,13 +112,7 @@ export async function ensureModeSubtitles(
     episode: row.episode,
   });
   const want = preferredSubLabel(row.mode);
-  const good = existing.find(
-    (s) =>
-      want.test(s.label) &&
-      (s.source_kind === "stream" ||
-        s.source_kind === "external" ||
-        s.source_kind === "upload"),
-  );
+  const good = existing.find((s) => want.test(s.label) && s.provider_id);
   if (good) return { id: good.id, label: good.label };
 
   const fetched =
@@ -126,7 +120,6 @@ export async function ensureModeSubtitles(
       ? await fetchDubDialogueSubtitles({
           title: row.title,
           episode: row.episode,
-          videoPath: isStreamMarker(row.video_path) ? null : row.video_path,
         })
       : await fetchEnglishSubtitles({
           sourceId: row.source_id,
@@ -140,7 +133,8 @@ export async function ensureModeSubtitles(
     episode: row.episode,
     lang: "en",
     label: fetched.label,
-    sourceKind: row.mode === "dub" ? "external" : "stream",
+    providerId: fetched.providerId,
+    providerRef: fetched.providerRef,
     content: fetched.content,
   });
   return { id: inserted.id, label: inserted.label };

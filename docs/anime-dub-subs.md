@@ -30,35 +30,31 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" \
 ## Storage
 
 All episode captions used by the player live in Postgres (`anime_subtitle_files`) and are kept indefinitely (episode cache TTL does not delete them).
+Each row has `provider_id` → `anime_subtitle_providers` plus optional `provider_ref` (release/filename/url).
 `ensureModeSubtitles` reuses a matching DB row; only if missing it downloads and inserts.
 
 ## Preferred download sources (ranked)
 
-### 1. Official EN Dub SDH / HI (best text)
+Providers live under `apps/web/src/lib/anime/subs/providers/`. Add a new
+`DubSubsProvider` there, register it in `providers/index.ts`, and optionally
+put its id in `DUB_SUBS_PROVIDERS`. Default order when the env is unset:
 
-Closed captions written for the English dub script (hearing-impaired / SDH).
+`subvault → opensubtitles → subdl → english-script`
+
+### 1. Community / official EN dialogue CC (best text)
+
+Closed captions written for the English script (hearing-impaired / SDH preferred).
 
 | Source | Notes |
 |--------|--------|
+| **SubVault / Gestdown** (`subvault`, no API key) | Addic7ed + SuperSubtitles aggregator; rate-limited (429), no daily download quota |
 | OpenSubtitles REST (`OPENSUBTITLES_API_KEY`) | Prefer `hearing_impaired`, filenames with `sdh` / `dub` |
 | SubDL (`SUBDL_API_KEY`) | Same scoring; `hi=1` first |
-| Sibling `english/scripts/subtitles/download.py` | Uses that repo’s API keys; result is then stored in Postgres |
+| Sibling `english/scripts/subtitles/download.py` (`english-script`) | Uses that repo’s API keys; result is then stored in Postgres |
 
 Timing can drift vs HiAnime cuts (different intro length). Text quality is usually best when the release matches.
 
-### 2. ASR from the local dub file (best sync)
-
-Transcribe the **same** `.mp4` we play → cues lock to what you hear.
-
-| Approach | Notes |
-|----------|--------|
-| **Groq Whisper** (`GROQ_API_KEY`, already in this app) | `whisper-large-v3` / turbo, `verbose_json` segments → VTT. Chunk if >25MB free-tier. Current primary unrestricted path when video is on disk. |
-| Local faster-whisper / [verbatim](https://github.com/wastedpadre/verbatim) | GPU/CPU offline; Verbatim is purpose-built “dubtitles” + glossary from JP softsubs |
-| mlx-whisper (Apple Silicon) | Same idea, local |
-
-Tradeoff: ASR typos / name misspellings vs perfect timing. Good for learning; optional glossary prompt helps names.
-
-### 3. Manual / community EN Dub CC packs
+### 2. Manual / community EN Dub CC packs
 
 - Blu-ray groups that mux English Dub + Closed Captions (e.g. KaiDubs-style releases)
 - Community Drive packs tagged “Anime English Dub CC/SDH” (often paid / invite)
@@ -66,7 +62,7 @@ Tradeoff: ASR typos / name misspellings vs perfect timing. Good for learning; op
 
 Not automated in this repo.
 
-### 4. What does **not** work for dub
+### 3. What does **not** work for dub
 
 - HiAnime dub softsubs → signs/songs only
 - HiAnime / Jimaku / Kitsunekko English softsubs from **sub** streams → JP timing
@@ -77,7 +73,8 @@ Not automated in this repo.
 
 1. **DB hit** — existing `English (dub)` / `English (sub)` row for the episode
 2. Else download via `fetchDubDialogueSubtitles` / HiAnime softsubs:
-   - OpenSubtitles API → SubDL → `english` `download.py` → Groq Whisper on `video_path`
+   - SubVault → OpenSubtitles → SubDL → `english` `download.py`
+   - Order override: `DUB_SUBS_PROVIDERS=subvault,opensubtitles,...`
 3. Insert into Postgres and serve via `/api/anime/subs/:id`
 
 ani.pm is **out** of this chain; restore only via the backup script above.

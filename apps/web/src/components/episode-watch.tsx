@@ -28,7 +28,8 @@ type SubItem = {
   id: number;
   label: string;
   lang: string;
-  sourceKind: string;
+  providerId: string;
+  providerRef?: string | null;
 };
 
 type Props = {
