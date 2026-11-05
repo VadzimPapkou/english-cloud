@@ -626,9 +626,6 @@ function EpisodePlayerInner({
                 <h2 className="text-xl font-medium leading-snug tracking-tight">
                   {title}
                 </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Hover overlay to pause · click a word for the menu
-                </p>
               </div>
             ) : null}
           </div>

@@ -258,45 +258,51 @@ export function EpisodeWatch({
       )}
 
       {episodes.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">Episodes</span>
-            <Link
-              href={seasonHref}
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-            >
-              All episodes
-            </Link>
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {episodes.map((ep) => {
-              const cached = mode === "dub" ? ep.cache.dub : ep.cache.sub;
-              const ready = cached?.status === "ready";
-              const active = ep.number === episode;
-              return (
-                <button
-                  key={ep.number}
-                  type="button"
-                  onClick={() => goEpisode(ep.number)}
-                  disabled={active}
-                  className={cn(
-                    "relative shrink-0 min-w-10 rounded-lg px-2.5 py-1.5 text-sm tabular-nums transition-colors",
-                    active
-                      ? "bg-yt-red text-white"
-                      : "bg-secondary/80 hover:bg-secondary",
-                    !active && ready && "ring-1 ring-emerald-500/35",
-                  )}
-                >
-                  {ep.number}
-                  {!active && ready ? (
-                    <span
-                      className="absolute top-1 right-1 size-1.5 rounded-full bg-emerald-500/80"
-                      aria-hidden
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">Episodes</span>
+              <Link
+                href={seasonHref}
+                className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              >
+                All episodes
+              </Link>
+            </div>
+            <div className="episode-picker">
+              <div className="episode-picker__grid">
+                {episodes.map((ep) => {
+                  const cached = mode === "dub" ? ep.cache.dub : ep.cache.sub;
+                  const ready = cached?.status === "ready";
+                  const active = ep.number === episode;
+                  return (
+                    <button
+                      key={ep.number}
+                      type="button"
+                      onClick={() => goEpisode(ep.number)}
+                      disabled={active}
+                      className={cn(
+                        "episode-picker__item flex items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
+                        active
+                          ? "bg-yt-red text-white"
+                          : "bg-secondary/80 hover:bg-secondary",
+                        !active &&
+                          ready &&
+                          "ring-1 ring-inset ring-emerald-500/50",
+                      )}
+                    >
+                      {ep.number}
+                      {!active && ready ? (
+                        <span
+                          className="absolute top-1 right-1 size-1.5 rounded-full bg-emerald-500/80"
+                          aria-hidden
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       ) : null}
