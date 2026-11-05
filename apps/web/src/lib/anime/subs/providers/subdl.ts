@@ -9,6 +9,24 @@ import {
   scoreDialogueTrack,
 } from "@/lib/anime/subs/util";
 
+type SubdlSubtitle = {
+  name?: string;
+  release_name?: string;
+  url?: string;
+  hi?: boolean;
+  full_season?: boolean;
+};
+
+function resolveDownloadUrl(url: string, apiKey: string): string {
+  let rel = url;
+  if (!rel.startsWith("http")) {
+    rel = `https://dl.subdl.com${rel.startsWith("/") ? "" : "/"}${rel}`;
+  }
+  if (/[?&]api_key=/.test(rel)) return rel;
+  const sep = rel.includes("?") ? "&" : "?";
+  return `${rel}${sep}api_key=${encodeURIComponent(apiKey)}`;
+}
+
 export const subdlProvider: DubSubsProvider = {
   id: "subdl",
   isAvailable: () => Boolean(env("SUBDL_API_KEY")),
@@ -41,7 +59,7 @@ export const subdlProvider: DubSubsProvider = {
       throw new Error(`SubDL: no results for ${JSON.stringify(input.query)}`);
     }
 
-    const trySearch = async (hi: boolean) => {
+    const trySearch = async (extra: Record<string, string> = {}) => {
       const params = new URLSearchParams({
         api_key: key,
         imdb_id: imdbTt,
@@ -50,29 +68,17 @@ export const subdlProvider: DubSubsProvider = {
         episode_number: String(input.episode),
         languages: "EN",
         subs_per_page: "30",
+        ...extra,
       });
-      if (hi) params.set("hi", "1");
       return httpJson(`https://api.subdl.com/api/v1/subtitles?${params}`);
     };
 
-    let search = await trySearch(true);
-    let list =
-      (
-        search.json as {
-          status?: boolean;
-          subtitles?: Array<Record<string, unknown>>;
-        }
-      )?.subtitles || [];
-    if (!list.length) {
-      search = await trySearch(false);
-      list =
-        (
-          search.json as {
-            status?: boolean;
-            subtitles?: Array<Record<string, unknown>>;
-          }
-        )?.subtitles || [];
-    }
+    // Fetch all EN tracks (hi filter alone often returns incomplete "season"
+    // packs that only contain E01). Score prefers HI/SDH/dub afterward.
+    const search = await trySearch();
+    const list =
+      (search.json as { status?: boolean; subtitles?: SubdlSubtitle[] })
+        ?.subtitles || [];
     if (!list.length) {
       throw new Error(
         `SubDL: no subtitles S${episodePad(input.season)}E${episodePad(input.episode)}`,
@@ -82,33 +88,51 @@ export const subdlProvider: DubSubsProvider = {
     const scored = list
       .map((s) => {
         const name = `${s.name || ""} ${s.release_name || ""}`;
-        return {
-          s,
-          sc: scoreDialogueTrack({
-            hearingImpaired: Boolean(s.hi),
-            machineTranslated: false,
-            aiTranslated: false,
-            name,
-          }),
-        };
+        let sc = scoreDialogueTrack({
+          hearingImpaired: Boolean(s.hi),
+          machineTranslated: false,
+          aiTranslated: false,
+          name,
+          preferEpisodeOverSeason: true,
+        });
+        // Soft preference: single-ep / non-season when API marks it.
+        if (s.full_season) sc -= 10;
+        else sc += 10;
+        return { s, sc };
       })
       .sort((a, b) => b.sc - a.sc);
-    const best = scored[0]!.s;
-    let rel = String(best.url || "");
-    if (!rel) throw new Error("SubDL: subtitle has no url");
-    if (!rel.startsWith("http")) {
-      rel = `https://dl.subdl.com${rel.startsWith("/") ? "" : "/"}${rel}`;
+
+    const errors: string[] = [];
+    for (const { s: best } of scored.slice(0, 8)) {
+      const label = String(best.name || best.release_name || "en");
+      try {
+        let rel = String(best.url || "");
+        if (!rel) throw new Error("subtitle has no url");
+        const dlUrl = resolveDownloadUrl(rel, key);
+        const raw = await httpBytes(dlUrl, { "x-api-key": key });
+        const content = assertDialogueVtt(
+          bytesToVtt(raw, {
+            season: input.season,
+            episode: input.episode,
+          }),
+          "SubDL",
+        );
+        return {
+          label: "English (dub)",
+          lang: "en",
+          content,
+          providerId: "subdl",
+          providerRef: label,
+        };
+      } catch (err) {
+        errors.push(
+          `${label}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
-    const sep = rel.includes("?") ? "&" : "?";
-    const dlUrl = `${rel}${sep}api_key=${encodeURIComponent(key)}`;
-    const raw = await httpBytes(dlUrl, { "x-api-key": key });
-    const content = assertDialogueVtt(bytesToVtt(raw), "SubDL");
-    return {
-      label: "English (dub)",
-      lang: "en",
-      content,
-      providerId: "subdl",
-      providerRef: String(best.name || "en.vtt"),
-    };
+
+    throw new Error(
+      `SubDL: all candidates failed for S${episodePad(input.season)}E${episodePad(input.episode)}. ${errors.join(" | ")}`,
+    );
   },
 };

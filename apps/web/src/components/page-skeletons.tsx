@@ -54,20 +54,18 @@ export function EpisodePlayerSkeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6",
+        "grid gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-x-6 xl:gap-y-3",
         className,
       )}
       aria-busy
       aria-label="Loading episode"
     >
-      <div className="min-w-0">
-        <Skeleton className="aspect-video w-full rounded-xl bg-muted/80" />
-        <div className="mt-3 space-y-2 px-0.5">
-          <Skeleton className="h-6 w-2/3 max-w-md" />
-        </div>
+      <Skeleton className="aspect-video w-full rounded-xl bg-muted/80" />
+      <div className="min-w-0 space-y-2 px-0.5 xl:col-start-1 xl:row-start-2">
+        <Skeleton className="h-6 w-2/3 max-w-md" />
       </div>
-      <div className="min-w-0">
-        <div className="flex aspect-video flex-col overflow-hidden rounded-xl bg-card lg:sticky lg:top-[calc(var(--yt-header-h)+12px)]">
+      <div className="min-h-0 min-w-0 xl:col-start-2 xl:row-start-1 xl:h-0 xl:min-h-full">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-card max-xl:aspect-video">
           <div className="shrink-0 border-b px-3 py-2.5">
             <Skeleton className="h-4 w-40" />
           </div>

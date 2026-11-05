@@ -15,6 +15,7 @@
     "@consumet/extensions": "^1.8.8",
     "@videojs/hlsjs-video": "^10.2.0",
     "@videojs/react": "^10.2.0",
+    "adm-zip": "^0.6.1",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
+    "@types/adm-zip": "^0.5.8",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
     "@types/pg": "^8.15.0",

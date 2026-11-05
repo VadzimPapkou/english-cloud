@@ -34,7 +34,7 @@ type Props = {
   makeActions: (lemma: string, cue: CueContext) => WordActions;
   /** Fires once when media has enough data to start playback. */
   onMediaReady?: () => void;
-  /** When false, keep buffering but don't autoplay / page hotkeys yet. */
+  /** When false, keep buffering but don't enable page hotkeys yet. */
   revealed?: boolean;
 };
 
@@ -71,18 +71,14 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 const SEEK_STEP_SEC = 5;
 
-/** Notify parent once media can play; start playback only after UI reveal. */
+/** Notify parent once media can play (no autoplay — user starts playback). */
 function MediaReadyController({
-  revealed,
   onMediaReady,
 }: {
-  revealed: boolean;
   onMediaReady?: () => void;
 }) {
-  const store = usePlayer();
   const canPlay = usePlayer((s) => Boolean(s.canPlay));
   const notified = useRef(false);
-  const playAttempted = useRef(false);
   const onReadyRef = useRef(onMediaReady);
   onReadyRef.current = onMediaReady;
 
@@ -101,15 +97,6 @@ function MediaReadyController({
     }, 15_000);
     return () => window.clearTimeout(t);
   }, []);
-
-  useEffect(() => {
-    if (!revealed || playAttempted.current) return;
-    playAttempted.current = true;
-    void store.play().catch(() => {
-      // Autoplay blocked by the browser — user can press play.
-      playAttempted.current = false;
-    });
-  }, [revealed, store]);
 
   return null;
 }
@@ -348,12 +335,10 @@ function CueSidebar({
   cues,
   lookup,
   makeActions,
-  heightPx,
 }: {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
-  heightPx: number | null;
 }) {
   const store = usePlayer();
   // Indices only — avoid re-rendering the whole transcript on every timeupdate.
@@ -393,29 +378,14 @@ function CueSidebar({
   }, [playingIdx]);
 
   return (
-    <div
-      className="flex flex-col overflow-hidden rounded-xl bg-card lg:sticky lg:top-[calc(var(--yt-header-h)+12px)]"
-      style={
-        heightPx
-          ? ({
-              height: heightPx,
-              "--transcript-h": `${heightPx}px`,
-            } as CSSProperties)
-          : undefined
-      }
-    >
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl bg-card max-xl:h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]">
       <div className="shrink-0 border-b px-3 py-2.5 text-sm font-medium">
         Transcript · click a word
       </div>
       <div className="shrink-0">
         <TranscriptLegend />
       </div>
-      <ScrollArea
-        className={cn(
-          "min-h-0 flex-1",
-          !heightPx && "h-[min(70vh,calc(100vh-var(--yt-header-h)-96px))]",
-        )}
-      >
+      <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-0.5 p-1.5 pt-0">
           {cues.map((cue, i) => (
             <CueContextMenu
@@ -470,33 +440,10 @@ function EpisodePlayerInner({
   revealed = true,
 }: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
-  const [videoHeight, setVideoHeight] = useState<number | null>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
   /** Native media ratio — YouTube sizes the player to the video, not a fixed 16:9. */
   const [videoAspect, setVideoAspect] = useState<string | null>(null);
-
-  useEffect(() => {
-    const el = videoBoxRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-
-    const sync = () => {
-      // While the skin is in browser fullscreen its box is the monitor — keep the last layout height.
-      const fs = document.fullscreenElement;
-      if (fs && (fs === el || el.contains(fs))) return;
-      const h = el.getBoundingClientRect().height;
-      if (h > 0) setVideoHeight(Math.round(h));
-    };
-
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    document.addEventListener("fullscreenchange", sync);
-    sync();
-    return () => {
-      ro.disconnect();
-      document.removeEventListener("fullscreenchange", sync);
-    };
-  }, []);
 
   useEffect(() => {
     const box = videoBoxRef.current;
@@ -567,10 +514,7 @@ function EpisodePlayerInner({
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
-        <MediaReadyController
-          revealed={revealed}
-          onMediaReady={onMediaReady}
-        />
+        <MediaReadyController onMediaReady={onMediaReady} />
         {revealed ? (
           <>
             {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
@@ -581,60 +525,66 @@ function EpisodePlayerInner({
             />
           </>
         ) : null}
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
-          <div className="min-w-0">
-            <div
-              ref={videoBoxRef}
-              className="overflow-hidden rounded-xl bg-black"
+        {/*
+          xl: video + transcript share row 1 (equal height via stretch).
+          Title sits in row 2 under the video only.
+          Mobile stacks: video → title → transcript.
+        */}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-x-6 xl:gap-y-3">
+          <div
+            ref={videoBoxRef}
+            className="min-w-0 overflow-hidden rounded-xl bg-black"
+          >
+            <VideoSkin
+              className="episode-video-skin"
+              style={
+                {
+                  "--media-accent-color": "var(--yt-red)",
+                  "--media-accent-text-color": "#fff",
+                  "--media-border-radius": "0px",
+                  "--media-border-color": "transparent",
+                  "--media-font-family":
+                    "var(--font-roboto), Roboto, Arial, Helvetica, sans-serif",
+                  ...(videoAspect
+                    ? { "--episode-video-aspect": videoAspect }
+                    : null),
+                } as CSSProperties
+              }
             >
-              <VideoSkin
-                className="episode-video-skin"
-                style={
-                  {
-                    "--media-accent-color": "var(--yt-red)",
-                    "--media-accent-text-color": "#fff",
-                    "--media-border-radius": "0px",
-                    "--media-border-color": "transparent",
-                    "--media-font-family":
-                      "var(--font-roboto), Roboto, Arial, Helvetica, sans-serif",
-                    ...(videoAspect
-                      ? { "--episode-video-aspect": videoAspect }
-                      : null),
-                  } as CSSProperties
-                }
-              >
-                {/\/api\/anime\/cache\/\d+\/video(?:\?|$)/.test(src) ? (
-                  <HlsJsVideo src={src} playsInline preload="auto" />
-                ) : (
-                  <Video src={src} playsInline preload="auto" />
-                )}
-                <SubtitleOverlay
-                  cues={cues}
-                  lookup={lookup}
-                  makeActions={makeActions}
-                  visible={subtitlesOn}
-                />
-                <SubtitlesControlButton
-                  skinEl={skinEl}
-                  enabled={subtitlesOn}
-                  onToggle={() => setSubtitlesOn((v) => !v)}
-                />
-              </VideoSkin>
-            </div>
-            {title ? (
-              <div className="mt-3 px-0.5">
-                <h2 className="text-xl font-medium leading-snug tracking-tight">
-                  {title}
-                </h2>
-              </div>
-            ) : null}
+              {/\/api\/anime\/cache\/\d+\/video(?:\?|$)/.test(src) ? (
+                <HlsJsVideo src={src} playsInline preload="auto" />
+              ) : (
+                <Video src={src} playsInline preload="auto" />
+              )}
+              <SubtitleOverlay
+                cues={cues}
+                lookup={lookup}
+                makeActions={makeActions}
+                visible={subtitlesOn}
+              />
+              <SubtitlesControlButton
+                skinEl={skinEl}
+                enabled={subtitlesOn}
+                onToggle={() => setSubtitlesOn((v) => !v)}
+              />
+            </VideoSkin>
           </div>
-          <div className="min-w-0">
+          {title ? (
+            <div className="min-w-0 px-0.5 xl:col-start-1 xl:row-start-2">
+              <h2 className="text-xl font-medium leading-snug tracking-tight">
+                {title}
+              </h2>
+            </div>
+          ) : null}
+          {/*
+            xl:h-0 + xl:min-h-full — row height comes from the video only;
+            sidebar stretches to that height without expanding the row.
+          */}
+          <div className="min-h-0 min-w-0 xl:col-start-2 xl:row-start-1 xl:h-0 xl:min-h-full">
             <CueSidebar
               cues={cues}
               lookup={lookup}
               makeActions={makeActions}
-              heightPx={videoHeight}
             />
           </div>
         </div>
