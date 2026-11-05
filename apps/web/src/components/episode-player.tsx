@@ -37,7 +37,7 @@ import { tokenizeLine } from "@/lib/lemma";
 import { WordToken, type WordActions } from "@/components/word-token";
 import { cn } from "@/lib/utils";
 
-type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
+type CueContext = Pick<VttCue, "index" | "text" | "startSec" | "endSec">;
 
 type Props = {
   src: string;
@@ -573,7 +573,7 @@ function EpisodePlayerInner({
                   "--media-border-radius": "0px",
                   "--media-border-color": "transparent",
                   "--media-font-family":
-                    "var(--font-roboto), Roboto, Arial, Helvetica, sans-serif",
+                    'var(--font-google-sans), "Google Sans", Arial, Helvetica, sans-serif',
                   ...(videoAspect
                     ? { "--episode-video-aspect": videoAspect }
                     : null),

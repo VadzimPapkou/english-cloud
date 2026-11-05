@@ -8,7 +8,7 @@ import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
 import type { WordActions } from "@/components/word-token";
 
-type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
+type CueContext = Pick<VttCue, "index" | "text" | "startSec" | "endSec">;
 
 const UNDO_MS = 8000;
 

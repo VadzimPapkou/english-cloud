@@ -55,8 +55,8 @@ export function resolveDefaultMediaFile(kind: DefaultMediaKind): {
 
 export function defaultMediaStatus() {
   const paths = defaultMediaPaths();
-  const videoExists = fs.existsSync(paths.videoPath);
-  const subsExist = fs.existsSync(paths.subsPath);
+  const videoExists = fs.existsSync(/* turbopackIgnore: true */ paths.videoPath);
+  const subsExist = fs.existsSync(/* turbopackIgnore: true */ paths.subsPath);
   return {
     title: paths.title,
     videoPath: paths.videoPath,

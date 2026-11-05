@@ -14,7 +14,7 @@ import { getContainContentBox } from "@/lib/video-content-box";
 import type { VttCue } from "@/lib/vtt";
 import { WordToken, type WordActions } from "@/components/word-token";
 
-type CueContext = Pick<VttCue, "text" | "startSec" | "endSec">;
+type CueContext = Pick<VttCue, "index" | "text" | "startSec" | "endSec">;
 
 type Props = {
   cues: VttCue[];

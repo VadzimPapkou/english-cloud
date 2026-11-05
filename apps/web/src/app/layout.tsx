@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { ColorSchemeSync } from "@/components/color-scheme";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const sans = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin"],
+const sans = Google_Sans({
+  variable: "--font-google-sans",
+  subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "700"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
