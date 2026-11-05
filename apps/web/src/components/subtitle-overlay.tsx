@@ -100,10 +100,10 @@ export function SubtitleOverlay({
   visible = true,
 }: Props) {
   const store = usePlayer();
-  // Only re-render when the active cue changes — not on every timeupdate tick.
-  const cueIndex = usePlayer((s) =>
-    findActiveCueIndex(cues, Number(s.currentTime ?? 0)),
-  );
+  // Read time from the store; apply active-cue math in render so external
+  // timing offsets on `cues` always take effect (selector closures can go stale).
+  const currentTime = usePlayer((s) => Number(s.currentTime ?? 0));
+  const cueIndex = findActiveCueIndex(cues, currentTime);
   const cue = cueIndex == null ? null : (cues[cueIndex] ?? null);
   const hold = usePlaybackHold();
   const holding = useRef(false);
@@ -217,7 +217,7 @@ export function SubtitleOverlay({
             onClick={stopPlayerGesture}
             onDoubleClick={(e) => {
               stopPlayerGesture(e);
-              void store.seek(cue.startSec + 0.01);
+              void store.seek(Math.max(0, cue.startSec + 0.01));
               void store.play();
             }}
           >

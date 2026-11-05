@@ -1,0 +1,457 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  AudioTrackRadioGroup,
+  Menu,
+  PlaybackRateRadioGroup,
+  QualityRadioGroup,
+  Tooltip,
+} from "@videojs/react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleGauge,
+  Settings,
+  SlidersHorizontal,
+  Timer,
+  Volume2,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** Milliseconds added to cue times (positive = delay subs). */
+export type SubtitleOffsetMs = number;
+
+const STORAGE_KEY = "ec-subtitle-offset-ms";
+/** Previous key stored seconds — migrate once. */
+const LEGACY_STORAGE_KEY = "ec-subtitle-offset";
+
+function normalizeSubtitleOffsetMs(ms: number): SubtitleOffsetMs {
+  if (!Number.isFinite(ms)) return 0;
+  return Math.round(ms);
+}
+
+/** Player / cue math uses seconds. */
+export function subtitleOffsetMsToSec(ms: SubtitleOffsetMs): number {
+  return normalizeSubtitleOffsetMs(ms) / 1000;
+}
+
+export function formatSubtitleOffset(ms: number): string {
+  const n = normalizeSubtitleOffsetMs(ms);
+  if (n === 0) return "Off";
+  const sign = n > 0 ? "+" : "";
+  return `${sign}${n}ms`;
+}
+
+export function readStoredSubtitleOffset(): SubtitleOffsetMs {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw != null) {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return normalizeSubtitleOffsetMs(n);
+    }
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy != null) {
+      const sec = Number(legacy);
+      if (Number.isFinite(sec)) {
+        const ms = normalizeSubtitleOffsetMs(sec * 1000);
+        localStorage.setItem(STORAGE_KEY, String(ms));
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        return ms;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return 0;
+}
+
+export function storeSubtitleOffset(ms: SubtitleOffsetMs) {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(normalizeSubtitleOffsetMs(ms)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function MenuCheck() {
+  return (
+    <Menu.ItemIndicator forceMount className="media-menu-item-indicator">
+      <Check className="media-menu-radio-item-icon" aria-hidden />
+    </Menu.ItemIndicator>
+  );
+}
+
+function ForwardChevron() {
+  return <ChevronRight className="media-menu-forward-chevron" aria-hidden />;
+}
+
+function BackChevron() {
+  return <ChevronLeft className="media-menu-back-chevron" aria-hidden />;
+}
+
+function QualitySubmenu() {
+  return (
+    <Menu.Root>
+      <QualityRadioGroup.Root>
+        <Menu.Trigger className="media-menu-trigger-item">
+          <SlidersHorizontal
+            className="media-menu-trigger-item-icon"
+            aria-hidden
+          />
+          Quality
+          <span className="media-menu-hint">
+            <QualityRadioGroup.Value className="media-menu-hint-label" />
+            <ForwardChevron />
+          </span>
+        </Menu.Trigger>
+        <Menu.Content className="media-menu-content">
+          <Menu.Item className="media-menu-back-item">
+            <BackChevron />
+            Quality
+          </Menu.Item>
+          <Menu.Separator className="media-menu-separator" />
+          <QualityRadioGroup.Options
+            className="media-menu-radio-group"
+            renderItem={(props, item) => (
+              <Menu.RadioItem {...props} className="media-menu-radio-item">
+                <span>{item.label}</span>
+                <MenuCheck />
+              </Menu.RadioItem>
+            )}
+          />
+        </Menu.Content>
+      </QualityRadioGroup.Root>
+    </Menu.Root>
+  );
+}
+
+function AudioSubmenu() {
+  return (
+    <Menu.Root>
+      <AudioTrackRadioGroup.Root>
+        <Menu.Trigger className="media-menu-trigger-item">
+          <Volume2 className="media-menu-trigger-item-icon" aria-hidden />
+          Audio
+          <span className="media-menu-hint">
+            <AudioTrackRadioGroup.Value className="media-menu-hint-label" />
+            <ForwardChevron />
+          </span>
+        </Menu.Trigger>
+        <Menu.Content className="media-menu-content">
+          <Menu.Item className="media-menu-back-item">
+            <BackChevron />
+            Audio
+          </Menu.Item>
+          <Menu.Separator className="media-menu-separator" />
+          <AudioTrackRadioGroup.Options
+            className="media-menu-radio-group"
+            renderItem={(props, item) => (
+              <Menu.RadioItem {...props} className="media-menu-radio-item">
+                <span>{item.label}</span>
+                <MenuCheck />
+              </Menu.RadioItem>
+            )}
+          />
+        </Menu.Content>
+      </AudioTrackRadioGroup.Root>
+    </Menu.Root>
+  );
+}
+
+function SpeedSubmenu() {
+  return (
+    <Menu.Root>
+      <PlaybackRateRadioGroup.Root>
+        <Menu.Trigger className="media-menu-trigger-item">
+          <CircleGauge className="media-menu-trigger-item-icon" aria-hidden />
+          Speed
+          <span className="media-menu-hint">
+            <PlaybackRateRadioGroup.Value className="media-menu-hint-label" />
+            <ForwardChevron />
+          </span>
+        </Menu.Trigger>
+        <Menu.Content className="media-menu-content">
+          <Menu.Item className="media-menu-back-item">
+            <BackChevron />
+            Speed
+          </Menu.Item>
+          <Menu.Separator className="media-menu-separator" />
+          <PlaybackRateRadioGroup.Options
+            className="media-menu-radio-group"
+            renderItem={(props, item) => (
+              <Menu.RadioItem {...props} className="media-menu-radio-item">
+                <span>{item.label}</span>
+                <MenuCheck />
+              </Menu.RadioItem>
+            )}
+          />
+        </Menu.Content>
+      </PlaybackRateRadioGroup.Root>
+    </Menu.Root>
+  );
+}
+
+const OFFSET_DRAFT_RE = /^-?\d*$/;
+
+function parseOffsetDraft(draft: string, fallback: SubtitleOffsetMs): SubtitleOffsetMs {
+  const trimmed = draft.trim();
+  if (trimmed === "" || trimmed === "-" || trimmed === "+") return fallback;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) return fallback;
+  return normalizeSubtitleOffsetMs(n);
+}
+
+function SubtitleOffsetSubmenu({
+  value,
+  onChange,
+}: {
+  value: SubtitleOffsetMs;
+  onChange: (next: SubtitleOffsetMs) => void;
+}) {
+  const [draft, setDraft] = useState(() => String(value));
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    const caret = caretRef.current;
+    if (!el || caret == null) return;
+    el.setSelectionRange(caret, caret);
+    caretRef.current = null;
+  }, [draft]);
+
+  const commit = (raw = draft) => {
+    const next = parseOffsetDraft(raw, value);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+
+  /**
+   * Video.js Menu.Content calls preventDefault on every printable / arrow key
+   * (typeahead + roving tabindex) during capture — the browser never inserts
+   * text. Apply edits ourselves and stop the bubble so menu typeahead/selection
+   * does not also run.
+   */
+  const onOffsetKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    e.stopPropagation();
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const el = e.currentTarget;
+    const start = el.selectionStart ?? draft.length;
+    const end = el.selectionEnd ?? draft.length;
+    const key = e.key;
+
+    const apply = (next: string, caret: number) => {
+      caretRef.current = caret;
+      setDraft(next);
+    };
+
+    if (key === "Enter") {
+      e.preventDefault();
+      commit();
+      el.blur();
+      return;
+    }
+
+    if (key === "Escape") return;
+
+    if (key === "Backspace") {
+      e.preventDefault();
+      if (start !== end) apply(draft.slice(0, start) + draft.slice(end), start);
+      else if (start > 0) apply(draft.slice(0, start - 1) + draft.slice(end), start - 1);
+      return;
+    }
+
+    if (key === "Delete") {
+      e.preventDefault();
+      if (start !== end) apply(draft.slice(0, start) + draft.slice(end), start);
+      else if (end < draft.length) {
+        apply(draft.slice(0, start) + draft.slice(end + 1), start);
+      }
+      return;
+    }
+
+    if (key === "ArrowLeft") {
+      e.preventDefault();
+      const caret = start === end ? Math.max(0, start - 1) : start;
+      el.setSelectionRange(caret, caret);
+      return;
+    }
+
+    if (key === "ArrowRight") {
+      e.preventDefault();
+      const caret = start === end ? Math.min(draft.length, end + 1) : end;
+      el.setSelectionRange(caret, caret);
+      return;
+    }
+
+    if (key === "Home") {
+      e.preventDefault();
+      el.setSelectionRange(0, 0);
+      return;
+    }
+
+    if (key === "End") {
+      e.preventDefault();
+      el.setSelectionRange(draft.length, draft.length);
+      return;
+    }
+
+    if (key.length === 1) {
+      const next = draft.slice(0, start) + key + draft.slice(end);
+      if (!OFFSET_DRAFT_RE.test(next)) {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      apply(next, start + 1);
+    }
+  };
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="media-menu-trigger-item">
+        <Timer className="media-menu-trigger-item-icon" aria-hidden />
+        Subtitle timing
+        <span className="media-menu-hint">
+          <span className="media-menu-hint-label">
+            {formatSubtitleOffset(value)}
+          </span>
+          <ForwardChevron />
+        </span>
+      </Menu.Trigger>
+      <Menu.Content className="media-menu-content">
+        <Menu.Item className="media-menu-back-item">
+          <BackChevron />
+          Subtitle timing
+        </Menu.Item>
+        <Menu.Separator className="media-menu-separator" />
+        <label className="episode-subtitle-offset-field">
+          <span className="episode-subtitle-offset-field-label">Offset</span>
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+            className="episode-subtitle-offset-input"
+            value={draft}
+            aria-label="Subtitle offset in milliseconds"
+            onChange={(e) => {
+              // Paste / autofill can still land here when default isn't blocked.
+              const next = e.target.value;
+              if (OFFSET_DRAFT_RE.test(next)) setDraft(next);
+            }}
+            onBlur={() => commit()}
+            onKeyDown={onOffsetKeyDown}
+          />
+          <span className="episode-subtitle-offset-field-unit" aria-hidden>
+            ms
+          </span>
+        </label>
+        <p className="episode-subtitle-offset-hint">
+          Positive delays captions
+        </p>
+      </Menu.Content>
+    </Menu.Root>
+  );
+}
+
+/**
+ * Replaces the stock VideoSkin settings gear so we can add subtitle sync.
+ * Mounts where `.video-controls-settings-button` sits (stock button is CSS-hidden).
+ */
+export function EpisodeSettingsMenu({
+  skinEl,
+  subtitleOffset,
+  onSubtitleOffsetChange,
+}: {
+  skinEl: HTMLElement | null;
+  subtitleOffset: SubtitleOffsetMs;
+  onSubtitleOffsetChange: (next: SubtitleOffsetMs) => void;
+}) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!skinEl) return;
+
+    let cancelled = false;
+    let mount: HTMLElement | null = null;
+
+    const place = () => {
+      const stock = skinEl.querySelector(".video-controls-settings-button");
+      if (!stock?.parentElement || cancelled) return;
+
+      if (!mount) {
+        mount = document.createElement("span");
+        mount.dataset.episodeSettingsSlot = "";
+        mount.style.display = "contents";
+      }
+
+      if (mount.nextElementSibling !== stock) {
+        stock.parentElement.insertBefore(mount, stock);
+      }
+
+      setHost((prev) => (prev === mount ? prev : mount));
+    };
+
+    place();
+    const observer = new MutationObserver(place);
+    observer.observe(skinEl, { childList: true, subtree: true });
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      mount?.remove();
+      setHost(null);
+    };
+  }, [skinEl]);
+
+  if (!host) return null;
+
+  return createPortal(
+    <Menu.Root side="top" align="center">
+      <Tooltip.Root side="top">
+        <Tooltip.Trigger
+          render={
+            <Menu.Trigger
+              className={cn(
+                "media-button media-settings-menu-trigger",
+                "episode-settings-menu-trigger",
+              )}
+              aria-label="Settings"
+            >
+              <Settings className="media-button-icon" aria-hidden />
+            </Menu.Trigger>
+          }
+        />
+        <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+          <Tooltip.Label>Settings</Tooltip.Label>
+        </Tooltip.Popup>
+      </Tooltip.Root>
+      <Menu.Popup
+        keepMounted
+        className="media-popup media-popup-surface media-menu-popup media-menu-resizable-popup"
+      >
+        <Menu.Content className="media-menu-content">
+          <QualitySubmenu />
+          <AudioSubmenu />
+          <SpeedSubmenu />
+          <SubtitleOffsetSubmenu
+            value={subtitleOffset}
+            onChange={onSubtitleOffsetChange}
+          />
+        </Menu.Content>
+      </Menu.Popup>
+    </Menu.Root>,
+    host,
+  );
+}

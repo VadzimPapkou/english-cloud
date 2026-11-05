@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 import "@videojs/react/video/skin.css";
 import { Hotkey, Tooltip } from "@videojs/react";
@@ -17,6 +23,13 @@ import {
   cueRowClassName,
 } from "@/components/cue-context-menu";
 import { SubtitleOverlay } from "@/components/subtitle-overlay";
+import {
+  EpisodeSettingsMenu,
+  readStoredSubtitleOffset,
+  storeSubtitleOffset,
+  subtitleOffsetMsToSec,
+  type SubtitleOffsetMs,
+} from "@/components/episode-settings-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
 import { formatCueTime, type VttCue } from "@/lib/vtt";
@@ -122,7 +135,7 @@ function PlayerPageHotkeys({
 
   useEffect(() => {
     const seekToCue = (cue: VttCue) => {
-      void store.seek(cue.startSec + 0.01);
+      void store.seek(Math.max(0, cue.startSec + 0.01));
       void store.play();
     };
 
@@ -341,15 +354,11 @@ function CueSidebar({
   makeActions: (lemma: string, cue: CueContext) => WordActions;
 }) {
   const store = usePlayer();
-  // Indices only — avoid re-rendering the whole transcript on every timeupdate.
-  const activeIdx = usePlayer((s) => {
-    const t = Number(s.currentTime ?? 0);
-    const idx = findCueNavIndex(cues, t);
-    return idx < 0 ? null : idx;
-  });
-  const playingIdx = usePlayer((s) =>
-    findActiveCueIndex(cues, Number(s.currentTime ?? 0)),
-  );
+  // Prefer time-in-render over baking offset into the selector closure.
+  const currentTime = usePlayer((s) => Number(s.currentTime ?? 0));
+  const navIdx = findCueNavIndex(cues, currentTime);
+  const activeIdx = navIdx < 0 ? null : navIdx;
+  const playingIdx = findActiveCueIndex(cues, currentTime);
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledIdx = useRef<number | null>(null);
 
@@ -396,7 +405,7 @@ function CueSidebar({
               text={cue.text}
               className={cueRowClassName(activeIdx === i)}
               onSeek={() => {
-                void store.seek(cue.startSec + 0.01);
+                void store.seek(Math.max(0, cue.startSec + 0.01));
                 void store.play();
               }}
             >
@@ -442,8 +451,28 @@ function EpisodePlayerInner({
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
+  const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<SubtitleOffsetMs>(
+    () =>
+      typeof window === "undefined" ? 0 : readStoredSubtitleOffset(),
+  );
+  const subtitleOffsetSec = subtitleOffsetMsToSec(subtitleOffsetMs);
   /** Native media ratio — YouTube sizes the player to the video, not a fixed 16:9. */
   const [videoAspect, setVideoAspect] = useState<string | null>(null);
+
+  /** Shift cue clocks so overlay / transcript / hotkeys stay in sync with the offset. */
+  const timedCues = useMemo(() => {
+    if (subtitleOffsetSec === 0) return cues;
+    return cues.map((c) => ({
+      ...c,
+      startSec: c.startSec + subtitleOffsetSec,
+      endSec: c.endSec + subtitleOffsetSec,
+    }));
+  }, [cues, subtitleOffsetSec]);
+
+  const onSubtitleOffsetChange = (next: SubtitleOffsetMs) => {
+    setSubtitleOffsetMs(next);
+    storeSubtitleOffset(next);
+  };
 
   useEffect(() => {
     const box = videoBoxRef.current;
@@ -520,7 +549,7 @@ function EpisodePlayerInner({
             {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
             <Hotkey keys="Space" action="togglePaused" target="document" />
             <PlayerPageHotkeys
-              cues={cues}
+              cues={timedCues}
               onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
             />
           </>
@@ -557,15 +586,22 @@ function EpisodePlayerInner({
                 <Video src={src} playsInline preload="auto" />
               )}
               <SubtitleOverlay
-                cues={cues}
+                cues={timedCues}
                 lookup={lookup}
-                makeActions={makeActions}
+                makeActions={(lemma, cue) =>
+                  makeActions(lemma, cues[cue.index] ?? cue)
+                }
                 visible={subtitlesOn}
               />
               <SubtitlesControlButton
                 skinEl={skinEl}
                 enabled={subtitlesOn}
                 onToggle={() => setSubtitlesOn((v) => !v)}
+              />
+              <EpisodeSettingsMenu
+                skinEl={skinEl}
+                subtitleOffset={subtitleOffsetMs}
+                onSubtitleOffsetChange={onSubtitleOffsetChange}
               />
             </VideoSkin>
           </div>
@@ -582,9 +618,11 @@ function EpisodePlayerInner({
           */}
           <div className="min-h-0 min-w-0 xl:col-start-2 xl:row-start-1 xl:h-0 xl:min-h-full">
             <CueSidebar
-              cues={cues}
+              cues={timedCues}
               lookup={lookup}
-              makeActions={makeActions}
+              makeActions={(lemma, cue) =>
+                makeActions(lemma, cues[cue.index] ?? cue)
+              }
             />
           </div>
         </div>
