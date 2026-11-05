@@ -34,7 +34,7 @@ npm run dev
 
 ## App tabs
 
-- **Video** — browse anime via HiAnime, resolve HLS from ZokoAnime (Consumet-shaped sources; optional `CONSUMET_API_BASE` mirror), proxy `.m3u8`/`.ts` through the Next.js backend (signed tokens + short memory cache). Unused episode rows expire after `ANIME_CACHE_TTL_HOURS` (default 2h). Pick/upload subtitles in Postgres, or open local video + `.vtt`/`.srt`. Word hover pauses playback; LMB/RMB opens Anki/known/ignore menu. **Dub** captions: OpenSubtitles / SubDL / Whisper. **Sub**: ZokoAnime English softsubs. Notes: `docs/anime-dub-subs.md`.
+- **Video** — browse anime via HiAnime, resolve HLS from ZokoAnime (Consumet-shaped sources; optional `CONSUMET_API_BASE` mirror), proxy `.m3u8`/`.ts` through the Next.js backend (signed tokens + short memory cache). Unused episode rows expire after `ANIME_CACHE_TTL_HOURS` (default 2h); subtitle rows in Postgres are kept indefinitely. Pick/upload subtitles in Postgres, or open local video + `.vtt`/`.srt`. Word hover pauses playback; LMB/RMB opens Anki/known/ignore menu. **Dub** captions: OpenSubtitles / SubDL / Whisper. **Sub**: ZokoAnime English softsubs. Notes: `docs/anime-dub-subs.md`.
 - **/videos** — hub cards → `/videos/anime`, `/videos/upload`; watch at `/videos/anime/[season]/[ep]`.
 - **/anki** — sync URL + `admin`/`admin`, AnkiConnect status, force sync.
   In Anki’s login dialog the first field is labeled **Email / AnkiWeb ID** — type `admin` there (not a real email). Sync server must be running (`docker compose up anki-sync` or `npm run anki:syncserver`).

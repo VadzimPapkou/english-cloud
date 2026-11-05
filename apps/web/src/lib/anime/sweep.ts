@@ -1,7 +1,6 @@
 import fs from "fs";
 import {
   deleteEpisodeFile,
-  deleteExpiredSubtitles,
   listExpiredEpisodeFiles,
 } from "@/lib/anime/db";
 import { animeCacheTtlMs } from "@/lib/anime/paths";
@@ -14,6 +13,7 @@ declare global {
 
 export type SweepResult = {
   removedEpisodes: number;
+  /** Always 0 — subtitle rows persist indefinitely. */
   removedSubtitles: number;
   ttlHours: number;
 };
@@ -43,13 +43,13 @@ export async function sweepAnimeCache(force = false): Promise<SweepResult> {
         /* ignore fs errors */
       }
     }
+    // ON DELETE SET NULL keeps anime_subtitle_files rows.
     await deleteEpisodeFile(row.id);
     removedEpisodes += 1;
   }
-  const removedSubtitles = await deleteExpiredSubtitles(cutoff);
   return {
     removedEpisodes,
-    removedSubtitles,
+    removedSubtitles: 0,
     ttlHours: animeCacheTtlMs() / 3_600_000,
   };
 }

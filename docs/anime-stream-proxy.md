@@ -30,7 +30,7 @@ Anime episodes use `@videojs/react` **HlsJsVideo** (Chrome/Firefox). Local uploa
 
 ```bash
 ANIME_SOURCE_BASE=https://hianime.at
-ANIME_CACHE_TTL_HOURS=2          # DB row TTL (not disk mp4)
+ANIME_CACHE_TTL_HOURS=2          # episode DB row TTL (subtitles persist)
 # CONSUMET_API_BASE=http://localhost:3001
 # CONSUMET_PROVIDER=gogoanime
 ```

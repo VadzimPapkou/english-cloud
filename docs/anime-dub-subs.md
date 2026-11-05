@@ -29,7 +29,7 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" \
 
 ## Storage
 
-All episode captions used by the player live in Postgres (`anime_subtitle_files`).
+All episode captions used by the player live in Postgres (`anime_subtitle_files`) and are kept indefinitely (episode cache TTL does not delete them).
 `ensureModeSubtitles` reuses a matching DB row; only if missing it downloads and inserts.
 
 ## Preferred download sources (ranked)

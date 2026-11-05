@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS idx_anime_episode_files_status
 
 CREATE TABLE IF NOT EXISTS anime_subtitle_files (
   id SERIAL PRIMARY KEY,
-  episode_file_id INTEGER REFERENCES anime_episode_files(id) ON DELETE CASCADE,
+  episode_file_id INTEGER REFERENCES anime_episode_files(id) ON DELETE SET NULL,
   source_id TEXT NOT NULL,
   title TEXT NOT NULL,
   episode TEXT NOT NULL,

@@ -224,14 +224,3 @@ export async function touchSubtitle(id: number): Promise<void> {
     [id],
   );
 }
-
-export async function deleteExpiredSubtitles(olderThan: Date): Promise<number> {
-  const pool = getPool();
-  const { rowCount } = await pool.query(
-    `DELETE FROM anime_subtitle_files
-     WHERE last_used_at < $1
-       AND episode_file_id IS NULL`,
-    [olderThan],
-  );
-  return rowCount ?? 0;
-}
