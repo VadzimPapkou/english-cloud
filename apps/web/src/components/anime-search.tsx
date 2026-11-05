@@ -41,9 +41,9 @@ export function AnimeSearch() {
   }
 
   function openShow(hit: SearchHit) {
-    const params = new URLSearchParams({ title: hit.title });
+    const params = new URLSearchParams({ title: hit.title, mode: "dub" });
     router.push(
-      `/videos/anime/${encodeURIComponent(hit.id)}?${params}`,
+      `/videos/anime/${encodeURIComponent(hit.id)}/1?${params}`,
     );
   }
 
@@ -59,7 +59,7 @@ export function AnimeSearch() {
       <div>
         <h1 className="text-xl font-medium tracking-tight">Anime</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Search a show, then pick an episode.
+          Search a show to open episode 1.
         </p>
       </div>
 

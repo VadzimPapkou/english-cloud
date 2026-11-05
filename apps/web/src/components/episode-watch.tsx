@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -77,7 +76,6 @@ export function EpisodeWatch({
   useEffect(() => () => clearPoll(), [clearPoll]);
 
   const episodeTitle = `${title} · E${episode} (${mode})`;
-  const seasonHref = `/videos/anime/${encodeURIComponent(seasonId)}?${new URLSearchParams({ title })}`;
 
   const loadReady = useCallback(
     async (item: CacheItem) => {
@@ -215,8 +213,7 @@ export function EpisodeWatch({
         items={[
           { label: "Videos", href: "/videos" },
           { label: "Anime", href: "/videos/anime" },
-          { label: title, href: seasonHref },
-          { label: `E${episode}` },
+          { label: `${title} · E${episode}` },
         ]}
       />
 
@@ -263,12 +260,6 @@ export function EpisodeWatch({
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">Episodes</span>
-              <Link
-                href={seasonHref}
-                className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-              >
-                All episodes
-              </Link>
             </div>
             <div className="episode-picker">
               <div className="episode-picker__grid">

@@ -49,26 +49,6 @@ export function AnimeSearchSkeleton() {
   );
 }
 
-export function SeasonEpisodesSkeleton() {
-  return (
-    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
-      <CrumbSkeleton />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0 space-y-2">
-          <Skeleton className="h-6 w-48 max-w-full" />
-          <Skeleton className="h-3.5 w-24" />
-        </div>
-        <Skeleton className="h-7 w-[5.5rem] rounded-full" />
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {Array.from({ length: 24 }, (_, i) => (
-          <Skeleton key={i} className="h-8 min-w-10 rounded-lg" />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /** Matches EpisodePlayer grid (video + transcript) while cues / media buffer. */
 export function EpisodePlayerSkeleton({ className }: { className?: string }) {
   return (
