@@ -6,20 +6,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EpisodePlayer } from "@/components/episode-player";
+import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
 import type { EpisodeWithCache } from "@/lib/anime/episodes";
-import { progressDetail } from "@/lib/anime/progress";
 import { cn } from "@/lib/utils";
-
-type DownloadProgress = {
-  pct: number | null;
-  downloadedBytes: number | null;
-  totalBytes: number | null;
-  speedBps: number | null;
-  etaSec: number | null;
-  phase: string;
-};
 
 type CacheItem = {
   id: number;
@@ -31,7 +22,6 @@ type CacheItem = {
   bytes: number | null;
   error: string | null;
   videoUrl: string | null;
-  progress?: DownloadProgress | null;
 };
 
 type SubItem = {
@@ -68,10 +58,11 @@ export function EpisodeWatch({
   } = useVideoSession();
 
   const [phase, setPhase] = useState<
-    "queued" | "downloading" | "subs" | "ready" | "error"
-  >("queued");
+    "loading" | "subs" | "ready" | "error"
+  >("loading");
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  /** True once HLS/video has buffered enough — skeleton stays until then. */
+  const [mediaReady, setMediaReady] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const runIdRef = useRef(0);
 
@@ -131,7 +122,6 @@ export function EpisodeWatch({
           const data = await res.json();
           if (!res.ok || !data.ok) return;
           const item = data.item as CacheItem;
-          if (item.progress) setProgress(item.progress);
           if (item.status === "ready") {
             clearPoll();
             setPhase("subs");
@@ -145,10 +135,6 @@ export function EpisodeWatch({
             clearPoll();
             setError(item.error || "Download failed");
             setPhase("error");
-          } else {
-            setPhase(
-              item.status === "queued" ? "queued" : "downloading",
-            );
           }
         } catch {
           /* ignore poll errors */
@@ -162,8 +148,8 @@ export function EpisodeWatch({
     clearPoll();
     clearSession();
     setError(null);
-    setProgress(null);
-    setPhase("queued");
+    setMediaReady(false);
+    setPhase("loading");
     try {
       const res = await fetch("/api/anime/download", {
         method: "POST",
@@ -178,7 +164,6 @@ export function EpisodeWatch({
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || "Download failed");
       const item = data.item as CacheItem;
-      if (item.progress) setProgress(item.progress);
       if (item.status === "ready") {
         setPhase("subs");
         await loadReady(item);
@@ -186,7 +171,7 @@ export function EpisodeWatch({
         setError(item.error || "Download failed");
         setPhase("error");
       } else {
-        setPhase(item.status === "queued" ? "queued" : "downloading");
+        setPhase("loading");
         pollUntilReady(item.id);
       }
     } catch (err) {
@@ -234,34 +219,42 @@ export function EpisodeWatch({
         ]}
       />
 
-      {phase === "ready" && videoUrl ? (
-        <EpisodePlayer
-          key={videoUrl}
-          src={videoUrl}
-          title={displayTitle ?? episodeTitle}
-          cues={cues}
-          lookup={lookup}
-          makeActions={makeActions}
-        />
-      ) : (
+      {phase === "error" ? (
         <VideoLoadingFrame
           title={episodeTitle}
-          status={phase === "error" ? "error" : phase}
-          progress={
-            phase === "subs"
-              ? 1
-              : progress?.pct != null
-                ? progress.pct / 100
-                : null
-          }
-          detail={
-            phase === "subs"
-              ? "Fetching subtitles…"
-              : progressDetail(progress)
-          }
+          status="error"
           error={error}
-          onRetry={phase === "error" ? () => void start() : undefined}
+          onRetry={() => void start()}
         />
+      ) : (
+        <div className="relative">
+          {phase === "ready" && videoUrl ? (
+            <div
+              className={cn(!mediaReady && "invisible")}
+              aria-hidden={!mediaReady}
+            >
+              <EpisodePlayer
+                key={videoUrl}
+                src={videoUrl}
+                title={displayTitle ?? episodeTitle}
+                cues={cues}
+                lookup={lookup}
+                makeActions={makeActions}
+                revealed={mediaReady}
+                onMediaReady={() => setMediaReady(true)}
+              />
+            </div>
+          ) : null}
+          {!mediaReady ? (
+            <div
+              className={cn(
+                phase === "ready" && videoUrl ? "absolute inset-0" : undefined,
+              )}
+            >
+              <EpisodePlayerSkeleton />
+            </div>
+          ) : null}
+        </div>
       )}
 
       {episodes.length > 0 ? (

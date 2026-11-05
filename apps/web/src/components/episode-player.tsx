@@ -32,6 +32,10 @@ type Props = {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
+  /** Fires once when media has enough data to start playback. */
+  onMediaReady?: () => void;
+  /** When false, keep buffering but don't autoplay / page hotkeys yet. */
+  revealed?: boolean;
 };
 
 function findActiveCueIndex(cues: VttCue[], t: number): number | null {
@@ -67,20 +71,45 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 const SEEK_STEP_SEC = 5;
 
-/** Start playback once the media has enough data (once per mount). */
-function AutoPlayWhenReady() {
+/** Notify parent once media can play; start playback only after UI reveal. */
+function MediaReadyController({
+  revealed,
+  onMediaReady,
+}: {
+  revealed: boolean;
+  onMediaReady?: () => void;
+}) {
   const store = usePlayer();
   const canPlay = usePlayer((s) => Boolean(s.canPlay));
-  const attempted = useRef(false);
+  const notified = useRef(false);
+  const playAttempted = useRef(false);
+  const onReadyRef = useRef(onMediaReady);
+  onReadyRef.current = onMediaReady;
 
   useEffect(() => {
-    if (!canPlay || attempted.current) return;
-    attempted.current = true;
+    if (!canPlay || notified.current) return;
+    notified.current = true;
+    onReadyRef.current?.();
+  }, [canPlay]);
+
+  // Don't leave the skeleton forever if canPlay never arrives (bad stream, etc.).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (notified.current) return;
+      notified.current = true;
+      onReadyRef.current?.();
+    }, 15_000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!revealed || playAttempted.current) return;
+    playAttempted.current = true;
     void store.play().catch(() => {
       // Autoplay blocked by the browser — user can press play.
-      attempted.current = false;
+      playAttempted.current = false;
     });
-  }, [canPlay, store]);
+  }, [revealed, store]);
 
   return null;
 }
@@ -434,7 +463,15 @@ function CueSidebar({
   );
 }
 
-function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
+function EpisodePlayerInner({
+  src,
+  title,
+  cues,
+  lookup,
+  makeActions,
+  onMediaReady,
+  revealed = true,
+}: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [videoHeight, setVideoHeight] = useState<number | null>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
@@ -533,13 +570,20 @@ function EpisodePlayerInner({ src, title, cues, lookup, makeActions }: Props) {
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
-        {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
-        <Hotkey keys="Space" action="togglePaused" target="document" />
-        <AutoPlayWhenReady />
-        <PlayerPageHotkeys
-          cues={cues}
-          onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
+        <MediaReadyController
+          revealed={revealed}
+          onMediaReady={onMediaReady}
         />
+        {revealed ? (
+          <>
+            {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
+            <Hotkey keys="Space" action="togglePaused" target="document" />
+            <PlayerPageHotkeys
+              cues={cues}
+              onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
+            />
+          </>
+        ) : null}
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
           <div className="min-w-0">
             <div

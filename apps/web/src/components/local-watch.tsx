@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EpisodePlayer } from "@/components/episode-player";
+import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
 import { getLocalMedia } from "@/lib/local-media-store";
+import { cn } from "@/lib/utils";
 
 type Props = {
   slug: string;
@@ -24,9 +26,12 @@ export function LocalWatch({ slug }: Props) {
   } = useVideoSession();
   const [error, setError] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
+  const [mediaReady, setMediaReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setMediaReady(false);
+    setBooting(true);
     (async () => {
       const media = getLocalMedia();
       if (!media) {
@@ -67,25 +72,43 @@ export function LocalWatch({ slug }: Props) {
         ]}
       />
 
-      {booting ? (
-        <VideoLoadingFrame title={title} status="subs" />
-      ) : error ? (
+      {error ? (
         <VideoLoadingFrame
           title={title}
           error={error}
           retryLabel="Back to Upload"
           onRetry={() => router.push("/videos/upload")}
         />
-      ) : videoUrl ? (
-        <EpisodePlayer
-          key={videoUrl}
-          src={videoUrl}
-          title={title}
-          cues={cues}
-          lookup={lookup}
-          makeActions={makeActions}
-        />
-      ) : null}
+      ) : (
+        <div className="relative">
+          {!booting && videoUrl ? (
+            <div
+              className={cn(!mediaReady && "invisible")}
+              aria-hidden={!mediaReady}
+            >
+              <EpisodePlayer
+                key={videoUrl}
+                src={videoUrl}
+                title={title}
+                cues={cues}
+                lookup={lookup}
+                makeActions={makeActions}
+                revealed={mediaReady}
+                onMediaReady={() => setMediaReady(true)}
+              />
+            </div>
+          ) : null}
+          {!mediaReady ? (
+            <div
+              className={cn(
+                !booting && videoUrl ? "absolute inset-0" : undefined,
+              )}
+            >
+              <EpisodePlayerSkeleton />
+            </div>
+          ) : null}
+        </div>
+      )}
     </section>
   );
 }

@@ -69,16 +69,57 @@ export function SeasonEpisodesSkeleton() {
   );
 }
 
-export function WatchPageSkeleton() {
+/** Matches EpisodePlayer grid (video + transcript) while cues / media buffer. */
+export function EpisodePlayerSkeleton({ className }: { className?: string }) {
   return (
-    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
-      <CrumbSkeleton />
+    <div
+      className={cn(
+        "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6",
+        className,
+      )}
+      aria-busy
+      aria-label="Loading episode"
+    >
       <div className="min-w-0">
         <Skeleton className="aspect-video w-full rounded-xl bg-muted/80" />
         <div className="mt-3 space-y-2 px-0.5">
           <Skeleton className="h-6 w-2/3 max-w-md" />
+          <Skeleton className="h-3.5 w-52 max-w-full" />
         </div>
       </div>
+      <div className="min-w-0">
+        <div className="flex flex-col overflow-hidden rounded-xl bg-card lg:sticky lg:top-[calc(var(--yt-header-h)+12px)]">
+          <div className="shrink-0 border-b px-3 py-2.5">
+            <Skeleton className="h-4 w-40" />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-2">
+            <Skeleton className="h-3 w-14" />
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="h-3 w-12" />
+            <Skeleton className="ml-auto h-3 w-24" />
+          </div>
+          <div className="flex flex-col gap-2 p-3 pt-0">
+            {Array.from({ length: 10 }, (_, i) => (
+              <div key={i} className="flex gap-2">
+                <Skeleton className="mt-0.5 h-3 w-10 shrink-0" />
+                <Skeleton
+                  className="h-3 flex-1"
+                  style={{ maxWidth: `${68 + ((i * 17) % 28)}%` }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WatchPageSkeleton() {
+  return (
+    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
+      <CrumbSkeleton />
+      <EpisodePlayerSkeleton />
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-3 w-16" />
