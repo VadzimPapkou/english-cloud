@@ -35,6 +35,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-yt-red: var(--yt-red);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -211,11 +212,28 @@ body {
   width: 100%;
   /* YouTube: player frame matches the video’s native ratio (JS sets --episode-video-aspect). */
   aspect-ratio: var(--episode-video-aspect, 16 / 9);
-  /* YouTube-like controls: fade opacity only — no entrance blur/scale slide */
+  /* Controls: opacity fade only — no blur/scale/slide. */
   --media-hidden-blur: 0px;
   --media-hidden-scale: 1;
   --media-hidden-offset: 0px;
-  --media-duration-controls: 0.2s;
+  --media-duration-controls: 0.1s;
+  --media-caption-track-delay: 0ms;
+  --media-caption-track-duration: 0.1s;
+  /* Menus/popovers: instant fade-in, no delay → blur → scale sequence. */
+  --media-delay-dialog: 0s;
+  --media-duration-dialog: 0.12s;
+  --media-duration-menu: 0.12s;
+  --media-hidden-popup-blur: 0px;
+  --media-hidden-popup-scale: 1;
+  --media-popup-translate-distance: 0px;
+  /* Rounded settings / volume / tooltip surfaces. */
+  --media-popup-radius: 12px;
+  --media-menu-item-radius: 8px;
+  --media-controls-radius: 12px;
+  --media-control-radius: 9999px;
+  /* Skip expensive frosted-glass blurs on the control bar. */
+  --media-backdrop-filter-surface: none;
+  --media-backdrop-filter-indicator: none;
 }
 
 /* Real monitor fullscreen: drop the 16:9 box so the skin fills the screen */
@@ -234,17 +252,26 @@ body {
   inset-inline: 0;
   /*
     Fallback when content-box JS hasn’t measured yet.
-    Once measured, left/width/bottom are set inline to the object-fit: contain
-    picture. Do NOT reuse --media-caption-track-y — that lift is for native
-    ::cue (player-bottom anchored) and double-raises our content-box overlay.
+    Once measured, left/width/--subtitle-rest-bottom are set on the element.
+    Lift uses translateY toggled by [data-controls-visible] so it shares the
+    compositor path with the control fade (YouTube-style, no layout thrash).
   */
-  bottom: 0.5rem;
+  bottom: var(--subtitle-rest-bottom, 0.5rem);
   z-index: 40;
   display: flex;
   justify-content: center;
   padding-inline: 0.75rem;
   pointer-events: none;
-  transition: bottom var(--media-duration-controls, 0.2s) ease-out;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--media-duration-controls, 0.1s) ease-out;
+}
+
+.media-skin[data-controls-visible] .subtitle-overlay {
+  transform: translate3d(
+    0,
+    calc(var(--subtitle-controls-lift, 0px) * -1),
+    0
+  );
 }
 
 /* Caps wrap width; cue itself stays inline so the bg hugs each line. */
@@ -257,18 +284,19 @@ body {
 .subtitle-cue {
   display: inline;
   margin: 0;
-  padding: 0.2em 0.45em;
-  border-radius: 0.35em;
-  background: color-mix(in oklab, #0b1220 72%, transparent);
-  color: #f8fafc;
-  font-size: clamp(1rem, 2.4vw, 1.45rem);
-  font-weight: 600;
-  line-height: 1.55;
-  letter-spacing: 0.01em;
+  padding: 0.15em 0.4em;
+  border-radius: 0.2em;
+  /* Solid fill — backdrop-filter on every cue janks during control fades. */
+  background: rgba(8, 8, 8, 0.75);
+  color: #fff;
+  font-family: var(--font-roboto), Roboto, Arial, Helvetica, sans-serif;
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  box-shadow: 0 4px 16px color-mix(in oklab, #000 30%, transparent);
-  backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
@@ -647,9 +675,11 @@ body {
   color: #fda4af;
 }
 
-/* Hide PiP / Cast — study player doesn't use them */
+/* Hide PiP / Cast / native CC — study player uses its own overlay + toggle */
 .episode-video-skin .media-pip-button,
-.episode-video-skin .media-cast-button {
+.episode-video-skin .media-cast-button,
+.episode-video-skin .media-airplay-button,
+.episode-video-skin .video-controls-captions-button {
   display: none !important;
 }
 
@@ -657,6 +687,18 @@ body {
 .episode-video-skin .episode-subtitles-button .media-button-icon {
   width: var(--media-icon-size, calc(var(--media-spacing) * 4.5));
   height: var(--media-icon-size, calc(var(--media-spacing) * 4.5));
+}
+
+/* Popovers (settings, volume, tooltips): rounded surface */
+.episode-video-skin .media-popup-surface,
+.episode-video-skin .media-menu,
+.episode-video-skin .media-volume-popover {
+  border-radius: var(--media-popup-radius) !important;
+}
+.episode-video-skin .media-menu-radio-item,
+.episode-video-skin .media-menu-checkbox-item,
+.episode-video-skin .media-menu-item {
+  border-radius: var(--media-menu-item-radius);
 }
 
 @keyframes video-load-slide {

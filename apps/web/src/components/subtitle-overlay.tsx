@@ -2,10 +2,7 @@
 
 import {
   useEffect,
-  useMemo,
   useRef,
-  useState,
-  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
 } from "react";
@@ -26,9 +23,10 @@ type Props = {
   visible?: boolean;
 };
 
-function findActiveCue(cues: VttCue[], t: number): VttCue | null {
-  for (const c of cues) {
-    if (t >= c.startSec && t <= c.endSec) return c;
+function findActiveCueIndex(cues: VttCue[], t: number): number | null {
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i]!;
+    if (t >= c.startSec && t <= c.endSec) return i;
     if (t < c.startSec) return null;
   }
   return null;
@@ -59,6 +57,42 @@ function controlsClearancePx(skin: HTMLElement): number {
   return Math.round(spacing * 16) + CONTROLS_GAP_PX;
 }
 
+/**
+ * Anchor the cue band to the object-fit: contain picture.
+ * Lift is driven by CSS (`data-controls-visible` → translateY) so it stays on
+ * the compositor with the control fade — no React setState on hover.
+ */
+function applyOverlayGeometry(
+  overlay: HTMLElement,
+  skin: HTMLElement,
+  video: HTMLVideoElement,
+) {
+  const box = getContainContentBox(
+    skin.clientWidth,
+    skin.clientHeight,
+    video.videoWidth,
+    video.videoHeight,
+  );
+  if (!box) {
+    overlay.style.removeProperty("left");
+    overlay.style.removeProperty("width");
+    overlay.style.removeProperty("right");
+    overlay.style.removeProperty("--subtitle-rest-bottom");
+    overlay.style.removeProperty("--subtitle-controls-lift");
+    return;
+  }
+
+  const inset = captionInsetPx(box.height);
+  const restBottom = box.bottom + inset;
+  const lift = Math.max(0, controlsClearancePx(skin) - restBottom);
+
+  overlay.style.left = `${box.left}px`;
+  overlay.style.width = `${box.width}px`;
+  overlay.style.right = "auto";
+  overlay.style.setProperty("--subtitle-rest-bottom", `${restBottom}px`);
+  overlay.style.setProperty("--subtitle-controls-lift", `${lift}px`);
+}
+
 export function SubtitleOverlay({
   cues,
   lookup,
@@ -66,15 +100,14 @@ export function SubtitleOverlay({
   visible = true,
 }: Props) {
   const store = usePlayer();
-  const currentTime = usePlayer((s) => s.currentTime ?? 0);
-  const cue = useMemo(
-    () => findActiveCue(cues, currentTime),
-    [cues, currentTime],
+  // Only re-render when the active cue changes — not on every timeupdate tick.
+  const cueIndex = usePlayer((s) =>
+    findActiveCueIndex(cues, Number(s.currentTime ?? 0)),
   );
+  const cue = cueIndex == null ? null : (cues[cueIndex] ?? null);
   const hold = usePlaybackHold();
   const holding = useRef(false);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const [overlayStyle, setOverlayStyle] = useState<CSSProperties | undefined>();
 
   const beginHold = () => {
     if (holding.current) return;
@@ -103,12 +136,8 @@ export function SubtitleOverlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when cue or visibility drops
   }, [cue?.text, visible]);
 
-  // Anchor the cue band to the object-fit: contain picture (not the letterbox).
   useEffect(() => {
-    if (!visible) {
-      setOverlayStyle(undefined);
-      return;
-    }
+    if (!visible) return;
 
     const overlay = overlayRef.current;
     if (!overlay) return;
@@ -123,29 +152,7 @@ export function SubtitleOverlay({
 
     const apply = () => {
       if (cancelled || !video) return;
-      const box = getContainContentBox(
-        skin.clientWidth,
-        skin.clientHeight,
-        video.videoWidth,
-        video.videoHeight,
-      );
-      if (!box) {
-        setOverlayStyle(undefined);
-        return;
-      }
-      const inset = captionInsetPx(box.height);
-      const pictureEdge = box.bottom + inset;
-      // Lift above the real control bar when it would cover the cue.
-      const controlsOn = skin.hasAttribute("data-controls-visible");
-      const bottom = controlsOn
-        ? Math.max(pictureEdge, controlsClearancePx(skin))
-        : pictureEdge;
-      setOverlayStyle({
-        left: box.left,
-        width: box.width,
-        right: "auto",
-        bottom,
-      });
+      applyOverlayGeometry(overlay, skin, video);
     };
 
     const bindVideo = (el: HTMLVideoElement) => {
@@ -156,17 +163,9 @@ export function SubtitleOverlay({
       ro = new ResizeObserver(apply);
       ro.observe(skin);
       ro.observe(el);
+      const bar = skin.querySelector(".video-controls-content");
+      if (bar) ro.observe(bar);
     };
-
-    // data-controls-visible toggles on the skin — re-clamp after layout.
-    const controlsMo = new MutationObserver(() => {
-      apply();
-      requestAnimationFrame(apply);
-    });
-    controlsMo.observe(skin, {
-      attributes: true,
-      attributeFilter: ["data-controls-visible"],
-    });
 
     if (video) {
       bindVideo(video);
@@ -184,7 +183,6 @@ export function SubtitleOverlay({
     return () => {
       cancelled = true;
       mo?.disconnect();
-      controlsMo.disconnect();
       ro?.disconnect();
       video?.removeEventListener("loadedmetadata", apply);
     };
@@ -201,7 +199,6 @@ export function SubtitleOverlay({
     <div
       ref={overlayRef}
       className="subtitle-overlay"
-      style={overlayStyle}
       aria-live="polite"
       onContextMenu={(e) => {
         // Keep Video.js / media-chrome from eating word context menus.

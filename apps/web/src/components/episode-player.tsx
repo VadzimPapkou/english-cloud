@@ -265,7 +265,10 @@ function SubtitlesControlButton({
     let mount: HTMLElement | null = null;
 
     const place = () => {
-      const secondary = skinEl.querySelector(".video-controls-secondary");
+      // Default skin: .video-controls-secondary; Neutral: .video-controls-trailing.
+      const secondary =
+        skinEl.querySelector(".video-controls-trailing") ??
+        skinEl.querySelector(".video-controls-secondary");
       if (!secondary || cancelled) return;
 
       if (!mount) {
@@ -352,24 +355,18 @@ function CueSidebar({
   makeActions: (lemma: string, cue: CueContext) => WordActions;
   heightPx: number | null;
 }) {
-  const currentTime = usePlayer((s) => s.currentTime ?? 0);
   const store = usePlayer();
+  // Indices only — avoid re-rendering the whole transcript on every timeupdate.
+  const activeIdx = usePlayer((s) => {
+    const t = Number(s.currentTime ?? 0);
+    const idx = findCueNavIndex(cues, t);
+    return idx < 0 ? null : idx;
+  });
+  const playingIdx = usePlayer((s) =>
+    findActiveCueIndex(cues, Number(s.currentTime ?? 0)),
+  );
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledIdx = useRef<number | null>(null);
-
-  // Highlight: current cue, or the last one that already started.
-  let activeIdx: number | null = null;
-  for (let i = 0; i < cues.length; i++) {
-    const c = cues[i]!;
-    if (currentTime >= c.startSec && currentTime <= c.endSec) {
-      activeIdx = i;
-    }
-    if (currentTime < c.startSec) break;
-    activeIdx = i;
-  }
-
-  // Follow the exact on-screen subtitle switch.
-  const playingIdx = findActiveCueIndex(cues, currentTime);
 
   useEffect(() => {
     if (playingIdx == null || playingIdx === lastScrolledIdx.current) return;
@@ -594,12 +591,12 @@ function EpisodePlayerInner({
                 className="episode-video-skin"
                 style={
                   {
-                    "--media-accent-color": "#ff0000",
-                    "--media-accent-text-color": "#ffffff",
+                    "--media-accent-color": "var(--yt-red)",
+                    "--media-accent-text-color": "#fff",
                     "--media-border-radius": "0px",
                     "--media-border-color": "transparent",
                     "--media-font-family":
-                      "var(--font-roboto), Roboto, Arial, sans-serif",
+                      "var(--font-roboto), Roboto, Arial, Helvetica, sans-serif",
                     ...(videoAspect
                       ? { "--episode-video-aspect": videoAspect }
                       : null),

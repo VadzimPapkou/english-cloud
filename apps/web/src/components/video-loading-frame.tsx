@@ -64,11 +64,11 @@ export function VideoLoadingFrame({
               <div className="h-1 w-full overflow-hidden rounded-full bg-white/15">
                 {pct != null ? (
                   <div
-                    className="h-full rounded-full bg-[#ff0000] transition-[width] duration-300 ease-out"
+                    className="h-full rounded-full bg-yt-red transition-[width] duration-300 ease-out"
                     style={{ width: `${pct}%` }}
                   />
                 ) : (
-                  <div className="video-load-indeterminate h-full w-1/3 rounded-full bg-[#ff0000]" />
+                  <div className="video-load-indeterminate h-full w-1/3 rounded-full bg-yt-red" />
                 )}
               </div>
               <p className="min-h-[1rem] text-[11px] tabular-nums text-white/45">

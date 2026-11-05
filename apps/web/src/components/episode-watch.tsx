@@ -282,7 +282,7 @@ export function EpisodeWatch({
                   className={cn(
                     "relative shrink-0 min-w-10 rounded-lg px-2.5 py-1.5 text-sm tabular-nums transition-colors",
                     active
-                      ? "bg-[#065fd4] text-white"
+                      ? "bg-yt-red text-white"
                       : "bg-secondary/80 hover:bg-secondary",
                     !active && ready && "ring-1 ring-emerald-500/35",
                   )}
