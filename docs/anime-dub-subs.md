@@ -39,7 +39,10 @@ Providers live under `apps/web/src/lib/anime/subs/providers/`. Add a new
 `DubSubsProvider` there, register it in `providers/index.ts`, and optionally
 put its id in `DUB_SUBS_PROVIDERS`. Default order when the env is unset:
 
-`subvault → opensubtitles → subdl → english-script`
+`subdl → opensubtitles`
+
+If a provider is unavailable (`isAvailable` false) or `fetch` throws, the next
+one in the chain is tried; only after all fail does the download error out.
 
 ### 1. Community / official EN dialogue CC (best text)
 
@@ -47,10 +50,9 @@ Closed captions written for the English script (hearing-impaired / SDH preferred
 
 | Source | Notes |
 |--------|--------|
-| **SubVault / Gestdown** (`subvault`, no API key) | Addic7ed + SuperSubtitles aggregator; rate-limited (429), no daily download quota |
-| OpenSubtitles REST (`OPENSUBTITLES_API_KEY`) | Prefer `hearing_impaired`, filenames with `sdh` / `dub` |
-| SubDL (`SUBDL_API_KEY`) | Same scoring; `hi=1` first |
-| Sibling `english/scripts/subtitles/download.py` (`english-script`) | Uses that repo’s API keys; result is then stored in Postgres |
+| SubDL (`SUBDL_API_KEY`) | Prefer `hi=1`; filenames with `sdh` / `dub` |
+| OpenSubtitles REST (`OPENSUBTITLES_API_KEY`) | Same scoring; `hearing_impaired` preferred |
+| Sibling `english/scripts/subtitles/download.py` (`english-script`) | Opt-in via `DUB_SUBS_PROVIDERS`; uses that repo’s API keys |
 
 Timing can drift vs HiAnime cuts (different intro length). Text quality is usually best when the release matches.
 
@@ -73,8 +75,8 @@ Not automated in this repo.
 
 1. **DB hit** — existing `English (dub)` / `English (sub)` row for the episode
 2. Else download via `fetchDubDialogueSubtitles` / HiAnime softsubs:
-   - SubVault → OpenSubtitles → SubDL → `english` `download.py`
-   - Order override: `DUB_SUBS_PROVIDERS=subvault,opensubtitles,...`
+   - SubDL → OpenSubtitles (next provider on failure)
+   - Order override: `DUB_SUBS_PROVIDERS=subdl,opensubtitles,...`
 3. Insert into Postgres and serve via `/api/anime/subs/:id`
 
 ani.pm is **out** of this chain; restore only via the backup script above.

@@ -99,7 +99,7 @@ export async function ensureEnglishSubSubtitles(
 /**
  * Ensure full English dialogue captions matching the episode audio:
  * - sub → ZokoAnime sub-embed softsubs (JP audio timing)
- * - dub → SubVault / OpenSubtitles / SubDL download into DB
+ * - dub → SubDL / OpenSubtitles download into DB
  */
 export async function ensureModeSubtitles(
   episodeFileId: number,

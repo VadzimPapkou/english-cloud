@@ -19,8 +19,9 @@ export { cleanShowQuery, parseSeasonFromTitle } from "@/lib/anime/subs/util";
  * Download English dialogue captions timed for the **dub** audio track.
  * Caller (`ensureModeSubtitles`) persists into Postgres; reuse DB rows first.
  *
- * Providers run in order from `resolveDubSubsProviders()` (SubVault first by
- * default). Override with `DUB_SUBS_PROVIDERS=subvault,opensubtitles,...`.
+ * Providers run in order from `resolveDubSubsProviders()` (SubDL →
+ * OpenSubtitles by default). On failure the next provider is tried. Override
+ * with `DUB_SUBS_PROVIDERS=subdl,opensubtitles`.
  */
 export async function fetchDubDialogueSubtitles(input: {
   title: string;
