@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAnkiBridgeOptional } from "@/components/anki-bridge-provider";
+import { deleteCardFromAnki, pushOrQueueCard } from "@/lib/anki/push";
 import { extractContextClip } from "@/lib/context-clip";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
@@ -34,6 +36,7 @@ async function postStatus(lemma: string, status: UserWordStatus | "clear") {
 export function useVideoSession() {
   const videoUrlRef = useRef<string | null>(null);
   const lookupRef = useRef<Record<string, LookupResult>>({});
+  const anki = useAnkiBridgeOptional();
 
   const [cues, setCues] = useState<VttCue[]>([]);
   const [lookup, setLookup] = useState<Record<string, LookupResult>>({});
@@ -187,23 +190,60 @@ export function useVideoSession() {
           const data = await res.json();
           if (!res.ok || !data.ok) {
             toast.error(data.error || "create card failed", { id: pending });
-          } else if (data.translationWarning) {
-            toast.warning(`Card created for “${lemma}”`, {
+            applyLocalStatus(lemma, "learning", "learning", {
+              anki_note_id: null,
+            });
+            return;
+          }
+
+          // Deck comes from localStorage via pushOrQueueCard → ankiDeck().
+          // Never pass data.deck — API used to return server ANKI_DECK.
+          const pushed = await pushOrQueueCard({
+            lemma: data.lemma || lemma,
+            model: data.model,
+            fields: data.fields || {},
+            media: data.media || [],
+            tags: data.tags,
+          });
+          await anki?.refreshQueue();
+
+          if (!pushed.ok) {
+            toast.error(pushed.error || "Anki write failed", { id: pending });
+            applyLocalStatus(lemma, "learning", "learning", {
+              anki_note_id: null,
+            });
+            return;
+          }
+
+          if (pushed.queued) {
+            toast.message(`Queued “${lemma}” for Anki`, {
               id: pending,
-              description: String(data.translationWarning),
+              description:
+                "AnkiConnect offline — card waits in Profile until Anki is open",
+            });
+            applyLocalStatus(lemma, "learning", "learning", {
+              anki_note_id: null,
             });
           } else {
-            toast.success(
-              data.contextAudio
-                ? `Card created for “${lemma}” · with clip`
-                : `Card created for “${lemma}”`,
-              { id: pending },
-            );
+            await fetch("/api/words/status", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                lemma,
+                status: "learning",
+                anki_note_id: pushed.noteId,
+              }),
+            });
+            toast.success(`Card added to “${pushed.deck}”`, {
+              id: pending,
+              description: data.contextAudio
+                ? `“${lemma}” · with clip`
+                : `“${lemma}”`,
+            });
+            applyLocalStatus(lemma, "learning", "learning", {
+              anki_note_id: pushed.noteId,
+            });
           }
-          applyLocalStatus(lemma, "learning", "learning", {
-            anki_note_id:
-              data.note_id ?? lookupRef.current[lemma]?.anki_note_id ?? null,
-          });
         } catch (err) {
           toast.error(
             err instanceof Error ? err.message : "create card failed",
@@ -220,13 +260,10 @@ export function useVideoSession() {
           previous?.highlight ?? "learning",
           { anki_note_id: null, anki_interval: null },
         );
-        const res = await fetch("/api/cards/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lemma, note_id: noteId }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
+
+        const ankiDel = await deleteCardFromAnki({ lemma, noteId });
+        await anki?.refreshQueue();
+        if (!ankiDel.ok) {
           applyLocalStatus(
             lemma,
             previous?.status ?? "learning",
@@ -236,7 +273,18 @@ export function useVideoSession() {
               anki_interval: previous?.anki_interval ?? null,
             },
           );
-          toast.error(data.error || "delete card failed");
+          toast.error(ankiDel.error || "delete card failed");
+          return;
+        }
+
+        const res = await fetch("/api/cards/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lemma }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          toast.error(data.error || "failed to clear note link");
           return;
         }
         toast.success(`Card deleted for “${lemma}”`);
@@ -297,7 +345,7 @@ export function useVideoSession() {
         });
       },
     }),
-    [applyLocalStatus, refreshLemma, undoStatusChange],
+    [anki, applyLocalStatus, refreshLemma, undoStatusChange],
   );
 
   const openFromSources = useCallback(

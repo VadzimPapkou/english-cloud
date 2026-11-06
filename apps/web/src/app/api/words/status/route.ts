@@ -25,10 +25,23 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+  const noteIdRaw = body.anki_note_id ?? body.note_id ?? body.noteId;
+  const ankiNoteId =
+    noteIdRaw == null || noteIdRaw === ""
+      ? undefined
+      : Number(noteIdRaw);
+  if (ankiNoteId != null && !Number.isFinite(ankiNoteId)) {
+    return NextResponse.json(
+      { ok: false, error: "invalid anki_note_id" },
+      { status: 400 },
+    );
+  }
+
   await setWordStatus(
     user.id,
     lemma,
     status as "ignored" | "learning" | "known",
+    ankiNoteId,
   );
   return NextResponse.json({ ok: true });
 }

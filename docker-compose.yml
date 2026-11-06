@@ -55,6 +55,8 @@ services:
       anki-sync:
         condition: service_started
 
+  # Optional legacy: headless Anki + syncserver. Card create uses the user's
+  # desktop AnkiConnect from the browser; these services are not required.
   web:
     build:
       context: .
@@ -62,12 +64,15 @@ services:
     environment:
       DATABASE_URL: postgres://english:english@postgres:5432/english
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-me-32chars}
-      ANKI_CONNECT_URL: http://anki:8765
+      ANKI_CONNECT_URL: ${ANKI_CONNECT_URL:-http://127.0.0.1:8765}
+      NEXT_PUBLIC_ANKI_CONNECT_URL: ${NEXT_PUBLIC_ANKI_CONNECT_URL:-http://127.0.0.1:8765}
       ANKI_SYNC_PUBLIC_URL: ${ANKI_SYNC_PUBLIC_URL:-http://localhost:8080/}
       ANKI_SYNC_USER: admin
       ANKI_SYNC_PASS: admin
       ANKI_DECK: ${ANKI_DECK:-English::Cloud}
+      NEXT_PUBLIC_ANKI_DECK: ${ANKI_DECK:-English::Cloud}
       ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
+      NEXT_PUBLIC_ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       PROJECT_ROOT: /app
@@ -81,8 +86,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      anki:
-        condition: service_started
 
 volumes:
   postgres_data:

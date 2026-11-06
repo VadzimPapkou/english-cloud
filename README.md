@@ -1,34 +1,40 @@
 # English Cloud
 
-Cloud MVP for English vocab learning: Postgres vocab DB, self-hosted Anki sync (`admin`/`admin`), headless AnkiConnect, and a Next.js app with **/videos** and **/anki** routes.
+Cloud MVP for English vocab learning: Postgres vocab DB, Next.js **/videos** + **/anki**, and **browser → AnkiConnect** card create (with an IndexedDB queue when Anki is closed).
 
 ## Stack
 
 | Service | Role |
 |---------|------|
-| `postgres` | users, words, user_words, media, sync_events |
-| `anki-sync` | Anki syncserver (`SYNC_USER1=admin:admin`) |
-| `anki` | headless collection + AnkiConnect on `:8765` |
+| `postgres` | users, words, user_words (status + optional `anki_note_id`) |
 | `web` | Next.js app (`admin` / `admin`) on `:3000` |
+| Anki Desktop + AnkiConnect | on your machine (`:8765`) — where notes actually live |
+
+Optional (legacy / self-host sync only): `anki-sync` and headless `anki` Docker services. The web app no longer requires them to create cards.
 
 ## Quick start
 
 ```bash
 cp .env.example .env
 # set GROQ_API_KEY in .env (AI RU glosses on card create)
-docker compose up --build
+docker compose up --build postgres web
+# or full compose; anki containers are unused by the new card path
 ```
 
 Open http://localhost:3000 and sign in with **admin / admin**.
 
-Card create pulls Cambridge fields, then calls **Groq** for AI Russian glosses only (appended under an `AI` heading in Translation). No Cursor skills / mnemonics.
+### AnkiConnect (required for cards)
+
+1. Install add-on `2055492159`, restart Anki.
+2. Tools → Add-ons → AnkiConnect → Config — paste the JSON from the **/anki** page (includes `http://localhost:3000`), restart Anki.
+3. Keep Anki open. Offline cards wait in **Profile** (IndexedDB) until Connect is back.
 
 ### Local web (without full compose)
 
 ```bash
-# start at least postgres (+ anki services if you need sync)
+# start postgres
 npm run web:install
-npm run migrate          # schema
+npm run migrate
 npm run dev
 ```
 
@@ -36,8 +42,8 @@ npm run dev
 
 - **Video** — browse anime via **AniList** (search + filters). Streams: in-process providers (vendored Anivexa sources under `apps/web/src/lib/anime/vendor/anivexa`), tried in order until one returns playable HLS/MP4. Proxy `.m3u8`/`.ts` through Next.js. Unused episode rows expire after `ANIME_CACHE_TTL_HOURS` (default 2h); subtitle rows persist. **Dub** captions: AniList→IMDb/TVDB, then SubVault → SubDL → OpenSubtitles. Notes: `docs/anime-dub-subs.md`, `docs/anime-stream-proxy.md`.
 - **/videos** — hub cards → `/videos/anime`, `/videos/upload`; watch at `/videos/anime/[season]/[ep]`.
-- **/anki** — sync URL + `admin`/`admin`, AnkiConnect status, force sync.
-  In Anki’s login dialog the first field is labeled **Email / AnkiWeb ID** — type `admin` there (not a real email). Sync server must be running (`docker compose up anki-sync` or `npm run anki:syncserver`).
+- **/anki** — AnkiConnect status, setup steps, flush queue.
+- **/profile** — CEFR base level + offline Anki card queue (IndexedDB).
 
 ## Cloud Agent
 

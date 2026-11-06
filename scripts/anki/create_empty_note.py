@@ -3,13 +3,11 @@
 
 Usage (from repo root):
   python3 scripts/anki/create_empty_note.py --lemma huddle [--context "..."] [--user Default]
-  python3 scripts/anki/create_empty_note.py --lemma huddle \\
-    --context "..." --context-audio /tmp/clip.wav
+  python3 scripts/anki/create_empty_note.py --lemma huddle --payload-only
   npm run anki:create -- --lemma huddle
 
-Fills Word, Phonetic, Sound, Definitions, Examples, Translation
-(Cambridge RU + Groq AI glosses). Optional Context text + audio clip;
-Groq also fills ContextTranslation (full-sentence RU). Leaves Image / Origin empty.
+Default: writes via AnkiConnect.
+--payload-only: enrich only (no Anki); returns fields + media base64 for the browser client.
 """
 
 from __future__ import annotations
@@ -46,6 +44,11 @@ def _safe_media_name(lemma: str) -> str:
     return f"cambridge_us_{slug}.mp3"
 
 
+def _safe_context_name(lemma: str, ext: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", lemma.strip().lower()).strip("_") or "word"
+    return f"context_{slug}{ext}"
+
+
 def _store_us_audio(ac: AnkiConnect, lemma: str, audio_url: str) -> str:
     data = download_audio(audio_url)
     filename = _safe_media_name(lemma)
@@ -65,20 +68,13 @@ def _find_note_id(ac: AnkiConnect, deck: str, lemma: str) -> int | None:
     return int(found[0]) if found else None
 
 
-def create_empty_note(
+def _enrich(
     lemma: str,
     *,
     context: str = "",
-    context_audio: str | Path | None = None,
-    user: str = "Default",
-    allow_duplicate: bool = False,
     skip_ai: bool = False,
-) -> dict:
-    cfg = get_config()
-    lemma = lemma.strip().lower()
-    if not lemma:
-        raise ValueError("lemma is required")
-
+) -> tuple[dict, list[str], str | None, str]:
+    """Cambridge + Groq → field texts (Sound/Context audio filled by caller)."""
     entry = fetch_entry(lemma)
     definitions = format_definitions(entry.senses)
     examples = format_examples(entry.senses, entry.corpus_examples)
@@ -100,6 +96,136 @@ def create_empty_note(
                     ai_error = f"{ai_error}; sentence: {e}"
                 else:
                     ai_error = str(e)
+
+    translation = merge_translation_with_ai(cambridge_translation, ai_glosses) if ai_glosses else cambridge_translation
+
+    return (
+        {
+            "entry": entry,
+            "definitions": definitions,
+            "examples": examples,
+            "translation": translation,
+            "cambridge_translation": cambridge_translation,
+            "context_translation": context_translation,
+        },
+        ai_glosses,
+        ai_error,
+        context_translation,
+    )
+
+
+def build_payload(
+    lemma: str,
+    *,
+    context: str = "",
+    context_audio: str | Path | None = None,
+    user: str = "Default",
+    skip_ai: bool = False,
+) -> dict:
+    """Enrich without Anki — browser client stores media + addNote."""
+    cfg = get_config()
+    lemma = lemma.strip().lower()
+    if not lemma:
+        raise ValueError("lemma is required")
+
+    enriched, ai_glosses, ai_error, context_translation = _enrich(
+        lemma, context=context, skip_ai=skip_ai
+    )
+    entry = enriched["entry"]
+    us_audio = download_audio(entry.audio_us_url)
+    us_filename = _safe_media_name(lemma)
+
+    media: list[dict] = [
+        {
+            "filename": us_filename,
+            "data": base64.b64encode(us_audio).decode("ascii"),
+            "role": "sound",
+        }
+    ]
+
+    context_filename: str | None = None
+    if context_audio is not None:
+        path = Path(context_audio)
+        if not path.is_file():
+            raise FileNotFoundError(f"context audio not found: {path}")
+        ext = path.suffix.lower() or ".wav"
+        context_filename = _safe_context_name(lemma, ext)
+        media.append(
+            {
+                "filename": context_filename,
+                "data": base64.b64encode(path.read_bytes()).decode("ascii"),
+                "role": "context",
+            }
+        )
+
+    context_html = (
+        compose_context(context, context_filename)
+        if (context.strip() or context_filename)
+        else ""
+    )
+
+    fields = {
+        "Word": lemma,
+        "Phonetic": entry.phonetic_us,
+        "Sound": f"[sound:{us_filename}]",
+        "Definitions": enriched["definitions"],
+        "Examples": enriched["examples"],
+        "Translation": enriched["translation"],
+        "Context": context_html,
+        "ContextTranslation": context_translation,
+        "Image": "",
+        "Origin": "",
+    }
+
+    return {
+        "ok": True,
+        "payload_only": True,
+        "created": False,
+        "note_id": None,
+        "lemma": lemma,
+        "user": user,
+        "deck": cfg["anki_deck"],
+        "model": cfg["anki_model_name"],
+        "fields": fields,
+        "media": media,
+        "tags": ["english-vocab", "cambridge"],
+        "status": "learning",
+        "phonetic": entry.phonetic_us,
+        "audio_url": entry.audio_us_url,
+        "definitions": enriched["definitions"],
+        "examples": enriched["examples"],
+        "translation": enriched["translation"],
+        "translation_ai": ai_glosses or None,
+        "context_translation": context_translation or None,
+        "ai_error": ai_error,
+        "context_audio": context_filename,
+        "source": "cambridge+groq"
+        if (ai_glosses or context_translation)
+        else "cambridge",
+    }
+
+
+def create_empty_note(
+    lemma: str,
+    *,
+    context: str = "",
+    context_audio: str | Path | None = None,
+    user: str = "Default",
+    allow_duplicate: bool = False,
+    skip_ai: bool = False,
+) -> dict:
+    cfg = get_config()
+    lemma = lemma.strip().lower()
+    if not lemma:
+        raise ValueError("lemma is required")
+
+    enriched, ai_glosses, ai_error, context_translation = _enrich(
+        lemma, context=context, skip_ai=skip_ai
+    )
+    entry = enriched["entry"]
+    definitions = enriched["definitions"]
+    examples = enriched["examples"]
+    cambridge_translation = enriched["cambridge_translation"]
 
     ac = AnkiConnect()
     ensure_model(ac)
@@ -251,16 +377,30 @@ def main() -> None:
         action="store_true",
         help="skip Groq AI glosses (Cambridge Translation only)",
     )
+    ap.add_argument(
+        "--payload-only",
+        action="store_true",
+        help="enrich only; return fields+media for browser AnkiConnect (no Anki write)",
+    )
     args = ap.parse_args()
     try:
-        result = create_empty_note(
-            args.lemma,
-            context=args.context,
-            context_audio=args.context_audio,
-            user=args.user,
-            allow_duplicate=args.allow_duplicate,
-            skip_ai=args.skip_ai,
-        )
+        if args.payload_only:
+            result = build_payload(
+                args.lemma,
+                context=args.context,
+                context_audio=args.context_audio,
+                user=args.user,
+                skip_ai=args.skip_ai,
+            )
+        else:
+            result = create_empty_note(
+                args.lemma,
+                context=args.context,
+                context_audio=args.context_audio,
+                user=args.user,
+                allow_duplicate=args.allow_duplicate,
+                skip_ai=args.skip_ai,
+            )
     except (AnkiConnectError, CambridgeError, ValueError, FileNotFoundError) as e:
         print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         sys.exit(1)

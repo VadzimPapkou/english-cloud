@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { AnkiBridgeShell } from "@/components/anki-bridge-shell";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
 
@@ -11,14 +12,16 @@ export default async function AppLayout({
   if (!user) redirect("/login");
 
   return (
-    <AppShell
-      user={{
-        id: user.id,
-        username: user.username,
-        base_level: user.base_level,
-      }}
-    >
-      {children}
-    </AppShell>
+    <AnkiBridgeShell>
+      <AppShell
+        user={{
+          id: user.id,
+          username: user.username,
+          base_level: user.base_level,
+        }}
+      >
+        {children}
+      </AppShell>
+    </AnkiBridgeShell>
   );
 }

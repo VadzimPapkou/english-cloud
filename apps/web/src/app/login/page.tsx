@@ -44,7 +44,7 @@ function LoginForm() {
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-12">
       <p className="text-2xl font-medium tracking-tight">English Cloud</p>
       <p className="mt-2 text-sm text-muted-foreground">
-        Sign in to watch, look up words, and sync Anki cards.
+        Sign in to watch, look up words, and send cards to Anki.
       </p>
       <form
         onSubmit={onSubmit}

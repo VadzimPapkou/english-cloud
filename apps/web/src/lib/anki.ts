@@ -81,6 +81,29 @@ function runPython(script: string, args: string[], timeoutMs = 90000) {
   });
 }
 
+/** Enrich lemma via Cambridge + Groq; no Anki write (browser AnkiConnect). */
+export function createCardPayload(opts: {
+  lemma: string;
+  context?: string;
+  user?: string;
+  contextAudioPath?: string;
+}) {
+  const args = [
+    "--lemma",
+    opts.lemma,
+    "--user",
+    opts.user || "admin",
+    "--payload-only",
+  ];
+  if (opts.context) args.push("--context", opts.context);
+  if (opts.contextAudioPath) {
+    args.push("--context-audio", opts.contextAudioPath);
+  }
+  // Cambridge fetch + Groq glosses can exceed a minute on cold starts.
+  return runPython("create_empty_note.py", args, 120000);
+}
+
+/** @deprecated use createCardPayload — kept for local CLI/scripts */
 export function createEmptyCard(opts: {
   lemma: string;
   context?: string;
@@ -92,7 +115,6 @@ export function createEmptyCard(opts: {
   if (opts.contextAudioPath) {
     args.push("--context-audio", opts.contextAudioPath);
   }
-  // Cambridge fetch + Groq glosses can exceed a minute on cold starts.
   return runPython("create_empty_note.py", args, 120000);
 }
 

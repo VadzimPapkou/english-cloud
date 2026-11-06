@@ -3,9 +3,8 @@ import os from "os";
 import path from "path";
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
-import { createEmptyCard, syncAnki } from "@/lib/anki";
+import { createCardPayload } from "@/lib/anki";
 import { setWordStatus } from "@/lib/db/words";
-import { recordSyncEvent } from "@/lib/db/sync";
 
 export const runtime = "nodejs";
 
@@ -52,7 +51,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await createEmptyCard({
+    const result = await createCardPayload({
       lemma,
       context,
       user: user.username,
@@ -60,48 +59,51 @@ export async function POST(req: Request) {
     });
 
     if (!result.ok) {
-      // degrade: mark learning without note
       await setWordStatus(user.id, lemma, "learning", null);
-      return NextResponse.json({
-        ok: false,
-        error: result.error || "create failed",
-        markedLearning: true,
-      }, { status: 502 });
+      return NextResponse.json(
+        {
+          ok: false,
+          error: result.error || "enrich failed",
+          markedLearning: true,
+        },
+        { status: 502 },
+      );
     }
 
     const data = result.data as {
-      note_id?: number;
-      created?: boolean;
       lemma?: string;
-      context_audio?: string | null;
+      deck?: string;
+      model?: string;
+      fields?: Record<string, string>;
+      media?: Array<{ filename: string; data: string; role: string }>;
+      tags?: string[];
       context_translation?: string | null;
       ai_error?: string | null;
+      context_audio?: string | null;
     };
-    await setWordStatus(user.id, lemma, "learning", data?.note_id ?? null);
 
-    const sync = await syncAnki();
-    await recordSyncEvent(
-      "after-card-create",
-      sync.ok ? "ok" : "error",
-      sync.ok ? JSON.stringify(sync.result ?? null) : sync.error,
-    ).catch(() => {});
+    // Learning in app DB; note id is set by the browser after AnkiConnect write.
+    await setWordStatus(user.id, lemma, "learning", null);
 
     const contextTranslation = data?.context_translation || null;
+    // Groq is optional — missing key is not a create failure. Only surface
+    // non-key AI errors (rate limit, bad response, etc.).
+    const aiError = String(data?.ai_error || "");
     const translationWarning =
-      context && !contextTranslation
-        ? data?.ai_error ||
-          "sentence translation missing (check GROQ_API_KEY)"
-        : data?.ai_error || null;
+      aiError && !/GROQ_API_KEY/i.test(aiError) ? aiError : null;
 
     return NextResponse.json({
       ok: true,
-      ...data,
+      lemma: data?.lemma || lemma.toLowerCase(),
+      // Deck is chosen in the browser (localStorage) — do not send server ANKI_DECK.
+      model: data?.model,
+      fields: data?.fields || {},
+      media: data?.media || [],
+      tags: data?.tags || ["english-vocab", "cambridge"],
       status: "learning",
       contextAudio: data?.context_audio || null,
       contextTranslation,
       translationWarning,
-      synced: sync.ok,
-      syncError: sync.ok ? undefined : sync.error,
     });
   } finally {
     if (contextAudioPath) {

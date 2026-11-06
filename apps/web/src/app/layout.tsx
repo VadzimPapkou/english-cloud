@@ -12,7 +12,7 @@ const sans = Google_Sans({
 
 export const metadata: Metadata = {
   title: "English Cloud",
-  description: "Cloud vocab + video + Anki sync MVP",
+  description: "Cloud vocab + video + AnkiConnect MVP",
 };
 
 export default function RootLayout({

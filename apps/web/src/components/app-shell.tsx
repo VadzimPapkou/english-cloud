@@ -16,7 +16,7 @@ const NAV: { href: string; label: string; match: (path: string) => boolean }[] =
     },
     {
       href: "/anki",
-      label: "Anki sync",
+      label: "Anki",
       match: (path) => path === "/anki" || path.startsWith("/anki/"),
     },
   ];
