@@ -36,7 +36,6 @@ export function VideosHubSkeleton() {
 export function AnimeSearchSkeleton() {
   return (
     <section className="flex flex-col gap-5" aria-busy aria-label="Loading">
-      <CrumbSkeleton />
       <div className="space-y-2">
         <Skeleton className="h-6 w-20" />
         <Skeleton className="h-3.5 w-56" />
@@ -142,26 +141,36 @@ export function WatchPageSkeleton() {
 export function UploadPageSkeleton() {
   return (
     <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
-      <CrumbSkeleton />
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-3.5 w-64 max-w-full" />
+      <div className="flex w-full flex-col gap-8">
+        <div className="flex max-w-xl flex-col gap-4">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-3.5 w-64 max-w-full" />
+          </div>
+          <div className="space-y-4 rounded-xl bg-secondary/60 p-5 sm:p-6">
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-12" />
+              <Skeleton className="h-9 w-full rounded-lg" />
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-9 w-full rounded-lg" />
+            </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-3.5 w-20" />
+              <Skeleton className="h-9 w-full rounded-lg" />
+            </div>
+            <Skeleton className="h-9 w-28 rounded-full" />
+          </div>
         </div>
-        <div className="space-y-4 rounded-xl bg-secondary/60 p-5 sm:p-6">
-          <div className="space-y-1.5">
-            <Skeleton className="h-3.5 w-12" />
-            <Skeleton className="h-9 w-full rounded-lg" />
-          </div>
-          <div className="space-y-1.5">
-            <Skeleton className="h-3.5 w-16" />
-            <Skeleton className="h-9 w-full rounded-lg" />
-          </div>
-          <div className="space-y-1.5">
-            <Skeleton className="h-3.5 w-20" />
-            <Skeleton className="h-9 w-full rounded-lg" />
-          </div>
-          <Skeleton className="h-9 w-28 rounded-full" />
+        <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="aspect-video w-full rounded-xl" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          ))}
         </div>
       </div>
     </section>

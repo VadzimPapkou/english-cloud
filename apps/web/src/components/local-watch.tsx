@@ -7,7 +7,7 @@ import { EpisodePlayer } from "@/components/episode-player";
 import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
-import { getLocalMedia } from "@/lib/local-media-store";
+import { resolveLocalMedia } from "@/lib/local-media-store";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -27,19 +27,24 @@ export function LocalWatch({ slug }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   const [mediaReady, setMediaReady] = useState(false);
+  const [titleHint, setTitleHint] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setMediaReady(false);
     setBooting(true);
+    setError(null);
     (async () => {
-      const media = getLocalMedia();
-      if (!media) {
-        setError("Nothing to play — open a file from Upload first.");
-        setBooting(false);
-        return;
-      }
       try {
+        const media = await resolveLocalMedia(slug);
+        if (!media) {
+          if (!cancelled) {
+            setError("Nothing to play — open a file from Upload first.");
+            setBooting(false);
+          }
+          return;
+        }
+        if (!cancelled) setTitleHint(media.title);
         await openFromSources({
           videoSrc: media.videoUrl,
           subText: media.subText,
@@ -60,7 +65,7 @@ export function LocalWatch({ slug }: Props) {
     };
   }, [openFromSources, slug]);
 
-  const title = displayTitle || getLocalMedia()?.title || slug;
+  const title = displayTitle || titleHint || slug;
 
   return (
     <section className="flex flex-col gap-4">
