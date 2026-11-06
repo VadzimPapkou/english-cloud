@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { ProfileWordsTable } from "@/components/profile-words-table";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ type Me = {
   id: number;
   username: string;
   base_level: CefrLevel;
+  permissions?: string[];
 };
 
 const LEVEL_SELECTED: Record<CefrLevel, string> = {
@@ -39,7 +41,13 @@ async function readJson(res: Response) {
   }
 }
 
-export function ProfileSettings({ user }: { user: Me }) {
+export function ProfileSettings({
+  user,
+  canAccessAdmin = false,
+}: {
+  user: Me;
+  canAccessAdmin?: boolean;
+}) {
   const router = useRouter();
   const [baseLevel, setBaseLevel] = useState<CefrLevel>(user.base_level);
   const [saving, setSaving] = useState(false);
@@ -155,6 +163,27 @@ export function ProfileSettings({ user }: { user: Me }) {
       </div>
 
       <ProfileWordsTable />
+
+      {canAccessAdmin ? (
+        <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+          <div className="flex flex-col gap-1">
+            <Label>Admin</Label>
+            <p className="text-sm text-muted-foreground">
+              Operator tools: vocabulary seed and related actions.
+            </p>
+          </div>
+          <Link
+            href="/admin"
+            className={cn(
+              "inline-flex h-8 w-fit items-center justify-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm font-medium transition-colors",
+              "hover:bg-muted hover:text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            )}
+          >
+            <Shield className="size-4" />
+            Open admin
+          </Link>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">

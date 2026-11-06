@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { ProfileSettings } from "@/components/profile-settings";
-import { requireUser } from "@/lib/auth";
+import { requireUserWithPermissions } from "@/lib/auth";
+import { Permission } from "@/lib/permissions";
 
 export const metadata: Metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
-  const user = await requireUser();
+  const user = await requireUserWithPermissions();
   if (!user) return null;
 
   return (
@@ -15,7 +16,9 @@ export default async function ProfilePage() {
           id: user.id,
           username: user.username,
           base_level: user.base_level,
+          permissions: user.permissions,
         }}
+        canAccessAdmin={user.permissions.includes(Permission.AdminAccess)}
       />
     </section>
   );

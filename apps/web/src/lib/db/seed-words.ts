@@ -1,13 +1,15 @@
 /**
  * Idempotent seed of `words` from data/words/cefr-lemmas.csv.
  *
+ * Default: INSERT … ON CONFLICT (lemma) DO NOTHING (add missing lemmas only).
+ *
  * Usage:
- *   npm run seed:words
+ *   npm run seed:words                 # insert-if-not-exists per lemma
  *   npm run seed:words -- --if-empty   # no-op when words already has rows
  *   npm run seed:words -- --replace    # truncate words, then load CSV
  *   DATABASE_URL=... npm run seed:words -- --csv /path/to/cefr-lemmas.csv
  *
- * `npm run migrate` also seeds when the table is empty (same as docker entrypoint).
+ * `npm run migrate` seeds when the table is empty.
  */
 import fs from "fs";
 import path from "path";
@@ -28,20 +30,24 @@ export type WordRow = {
 export type SeedWordsOptions = {
   csv?: string;
   replace?: boolean;
-  /** Skip upsert when `words` already has rows (unless replace). */
+  /** Skip when `words` already has rows (unless replace). Used by migrate. */
   ifEmpty?: boolean;
   client?: Client;
   databaseUrl?: string;
 };
 
 function projectRoot(): string {
-  if (process.env.PROJECT_ROOT) return path.resolve(process.env.PROJECT_ROOT);
-  const fromCwd = path.resolve(process.cwd(), "../..");
-  const fromFile = path.resolve(__dirname, "../../../../../");
-  for (const dir of [fromCwd, fromFile]) {
+  const candidates = [
+    process.env.PROJECT_ROOT ? path.resolve(process.env.PROJECT_ROOT) : null,
+    path.resolve(process.cwd(), "../.."),
+    path.resolve(process.cwd()),
+    path.resolve(__dirname, "../../../../../"),
+  ].filter(Boolean) as string[];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, "data/words/cefr-lemmas.csv"))) return dir;
     if (fs.existsSync(path.join(dir, "data/words"))) return dir;
   }
-  return fromCwd;
+  return candidates[0] ?? path.resolve(process.cwd(), "../..");
 }
 
 export function defaultCsvPath(): string {
@@ -97,7 +103,11 @@ export function parseCsv(text: string): WordRow[] {
   return out;
 }
 
-async function upsertBatch(client: Client, rows: WordRow[]) {
+async function insertBatch(
+  client: Client,
+  rows: WordRow[],
+  mode: "if-not-exists" | "upsert",
+) {
   if (rows.length === 0) return;
   const lemmas = rows.map((r) => r.lemma);
   const cefrs = rows.map((r) => r.cefr);
@@ -106,17 +116,22 @@ async function upsertBatch(client: Client, rows: WordRow[]) {
   const sources = rows.map((r) => r.source);
   const poses = rows.map((r) => r.pos);
 
+  const onConflict =
+    mode === "upsert"
+      ? `ON CONFLICT (lemma) DO UPDATE SET
+           cefr = EXCLUDED.cefr,
+           freq_rank = EXCLUDED.freq_rank,
+           freq_count = EXCLUDED.freq_count,
+           source = EXCLUDED.source,
+           pos = EXCLUDED.pos`
+      : `ON CONFLICT (lemma) DO NOTHING`;
+
   await client.query(
     `INSERT INTO words (lemma, cefr, freq_rank, freq_count, source, pos)
      SELECT * FROM UNNEST(
        $1::text[], $2::text[], $3::int[], $4::int[], $5::text[], $6::text[]
      )
-     ON CONFLICT (lemma) DO UPDATE SET
-       cefr = EXCLUDED.cefr,
-       freq_rank = EXCLUDED.freq_rank,
-       freq_count = EXCLUDED.freq_count,
-       source = EXCLUDED.source,
-       pos = EXCLUDED.pos`,
+     ${onConflict}`,
     [lemmas, cefrs, ranks, counts, sources, poses],
   );
 }
@@ -166,16 +181,19 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
       return { seeded: false, total: n, skipped: "already populated" };
     }
 
+    const mode = replace ? "upsert" : "if-not-exists";
     await client.query("BEGIN");
     try {
       if (replace) {
         await client.query("TRUNCATE words");
-        console.log("truncated words");
+        console.log("truncate words");
       }
       for (let i = 0; i < rows.length; i += BATCH) {
-        await upsertBatch(client, rows.slice(i, i + BATCH));
+        await insertBatch(client, rows.slice(i, i + BATCH), mode);
         if ((i / BATCH) % 20 === 0) {
-          console.log(`upserted ${Math.min(i + BATCH, rows.length)} / ${rows.length}`);
+          console.log(
+            `inserted ${Math.min(i + BATCH, rows.length)} / ${rows.length} (${mode})`,
+          );
         }
       }
       await client.query("COMMIT");

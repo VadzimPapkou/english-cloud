@@ -1,0 +1,20 @@
+---
+description: Docker is scaffolding for possible future hosting — do not put app logic there
+alwaysApply: true
+---
+
+# Docker: no app logic for now
+
+`docker/`, `docker-compose.yml`, and container entrypoints are kept for **possible future** self-host / container deploys. Production today is **Vercel + Neon** (Next.js, not Docker).
+
+## Do not
+
+- Put migrate, seed, bootstrap, cron, or other app workflows in `docker/web/entrypoint.sh` or Docker-only scripts as the primary path
+- Expand Docker bootstrap / seed logic “so prod works”
+- Assume container start runs on Vercel
+
+## Do
+
+- Keep Docker files minimal: build image + start the Next server
+- Put schema migrate / vocabulary seed in the Next app (CLI, `/admin` + permissions, or authenticated API) so they work on Vercel
+- Only grow Docker when we deliberately move hosting to containers
