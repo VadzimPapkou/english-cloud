@@ -13,3 +13,4 @@ tmp/anime-cache/
 apps/web/.next/
 apps/web/node_modules/
 scripts/anime/node_modules/
+tmp
