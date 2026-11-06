@@ -1,22 +1,19 @@
 /**
  * Idempotent seed of `words` from data/words/cefr-lemmas.csv.
  *
- * Default (migrate / docker): replace when CSV hash ≠ data_seeds.words version
- * (or table empty). Same CSV → skip.
- *
  * Usage:
- *   npm run seed:words                 # versioned replace-if-needed
- *   npm run seed:words -- --replace    # always truncate + load
- *   npm run seed:words -- --if-empty   # only when words is empty
- *   SEED_WORDS=1 …                     # force replace (ignore version)
+ *   npm run seed:words
+ *   npm run seed:words -- --if-empty   # no-op when words already has rows
+ *   npm run seed:words -- --replace    # truncate words, then load CSV
+ *   DATABASE_URL=... npm run seed:words -- --csv /path/to/cefr-lemmas.csv
+ *
+ * `npm run migrate` also seeds when the table is empty (same as docker entrypoint).
  */
-import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 import { Client } from "pg";
 
 const BATCH = 500;
-const SEED_NAME = "words";
 const CEFR = new Set(["A1", "A2", "B1", "B2", "C1", "C2"]);
 
 export type WordRow = {
@@ -31,13 +28,8 @@ export type WordRow = {
 export type SeedWordsOptions = {
   csv?: string;
   replace?: boolean;
-  /** Skip when words already has rows (legacy; prefer versioned default). */
+  /** Skip upsert when `words` already has rows (unless replace). */
   ifEmpty?: boolean;
-  /**
-   * Replace when CSV content hash differs from data_seeds (default true for migrate).
-   * Set false only with --if-empty for empty-only behavior.
-   */
-  ifNeeded?: boolean;
   client?: Client;
   databaseUrl?: string;
 };
@@ -56,21 +48,15 @@ export function defaultCsvPath(): string {
   return path.join(projectRoot(), "data/words/cefr-lemmas.csv");
 }
 
-export function csvVersion(csvBytes: Buffer | string): string {
-  return createHash("sha256").update(csvBytes).digest("hex").slice(0, 16);
-}
-
 function parseArgs(argv: string[]): SeedWordsOptions {
-  const opts: SeedWordsOptions = { ifNeeded: true };
+  const opts: SeedWordsOptions = {};
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--csv" && argv[i + 1]) {
       opts.csv = path.resolve(argv[++i]);
     } else if (argv[i] === "--replace") {
       opts.replace = true;
-      opts.ifNeeded = false;
     } else if (argv[i] === "--if-empty") {
       opts.ifEmpty = true;
-      opts.ifNeeded = false;
     }
   }
   return opts;
@@ -111,18 +97,15 @@ export function parseCsv(text: string): WordRow[] {
   return out;
 }
 
-async function ensureDataSeedsTable(client: Client) {
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS data_seeds (
-      name TEXT PRIMARY KEY,
-      version TEXT NOT NULL,
-      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-}
-
 async function upsertBatch(client: Client, rows: WordRow[]) {
   if (rows.length === 0) return;
+  const lemmas = rows.map((r) => r.lemma);
+  const cefrs = rows.map((r) => r.cefr);
+  const ranks = rows.map((r) => r.freq_rank);
+  const counts = rows.map((r) => r.freq_count);
+  const sources = rows.map((r) => r.source);
+  const poses = rows.map((r) => r.pos);
+
   await client.query(
     `INSERT INTO words (lemma, cefr, freq_rank, freq_count, source, pos)
      SELECT * FROM UNNEST(
@@ -134,29 +117,20 @@ async function upsertBatch(client: Client, rows: WordRow[]) {
        freq_count = EXCLUDED.freq_count,
        source = EXCLUDED.source,
        pos = EXCLUDED.pos`,
-    [
-      rows.map((r) => r.lemma),
-      rows.map((r) => r.cefr),
-      rows.map((r) => r.freq_rank),
-      rows.map((r) => r.freq_count),
-      rows.map((r) => r.source),
-      rows.map((r) => r.pos),
-    ],
+    [lemmas, cefrs, ranks, counts, sources, poses],
   );
 }
 
 export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
   seeded: boolean;
   total: number;
-  version?: string;
   skipped?: string;
 }> {
   const csv = opts.csv || defaultCsvPath();
-  const forceEnv =
-    process.env.SEED_WORDS === "1" || process.env.SEED_WORDS === "true";
-  const replace = Boolean(opts.replace) || forceEnv;
+  const replace = Boolean(opts.replace);
   const ifEmpty = Boolean(opts.ifEmpty);
-  const ifNeeded = opts.ifNeeded !== false && !ifEmpty;
+  const force =
+    process.env.SEED_WORDS === "1" || process.env.SEED_WORDS === "true";
 
   if (!fs.existsSync(csv)) {
     throw new Error(
@@ -164,9 +138,7 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
     );
   }
 
-  const csvBytes = fs.readFileSync(csv);
-  const version = csvVersion(csvBytes);
-  const rows = parseCsv(csvBytes.toString("utf8"));
+  const rows = parseCsv(fs.readFileSync(csv, "utf8"));
   if (rows.length === 0) throw new Error(`no rows parsed from ${csv}`);
 
   const ownsClient = !opts.client;
@@ -181,39 +153,24 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
   if (ownsClient) await client.connect();
 
   try {
-    await ensureDataSeedsTable(client);
     const before = await client.query("SELECT COUNT(*)::int AS n FROM words");
     const n = before.rows[0].n as number;
-    const prev = await client.query(
-      `SELECT version FROM data_seeds WHERE name = $1`,
-      [SEED_NAME],
-    );
-    const applied = (prev.rows[0]?.version as string | undefined) ?? null;
-
     console.log("csv", csv);
     console.log("rows", rows.length);
-    console.log("version", version, "applied", applied);
-    console.log("replace", replace, "ifNeeded", ifNeeded, "ifEmpty", ifEmpty);
+    console.log("replace", replace);
+    console.log("ifEmpty", ifEmpty);
     console.log("words before", n);
 
-    if (ifEmpty && !replace && n > 0) {
+    if (ifEmpty && !replace && !force && n > 0) {
       console.log("words seed skipped: already", n);
-      return { seeded: false, total: n, version, skipped: "already populated" };
+      return { seeded: false, total: n, skipped: "already populated" };
     }
-
-    if (ifNeeded && !replace && n > 0 && applied === version) {
-      console.log("words seed skipped: version match", version);
-      return { seeded: false, total: n, version, skipped: "version match" };
-    }
-
-    // Version mismatch / first seed / force: full replace so junk lemmas drop.
-    const doTruncate = replace || ifNeeded || n === 0;
 
     await client.query("BEGIN");
     try {
-      if (doTruncate) {
+      if (replace) {
         await client.query("TRUNCATE words");
-        console.log("truncate words");
+        console.log("truncated words");
       }
       for (let i = 0; i < rows.length; i += BATCH) {
         await upsertBatch(client, rows.slice(i, i + BATCH));
@@ -221,14 +178,6 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
           console.log(`upserted ${Math.min(i + BATCH, rows.length)} / ${rows.length}`);
         }
       }
-      await client.query(
-        `INSERT INTO data_seeds (name, version, applied_at)
-         VALUES ($1, $2, NOW())
-         ON CONFLICT (name) DO UPDATE SET
-           version = EXCLUDED.version,
-           applied_at = NOW()`,
-        [SEED_NAME, version],
-      );
       await client.query("COMMIT");
     } catch (e) {
       await client.query("ROLLBACK");
@@ -244,7 +193,7 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
       "by_cefr",
       Object.fromEntries(after.rows.map((r) => [r.cefr, r.n])),
     );
-    return { seeded: true, total: total.rows[0].n as number, version };
+    return { seeded: true, total: total.rows[0].n as number };
   } finally {
     if (ownsClient) await client.end();
   }
