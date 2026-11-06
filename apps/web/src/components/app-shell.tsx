@@ -43,8 +43,8 @@ export function AppShell({
   const initial = user.username.slice(0, 1).toUpperCase();
 
   return (
-    <div className="flex min-h-full w-full flex-col bg-background">
-      <header className="sticky top-0 z-40 grid h-14 w-full shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background/95 px-3 backdrop-blur-md sm:px-6">
+    <div className="flex min-h-full w-full flex-col">
+      <header className="fixed inset-x-0 top-0 z-40 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/50 bg-[color-mix(in_oklab,var(--background)_55%,transparent)] px-3 backdrop-blur-[20px] backdrop-saturate-150 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 justify-self-start">
           <Link
             href="/videos"
@@ -111,7 +111,7 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 overflow-x-hidden pb-6">
+      <main className="min-w-0 flex-1 overflow-x-hidden pb-6 pt-14">
         <div className="mx-auto w-full max-w-[var(--yt-watch-max)] px-3 pt-3 sm:px-6 sm:pt-4">
           {children}
         </div>

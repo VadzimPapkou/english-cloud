@@ -303,14 +303,24 @@ export function useVideoSession() {
   const openFromSources = useCallback(
     async (opts: {
       videoSrc: string;
-      subText: string;
-      subName: string;
+      /** Omit or leave empty to open video without a transcript. */
+      subText?: string | null;
+      subName?: string;
       episodeTitle: string;
       revokeObjectUrl?: boolean;
+      /** When false (default), empty parsed cues are an error. */
+      allowEmptySubtitles?: boolean;
     }) => {
-      const nextCues = parseSubtitleFile(opts.subText, opts.subName);
-      if (nextCues.length === 0) {
-        throw new Error("No subtitle cues found in the file");
+      const raw = opts.subText?.trim() ?? "";
+      const nextCues = raw
+        ? parseSubtitleFile(raw, opts.subName || "subs.vtt")
+        : [];
+      if (nextCues.length === 0 && !opts.allowEmptySubtitles) {
+        throw new Error(
+          raw
+            ? "No subtitle cues found in the file"
+            : "No subtitles available",
+        );
       }
 
       if (

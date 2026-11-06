@@ -95,12 +95,15 @@ export function EpisodePlayerSkeleton({ className }: { className?: string }) {
             <Skeleton className="h-3 w-12" />
             <Skeleton className="ml-auto h-3 w-24" />
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3 pt-0">
-            {Array.from({ length: 10 }, (_, i) => (
-              <div key={i} className="flex gap-2">
-                <Skeleton className="mt-0.5 h-3 w-10 shrink-0" />
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden p-2 pt-0">
+            {Array.from({ length: 7 }, (_, i) => (
+              <div
+                key={i}
+                className="flex min-h-0 flex-1 items-start gap-3 rounded-lg px-2.5 py-2"
+              >
+                <Skeleton className="mt-1 h-3 w-10 shrink-0" />
                 <Skeleton
-                  className="h-3 flex-1"
+                  className="h-full min-h-0 flex-1 rounded-md"
                   style={{ maxWidth: `${68 + ((i * 17) % 28)}%` }}
                 />
               </div>

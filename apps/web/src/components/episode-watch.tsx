@@ -61,6 +61,8 @@ export function EpisodeWatch({
     "loading" | "subs" | "ready" | "error"
   >("loading");
   const [error, setError] = useState<string | null>(null);
+  /** Why the transcript is empty — video still plays. */
+  const [subtitleNotice, setSubtitleNotice] = useState<string | null>(null);
   /** True once HLS/video has buffered enough — skeleton stays until then. */
   const [mediaReady, setMediaReady] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -81,31 +83,63 @@ export function EpisodeWatch({
     async (item: CacheItem) => {
       if (!item.videoUrl) throw new Error("Video URL missing");
       setPhase("subs");
-      const subsRes = await fetch(`/api/anime/cache/${item.id}/subs?ensure=1`);
-      const subsData = await subsRes.json();
-      if (!subsRes.ok || !subsData.ok) {
-        throw new Error(subsData.error || "Failed to load subtitles");
+      const episodeTitle = `${item.title} · E${item.episode} (${item.mode})`;
+
+      let subText: string | null = null;
+      let subName = "subs.vtt";
+      let subtitleNotice: string | null = null;
+
+      try {
+        const subsRes = await fetch(
+          `/api/anime/cache/${item.id}/subs?ensure=1`,
+        );
+        const subsData = await subsRes.json();
+        if (!subsRes.ok || !subsData.ok) {
+          throw new Error(subsData.error || "Failed to load subtitles");
+        }
+        if (typeof subsData.fetchError === "string" && subsData.fetchError) {
+          subtitleNotice = subsData.fetchError;
+        }
+        const items = (subsData.items || []) as SubItem[];
+        const want = mode === "dub" ? /english \(dub\)/i : /english \(sub\)/i;
+        const preferred = items.find((s) => want.test(s.label)) || items[0];
+        if (preferred) {
+          const subRes = await fetch(
+            `/api/anime/subs/${preferred.id}?format=json`,
+          );
+          const subData = await subRes.json();
+          if (!subRes.ok || !subData.ok) {
+            throw new Error(subData.error || "Failed to load subtitle content");
+          }
+          subText = subData.item.content as string;
+          subName = `${subData.item.label || "subs"}.vtt`;
+          subtitleNotice = null;
+        } else if (!subtitleNotice) {
+          subtitleNotice = "No English subtitles available for this episode";
+        }
+      } catch (err) {
+        subtitleNotice =
+          err instanceof Error ? err.message : String(err);
       }
-      if (subsData.fetchError) {
-        toast.error(`Subtitles: ${subsData.fetchError}`);
+
+      if (subtitleNotice) {
+        const short =
+          subtitleNotice.length > 220
+            ? `${subtitleNotice.slice(0, 217)}…`
+            : subtitleNotice;
+        toast.message("Playing without subtitles", {
+          description: short,
+        });
       }
-      const items = (subsData.items || []) as SubItem[];
-      const want = mode === "dub" ? /english \(dub\)/i : /english \(sub\)/i;
-      const preferred = items.find((s) => want.test(s.label)) || items[0];
-      if (!preferred) {
-        throw new Error("No subtitles available yet — try again in a moment");
-      }
-      const subRes = await fetch(`/api/anime/subs/${preferred.id}?format=json`);
-      const subData = await subRes.json();
-      if (!subRes.ok || !subData.ok) {
-        throw new Error(subData.error || "Failed to load subtitle content");
-      }
+
+      setSubtitleNotice(subtitleNotice);
       await openFromSources({
         videoSrc: item.videoUrl,
-        subText: subData.item.content as string,
-        subName: `${subData.item.label || "subs"}.vtt`,
-        episodeTitle: `${item.title} · E${item.episode} (${item.mode})`,
+        subText,
+        subName,
+        episodeTitle,
         revokeObjectUrl: false,
+        allowEmptySubtitles: true,
       });
       setPhase("ready");
     },
@@ -147,6 +181,7 @@ export function EpisodeWatch({
     clearPoll();
     clearSession();
     setError(null);
+    setSubtitleNotice(null);
     setMediaReady(false);
     setPhase("loading");
     try {
@@ -238,6 +273,11 @@ export function EpisodeWatch({
                 cues={cues}
                 lookup={lookup}
                 makeActions={makeActions}
+                emptyTranscriptMessage={
+                  subtitleNotice
+                    ? "No English subtitles for this episode. You can still watch the video."
+                    : undefined
+                }
                 revealed={mediaReady}
                 onMediaReady={() => setMediaReady(true)}
               />

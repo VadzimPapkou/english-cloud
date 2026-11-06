@@ -45,6 +45,8 @@ type Props = {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
+  /** Shown in the transcript sidebar when there are no cues. */
+  emptyTranscriptMessage?: string;
   /** Fires once when media has enough data to start playback. */
   onMediaReady?: () => void;
   /** When false, keep buffering but don't enable page hotkeys yet. */
@@ -348,10 +350,12 @@ function CueSidebar({
   cues,
   lookup,
   makeActions,
+  emptyMessage,
 }: {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
+  emptyMessage?: string;
 }) {
   const store = usePlayer();
   // Prefer time-in-render over baking offset into the selector closure.
@@ -391,9 +395,11 @@ function CueSidebar({
       <div className="shrink-0 border-b px-3 py-2.5 text-sm font-medium">
         Transcript · click a word
       </div>
-      <div className="shrink-0">
-        <TranscriptLegend />
-      </div>
+      {cues.length > 0 ? (
+        <div className="shrink-0">
+          <TranscriptLegend />
+        </div>
+      ) : null}
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-col gap-0.5 p-1.5 pt-0">
           {cues.map((cue, i) => (
@@ -431,7 +437,12 @@ function CueSidebar({
             </CueContextMenu>
           ))}
           {cues.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">No cues loaded.</p>
+            <div className="flex flex-col gap-2 p-4 text-sm text-muted-foreground">
+              <p>
+                {emptyMessage ??
+                  "No English subtitles for this episode. You can still watch the video."}
+              </p>
+            </div>
           ) : null}
         </div>
       </ScrollArea>
@@ -445,6 +456,7 @@ function EpisodePlayerInner({
   cues,
   lookup,
   makeActions,
+  emptyTranscriptMessage,
   onMediaReady,
   revealed = true,
 }: Props) {
@@ -623,6 +635,7 @@ function EpisodePlayerInner({
               makeActions={(lemma, cue) =>
                 makeActions(lemma, cues[cue.index] ?? cue)
               }
+              emptyMessage={emptyTranscriptMessage}
             />
           </div>
         </div>

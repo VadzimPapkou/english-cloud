@@ -441,11 +441,7 @@ export function AnimeCatalog() {
                   )}
                 >
                   <div
-                    className={cn(
-                      "relative aspect-[3/4] overflow-hidden rounded-xl bg-secondary",
-                      "transition-[transform,box-shadow] duration-200",
-                      "group-hover:scale-[1.02] group-hover:shadow-md",
-                    )}
+                    className="relative aspect-[3/4] overflow-hidden rounded-xl bg-secondary"
                     style={
                       hit.color
                         ? { backgroundColor: `${hit.color}22` }
@@ -458,7 +454,7 @@ export function AnimeCatalog() {
                         src={hit.coverImage}
                         alt=""
                         loading="lazy"
-                        className="size-full object-cover"
+                        className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : null}
                     {hit.averageScore != null ? (
@@ -468,7 +464,7 @@ export function AnimeCatalog() {
                     ) : null}
                   </div>
                   <div className="min-w-0 px-0.5">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug">
+                    <p className="line-clamp-2 text-sm font-medium leading-snug transition-colors group-hover:text-[#065fd4] dark:group-hover:text-[#3ea6ff]">
                       {hit.title}
                     </p>
                     <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
