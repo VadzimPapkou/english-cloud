@@ -10,9 +10,14 @@ type Me = { id: number; username: string; base_level: string };
 const NAV: { href: string; label: string; match: (path: string) => boolean }[] =
   [
     {
-      href: "/videos",
-      label: "Videos",
-      match: (path) => path === "/videos" || path.startsWith("/videos/"),
+      href: "/anime",
+      label: "Anime",
+      match: (path) => path === "/anime" || path.startsWith("/anime/"),
+    },
+    {
+      href: "/upload",
+      label: "Upload",
+      match: (path) => path === "/upload" || path.startsWith("/upload/"),
     },
     {
       href: "/anki",
@@ -38,7 +43,7 @@ export function AppShell({
       <header className="fixed inset-x-0 top-0 z-40 grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border/50 bg-[color-mix(in_oklab,var(--background)_55%,transparent)] px-3 backdrop-blur-[20px] backdrop-saturate-150 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 justify-self-start">
           <Link
-            href="/videos"
+            href="/anime"
             className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
             English Cloud

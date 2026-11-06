@@ -84,6 +84,53 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Menus / popovers where Space must not toggle playback. */
+function isMenuKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest(
+      [
+        '[role="menu"]',
+        '[role="menuitem"]',
+        '[role="menuitemcheckbox"]',
+        '[role="menuitemradio"]',
+        '[role="listbox"]',
+        '[role="option"]',
+        "[data-slot='context-menu-content']",
+        "[data-slot='dropdown-menu-content']",
+        ".media-menu-popup",
+        ".media-menu-content",
+      ].join(", "),
+    ),
+  );
+}
+
+/**
+ * Video.js skips Space on focused buttons/links (`isInteractiveActivation`).
+ * After clicking fullscreen / controls, focus stays on the button and Space
+ * stops toggling playback — rescue those cases ourselves.
+ */
+function isActivatableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return target.matches(
+    'button, a[href], [role="button"], [role="slider"]',
+  );
+}
+
+function focusPlayerSkin(from: EventTarget | null) {
+  if (!(from instanceof Element)) return;
+  const skin =
+    (from.closest(".media-skin") as HTMLElement | null) ??
+    (document.fullscreenElement instanceof HTMLElement &&
+    document.fullscreenElement.classList.contains("media-skin")
+      ? document.fullscreenElement
+      : null) ??
+    (document.querySelector(
+      ".episode-video-skin.media-skin",
+    ) as HTMLElement | null);
+  skin?.focus({ preventScroll: true });
+}
+
 const SEEK_STEP_SEC = 5;
 
 /** Notify parent once media can play (no autoplay — user starts playback). */
@@ -144,6 +191,7 @@ function PlayerPageHotkeys({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isEditableKeyboardTarget(e.target)) return;
+      if (isMenuKeyboardTarget(e.target)) return;
 
       const currentTime = Number(store.currentTime ?? 0);
       // Physical key — works the same on EN/RU layouts (e.key would be "а"/"ь"/…).
@@ -160,6 +208,19 @@ function PlayerPageHotkeys({
       // Volume ↑/↓: only when the player is focused (skin’s player-scoped hotkeys).
 
       if (e.repeat) return;
+
+      // Space: Video.js ignores it while a control button holds focus (common
+      // after fullscreen). Rescue those presses; otherwise leave the document
+      // Hotkey alone so the center play/pause bezel still fires.
+      if (code === "Space") {
+        if (!isActivatableKeyboardTarget(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (store.paused) void store.play();
+        else void store.pause();
+        focusPlayerSkin(e.target);
+        return;
+      }
 
       if (code === "KeyF") {
         e.preventDefault();
@@ -465,7 +526,7 @@ function EpisodePlayerInner({
   const [subtitlesOn, setSubtitlesOn] = useState(true);
   const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<SubtitleOffsetMs>(
     () =>
-      typeof window === "undefined" ? 0 : readStoredSubtitleOffset(),
+      typeof window === "undefined" ? 0 : readStoredSubtitleOffset(title),
   );
   const subtitleOffsetSec = subtitleOffsetMsToSec(subtitleOffsetMs);
   /** Native media ratio — YouTube sizes the player to the video, not a fixed 16:9. */
@@ -481,9 +542,14 @@ function EpisodePlayerInner({
     }));
   }, [cues, subtitleOffsetSec]);
 
+  // Timing is stored per title — reload when the episode / upload title changes.
+  useEffect(() => {
+    setSubtitleOffsetMs(readStoredSubtitleOffset(title));
+  }, [title]);
+
   const onSubtitleOffsetChange = (next: SubtitleOffsetMs) => {
     setSubtitleOffsetMs(next);
-    storeSubtitleOffset(next);
+    storeSubtitleOffset(next, title);
   };
 
   useEffect(() => {
@@ -509,6 +575,61 @@ function EpisodePlayerInner({
     });
     observer.observe(box, { childList: true, subtree: true });
     return () => observer.disconnect();
+  }, []);
+
+  // Keep keyboard focus on the skin after control clicks / fullscreen so Space
+  // reaches the player Hotkey (and shows the center play/pause bezel).
+  useEffect(() => {
+    const box = videoBoxRef.current;
+    if (!box) return;
+
+    const skinOf = () =>
+      (box.querySelector(".episode-video-skin") as HTMLElement | null) ??
+      (box.querySelector(".media-skin") as HTMLElement | null);
+
+    const refocusSkin = () => {
+      const skin = skinOf();
+      if (!skin) return;
+      if (skin.contains(document.activeElement)) {
+        // Focus is on a control button — park it on the skin itself.
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLElement &&
+          active !== skin &&
+          active.matches('button, a[href], [role="button"], [role="slider"]')
+        ) {
+          skin.focus({ preventScroll: true });
+        }
+      } else if (document.fullscreenElement === skin) {
+        skin.focus({ preventScroll: true });
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !box.contains(e.target)) return;
+      if (
+        e.target.closest(
+          '[role="menu"], input, textarea, select, [contenteditable="true"]',
+        )
+      ) {
+        return;
+      }
+      if (!e.target.closest('button, a[href], [role="button"], [role="slider"]')) {
+        return;
+      }
+      requestAnimationFrame(refocusSkin);
+    };
+
+    const onFsChange = () => {
+      requestAnimationFrame(refocusSkin);
+    };
+
+    box.addEventListener("pointerup", onPointerUp, true);
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => {
+      box.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("fullscreenchange", onFsChange);
+    };
   }, []);
 
   // Match the player frame to the video’s intrinsic aspect (YouTube in-page behavior).

@@ -66,8 +66,7 @@ export function LocalWatch({ slug }: Props) {
     <section className="flex flex-col gap-4">
       <Breadcrumbs
         items={[
-          { label: "Videos", href: "/videos" },
-          { label: "Upload", href: "/videos/upload" },
+          { label: "Upload", href: "/upload" },
           { label: title },
         ]}
       />
@@ -77,7 +76,7 @@ export function LocalWatch({ slug }: Props) {
           title={title}
           error={error}
           retryLabel="Back to Upload"
-          onRetry={() => router.push("/videos/upload")}
+          onRetry={() => router.push("/upload")}
         />
       ) : (
         <div className="relative">

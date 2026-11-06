@@ -7,8 +7,8 @@ export default function NotFound() {
       <p className="text-muted-foreground text-sm">
         The page you requested does not exist.
       </p>
-      <Link href="/videos" className="text-sm underline underline-offset-4">
-        Back to videos
+      <Link href="/anime" className="text-sm underline underline-offset-4">
+        Back to anime
       </Link>
     </main>
   );

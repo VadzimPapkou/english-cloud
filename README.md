@@ -10,15 +10,12 @@ Cloud MVP for English vocab learning: Postgres vocab DB, Next.js **/videos** + *
 | `web` | Next.js app (`admin` / `admin`) on `:3000` |
 | Anki Desktop + AnkiConnect | on your machine (`:8765`) — where notes actually live |
 
-Optional (legacy / self-host sync only): `anki-sync` and headless `anki` Docker services. The web app no longer requires them to create cards.
-
 ## Quick start
 
 ```bash
 cp .env.example .env
 # set GROQ_API_KEY in .env (AI RU glosses on card create)
-docker compose up --build postgres web
-# or full compose; anki containers are unused by the new card path
+docker compose up --build
 ```
 
 Open http://localhost:3000 and sign in with **admin / admin**.

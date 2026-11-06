@@ -32,10 +32,6 @@ export async function pingAnki() {
   return { ok: true as const, version: res.result };
 }
 
-export async function syncAnki() {
-  return invokeAnki("sync", {}, 180000);
-}
-
 function runPython(script: string, args: string[], timeoutMs = 90000) {
   const root = projectRoot();
   const scriptPath = path.join(root, "scripts/anki", script);

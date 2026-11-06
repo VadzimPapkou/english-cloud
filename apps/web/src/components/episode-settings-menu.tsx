@@ -24,13 +24,65 @@ import { cn } from "@/lib/utils";
 /** Milliseconds added to cue times (positive = delay subs). */
 export type SubtitleOffsetMs = number;
 
-const STORAGE_KEY = "ec-subtitle-offset-ms";
-/** Previous key stored seconds — migrate once. */
-const LEGACY_STORAGE_KEY = "ec-subtitle-offset";
+/** Per-title map: `{ [title]: ms }`. */
+const STORAGE_KEY = "ec-subtitle-offset-ms-by-title";
+/** Pre-title global ms value — migrate into the map once. */
+const LEGACY_GLOBAL_MS_KEY = "ec-subtitle-offset-ms";
+/** Oldest key stored seconds — migrate once. */
+const LEGACY_GLOBAL_SEC_KEY = "ec-subtitle-offset";
 
 function normalizeSubtitleOffsetMs(ms: number): SubtitleOffsetMs {
   if (!Number.isFinite(ms)) return 0;
   return Math.round(ms);
+}
+
+function normalizeTitleKey(title: string | undefined): string | null {
+  const key = title?.trim();
+  return key ? key : null;
+}
+
+function readOffsetMap(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      const n = Number(v);
+      if (k && Number.isFinite(n)) out[k] = normalizeSubtitleOffsetMs(n);
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeOffsetMap(map: Record<string, number>) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+}
+
+/** One-shot: fold old global keys into the per-title map (under ""). */
+function migrateLegacyGlobalOffset(): SubtitleOffsetMs | null {
+  try {
+    const msRaw = localStorage.getItem(LEGACY_GLOBAL_MS_KEY);
+    if (msRaw != null) {
+      const n = Number(msRaw);
+      localStorage.removeItem(LEGACY_GLOBAL_MS_KEY);
+      if (Number.isFinite(n)) return normalizeSubtitleOffsetMs(n);
+    }
+    const secRaw = localStorage.getItem(LEGACY_GLOBAL_SEC_KEY);
+    if (secRaw != null) {
+      const sec = Number(secRaw);
+      localStorage.removeItem(LEGACY_GLOBAL_SEC_KEY);
+      if (Number.isFinite(sec)) return normalizeSubtitleOffsetMs(sec * 1000);
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
 }
 
 /** Player / cue math uses seconds. */
@@ -45,32 +97,40 @@ export function formatSubtitleOffset(ms: number): string {
   return `${sign}${n}ms`;
 }
 
-export function readStoredSubtitleOffset(): SubtitleOffsetMs {
+export function readStoredSubtitleOffset(
+  title?: string,
+): SubtitleOffsetMs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw != null) {
-      const n = Number(raw);
-      if (Number.isFinite(n)) return normalizeSubtitleOffsetMs(n);
+    const key = normalizeTitleKey(title);
+    const map = readOffsetMap();
+    const legacy = migrateLegacyGlobalOffset();
+    if (legacy != null && legacy !== 0) {
+      // Keep a fallback for untitled players; titled ones start clean unless set.
+      if (map[""] == null) map[""] = legacy;
+      writeOffsetMap(map);
     }
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacy != null) {
-      const sec = Number(legacy);
-      if (Number.isFinite(sec)) {
-        const ms = normalizeSubtitleOffsetMs(sec * 1000);
-        localStorage.setItem(STORAGE_KEY, String(ms));
-        localStorage.removeItem(LEGACY_STORAGE_KEY);
-        return ms;
-      }
-    }
+    if (key != null && map[key] != null) return map[key]!;
+    if (key == null && map[""] != null) return map[""]!;
   } catch {
     /* ignore */
   }
   return 0;
 }
 
-export function storeSubtitleOffset(ms: SubtitleOffsetMs) {
+export function storeSubtitleOffset(
+  ms: SubtitleOffsetMs,
+  title?: string,
+) {
   try {
-    localStorage.setItem(STORAGE_KEY, String(normalizeSubtitleOffsetMs(ms)));
+    const key = normalizeTitleKey(title) ?? "";
+    const map = readOffsetMap();
+    const next = normalizeSubtitleOffsetMs(ms);
+    if (next === 0) delete map[key];
+    else map[key] = next;
+    writeOffsetMap(map);
+    // Drop leftover global keys if any still linger.
+    localStorage.removeItem(LEGACY_GLOBAL_MS_KEY);
+    localStorage.removeItem(LEGACY_GLOBAL_SEC_KEY);
   } catch {
     /* ignore */
   }

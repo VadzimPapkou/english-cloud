@@ -21,14 +21,6 @@ export function ankiConnectUrl() {
   return requireEnv("ANKI_CONNECT_URL", "http://127.0.0.1:8765");
 }
 
-export function ankiSyncPublicUrl() {
-  return (
-    process.env.NEXT_PUBLIC_ANKI_SYNC_PUBLIC_URL ||
-    process.env.ANKI_SYNC_PUBLIC_URL ||
-    "http://localhost:8080/"
-  );
-}
-
 export function projectRoot() {
   return process.env.PROJECT_ROOT || path.resolve(process.cwd(), "../..");
 }

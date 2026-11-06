@@ -61,7 +61,7 @@ export async function proxy(request: NextRequest) {
 
   if (isLoggedIn && pathname === "/login") {
     const url = request.nextUrl.clone();
-    url.pathname = "/videos";
+    url.pathname = "/anime";
     return NextResponse.redirect(url);
   }
 

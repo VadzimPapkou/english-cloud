@@ -40,7 +40,7 @@ export function UploadVideo() {
         title: episodeTitle,
       });
       router.push(
-        `/videos/upload/${encodeURIComponent(slugifyTitle(episodeTitle))}`,
+        `/upload/${encodeURIComponent(slugifyTitle(episodeTitle))}`,
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -50,12 +50,7 @@ export function UploadVideo() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Breadcrumbs
-        items={[
-          { label: "Videos", href: "/videos" },
-          { label: "Upload" },
-        ]}
-      />
+      <Breadcrumbs items={[{ label: "Upload" }]} />
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
         <div>

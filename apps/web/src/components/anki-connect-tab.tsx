@@ -29,7 +29,7 @@ ${origins.map((o) => `        "${o}"`).join(",\n")}
 }`;
 }
 
-export function AnkiSyncTab() {
+export function AnkiConnectTab() {
   const { online, version, error, queueCount, flushing, ping, flush } =
     useAnkiBridge();
   const [copied, setCopied] = useState(false);

@@ -37,14 +37,6 @@ CREATE TABLE IF NOT EXISTS media_assets (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS sync_events (
-  id SERIAL PRIMARY KEY,
-  kind TEXT NOT NULL,
-  status TEXT NOT NULL,
-  detail TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 INSERT INTO users (username, password_hash, base_level)
 VALUES (
   'admin',

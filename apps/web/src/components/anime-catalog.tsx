@@ -275,18 +275,13 @@ export function AnimeCatalog() {
   function openShow(hit: SearchHit) {
     const params = new URLSearchParams({ title: hit.title, mode: "dub" });
     router.push(
-      `/videos/anime/${encodeURIComponent(hit.id)}/1?${params}`,
+      `/anime/${encodeURIComponent(hit.id)}/1?${params}`,
     );
   }
 
   return (
     <section className="flex flex-col gap-5">
-      <Breadcrumbs
-        items={[
-          { label: "Videos", href: "/videos" },
-          { label: "Anime" },
-        ]}
-      />
+      <Breadcrumbs items={[{ label: "Anime" }]} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

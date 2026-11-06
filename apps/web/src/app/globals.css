@@ -235,6 +235,12 @@ body {
   /* Skip expensive frosted-glass blurs on the control bar. */
   --media-backdrop-filter-surface: none;
   --media-backdrop-filter-indicator: none;
+  /*
+    Bezel container may scale; icons must stay full size — scaling them to 0
+    with opacity crossfade leaves a hollow gap mid-swap.
+  */
+  --media-hidden-icon-scale: 1;
+  --media-hidden-playback-scale: 0.85;
 }
 
 /* Real monitor fullscreen: drop the 16:9 box so the skin fills the screen */
@@ -246,6 +252,67 @@ body {
   max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
+}
+
+/*
+  Stock skin keeps a 2px outline on .media-container and animates
+  outline-offset/color on :focus-visible — that ring flashes on every play
+  click (we also re-focus the skin so Space keeps working). Kill it always.
+*/
+.episode-video-skin.media-container,
+.episode-video-skin {
+  outline: none !important;
+  outline-color: transparent !important;
+  outline-offset: 0 !important;
+  /* Stock only transitions outline-offset/color here — that was the flash. */
+  transition-property: none;
+}
+.episode-video-skin video:focus,
+.episode-video-skin video:focus-visible {
+  outline: none !important;
+  outline-color: transparent !important;
+}
+
+/* Play button focus ring also flashes on click — keep press scale, drop outline. */
+.episode-video-skin .media-button {
+  outline-color: transparent !important;
+  transition-property: background-color, color, scale;
+}
+.episode-video-skin .media-button:focus,
+.episode-video-skin .media-button:focus-visible {
+  outline-color: transparent !important;
+  outline-offset: -2px !important;
+}
+
+/*
+  Control-bar play ↔ pause: hard cut like YouTube’s bar (no opacity×scale
+  crossfade through empty).
+*/
+.episode-video-skin .media-play-button-play-icon,
+.episode-video-skin .media-play-button-pause-icon,
+.episode-video-skin .media-play-button-restart-icon {
+  transition: none !important;
+  scale: 1 !important;
+}
+
+/*
+  Center bezel: container does the YouTube pop; icons hard-cut at full size
+  so play→pause never passes through a blank frame.
+*/
+.episode-video-skin .media-playback-status-indicator-play-icon,
+.episode-video-skin .media-playback-status-indicator-pause-icon {
+  transition: none !important;
+  scale: 1 !important;
+}
+.episode-video-skin .media-playback-status-indicator[data-starting-style] {
+  scale: 0.85;
+  opacity: 0;
+}
+.episode-video-skin .media-playback-status-indicator[data-ending-style] {
+  scale: 1.25;
+  opacity: 0;
+  transition-duration: 0.4s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .subtitle-overlay {

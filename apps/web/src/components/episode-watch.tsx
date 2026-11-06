@@ -238,7 +238,7 @@ export function EpisodeWatch({
   function goEpisode(epNumber: string) {
     const params = new URLSearchParams({ mode, title });
     router.push(
-      `/videos/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(epNumber)}?${params}`,
+      `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(epNumber)}?${params}`,
     );
   }
 
@@ -246,8 +246,7 @@ export function EpisodeWatch({
     <section className="flex flex-col gap-4">
       <Breadcrumbs
         items={[
-          { label: "Videos", href: "/videos" },
-          { label: "Anime", href: "/videos/anime" },
+          { label: "Anime", href: "/anime" },
           { label: `${title} · E${episode}` },
         ]}
       />

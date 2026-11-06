@@ -28,6 +28,6 @@ export default async function AnimeSeasonRedirect({
 
   const q = new URLSearchParams({ title, mode });
   redirect(
-    `/videos/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(first)}?${q}`,
+    `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(first)}?${q}`,
   );
 }
