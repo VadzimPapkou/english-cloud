@@ -35,6 +35,8 @@ async function postStatus(lemma: string, status: UserWordStatus | "clear") {
 
 export function useVideoSession() {
   const videoUrlRef = useRef<string | null>(null);
+  /** Only revoke blob URLs this hook created / was told to own. */
+  const ownsVideoUrlRef = useRef(false);
   const lookupRef = useRef<Record<string, LookupResult>>({});
   const anki = useAnkiBridgeOptional();
 
@@ -50,8 +52,11 @@ export function useVideoSession() {
   useEffect(() => {
     return () => {
       const url = videoUrlRef.current;
-      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+      if (ownsVideoUrlRef.current && url?.startsWith("blob:")) {
+        URL.revokeObjectURL(url);
+      }
       videoUrlRef.current = null;
+      ownsVideoUrlRef.current = false;
     };
   }, []);
 
@@ -397,13 +402,18 @@ export function useVideoSession() {
         );
       }
 
+      // Local upload blobs are owned by local-media-store — never revoke them
+      // here (React Strict Mode remount would otherwise kill the file mid-play).
+      const takeOwnership = opts.revokeObjectUrl !== false;
       if (
-        opts.revokeObjectUrl !== false &&
-        videoUrlRef.current?.startsWith("blob:")
+        ownsVideoUrlRef.current &&
+        videoUrlRef.current?.startsWith("blob:") &&
+        videoUrlRef.current !== opts.videoSrc
       ) {
         URL.revokeObjectURL(videoUrlRef.current);
       }
       videoUrlRef.current = opts.videoSrc;
+      ownsVideoUrlRef.current = takeOwnership;
 
       setVideoUrl(opts.videoSrc);
       setCues(nextCues);
@@ -414,10 +424,11 @@ export function useVideoSession() {
   );
 
   const clearSession = useCallback(() => {
-    if (videoUrlRef.current?.startsWith("blob:")) {
+    if (ownsVideoUrlRef.current && videoUrlRef.current?.startsWith("blob:")) {
       URL.revokeObjectURL(videoUrlRef.current);
     }
     videoUrlRef.current = null;
+    ownsVideoUrlRef.current = false;
     setVideoUrl(null);
     setCues([]);
     setDisplayTitle(null);

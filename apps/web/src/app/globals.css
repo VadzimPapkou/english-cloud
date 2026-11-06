@@ -211,8 +211,8 @@ body {
 .episode-video-skin {
   position: relative;
   width: 100%;
-  /* YouTube: player frame matches the video’s native ratio (JS sets --episode-video-aspect). */
-  aspect-ratio: var(--episode-video-aspect, 16 / 9);
+  /* In-page player box is fixed 16:9 (YouTube default); fullscreen drops this below. */
+  aspect-ratio: 16 / 9;
   /* Controls: opacity fade only — no blur/scale/slide. */
   --media-hidden-blur: 0px;
   --media-hidden-scale: 1;
@@ -245,7 +245,7 @@ body {
   --media-hidden-playback-scale: 0.85;
 }
 
-/* Real monitor fullscreen: drop the 16:9 box so the skin fills the screen */
+/* Real monitor fullscreen: drop the aspect box so the skin fills the screen */
 .episode-video-skin:fullscreen,
 .episode-video-skin:-webkit-full-screen {
   width: 100%;

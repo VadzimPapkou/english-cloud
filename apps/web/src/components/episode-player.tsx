@@ -537,9 +537,6 @@ function EpisodePlayerInner({
       typeof window === "undefined" ? 0 : readStoredSubtitleOffset(title),
   );
   const subtitleOffsetSec = subtitleOffsetMsToSec(subtitleOffsetMs);
-  /** Native media ratio — YouTube sizes the player to the video, not a fixed 16:9. */
-  const [videoAspect, setVideoAspect] = useState<string | null>(null);
-
   /** Shift cue clocks so overlay / transcript / hotkeys stay in sync with the offset. */
   const timedCues = useMemo(() => {
     if (subtitleOffsetSec === 0) return cues;
@@ -640,47 +637,6 @@ function EpisodePlayerInner({
     };
   }, []);
 
-  // Match the player frame to the video’s intrinsic aspect (YouTube in-page behavior).
-  useEffect(() => {
-    const box = videoBoxRef.current;
-    if (!box) return;
-
-    setVideoAspect(null);
-
-    let video: HTMLVideoElement | null = null;
-    let mo: MutationObserver | null = null;
-
-    const readAspect = () => {
-      if (!video || video.videoWidth <= 0 || video.videoHeight <= 0) return;
-      setVideoAspect(`${video.videoWidth} / ${video.videoHeight}`);
-    };
-
-    const bind = (el: HTMLVideoElement) => {
-      video = el;
-      el.addEventListener("loadedmetadata", readAspect);
-      readAspect();
-    };
-
-    const existing = box.querySelector("video") as HTMLVideoElement | null;
-    if (existing) {
-      bind(existing);
-    } else {
-      mo = new MutationObserver(() => {
-        const found = box.querySelector("video") as HTMLVideoElement | null;
-        if (!found) return;
-        mo?.disconnect();
-        mo = null;
-        bind(found);
-      });
-      mo.observe(box, { childList: true, subtree: true });
-    }
-
-    return () => {
-      mo?.disconnect();
-      video?.removeEventListener("loadedmetadata", readAspect);
-    };
-  }, [src]);
-
   return (
     <VideoPlayer>
       <PlaybackHoldProvider>
@@ -715,9 +671,6 @@ function EpisodePlayerInner({
                   "--media-border-color": "transparent",
                   "--media-font-family":
                     'var(--font-google-sans), "Google Sans", Arial, Helvetica, sans-serif',
-                  ...(videoAspect
-                    ? { "--episode-video-aspect": videoAspect }
-                    : null),
                 } as CSSProperties
               }
             >

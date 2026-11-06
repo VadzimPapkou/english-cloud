@@ -12,9 +12,91 @@ function stripPossessive(raw: string): string {
   return raw.replace(/'s$/i, "").replace(/'$/, "");
 }
 
+/** Apostrophe-stripped contraction → head lemma already in `words` at A1/A2. */
+const CONTRACTIONS: Record<string, string> = {
+  aint: "be",
+  arent: "be",
+  cant: "can",
+  couldnt: "could",
+  didnt: "do",
+  doesnt: "do",
+  dont: "do",
+  hadnt: "have",
+  hasnt: "have",
+  havent: "have",
+  hed: "he",
+  hell: "he",
+  hes: "he",
+  howd: "how",
+  howll: "how",
+  hows: "how",
+  id: "i",
+  ill: "i",
+  im: "i",
+  isnt: "be",
+  itd: "it",
+  itll: "it",
+  ive: "i",
+  lets: "let",
+  mightnt: "might",
+  mustnt: "must",
+  neednt: "need",
+  shed: "she",
+  shell: "she",
+  shes: "she",
+  shouldnt: "should",
+  thatd: "that",
+  thatll: "that",
+  thats: "that",
+  thered: "there",
+  therell: "there",
+  theres: "there",
+  theyd: "they",
+  theyll: "they",
+  theyre: "they",
+  theyve: "they",
+  wasnt: "be",
+  wed: "we",
+  well: "we",
+  were: "we", // only when surface had apostrophe (we're)
+  weve: "we",
+  whatd: "what",
+  whatll: "what",
+  whats: "what",
+  whens: "when",
+  whered: "where",
+  wheres: "where",
+  whod: "who",
+  wholl: "who",
+  whos: "who",
+  whove: "who",
+  whyll: "why",
+  whys: "why",
+  wont: "will",
+  wouldnt: "would",
+  youd: "you",
+  youll: "you",
+  youre: "you",
+  youve: "you",
+};
+
 export function toLemma(surface: string): string {
-  const cleaned = stripPossessive(surface).toLowerCase().replace(/[^a-z']/g, "");
+  // Strip possessives, then drop remaining apostrophes so contractions
+  // match the words table (don't → do). Only expand when the surface
+  // still had an apostrophe — otherwise "were"/"well"/"ill" collide.
+  const lowered = stripPossessive(surface)
+    .toLowerCase()
+    .replace(/[^a-z']/g, "");
+  if (!lowered) return "";
+  const hadApostrophe = lowered.includes("'");
+  const cleaned = lowered.replace(/'/g, "");
   if (!cleaned) return "";
+
+  if (hadApostrophe) {
+    const contracted = CONTRACTIONS[cleaned];
+    if (contracted) return contracted;
+  }
+
   const candidates = new Set<string>([
     cleaned,
     lemmatize.noun(cleaned),
