@@ -155,6 +155,15 @@ export function useVideoSession() {
   const makeActions = useCallback(
     (lemma: string, cue: CueContext): WordActions => ({
       onCreateCard: async () => {
+        const previous = lookupRef.current[lemma];
+        // Creating a card always means the word is in learning — flip ASAP.
+        if (previous?.status !== "learning") {
+          applyLocalStatus(lemma, "learning", "learning", {
+            anki_note_id: previous?.anki_note_id ?? null,
+            anki_interval: previous?.anki_interval ?? null,
+          });
+          void postStatus(lemma, "learning");
+        }
         const context = cue.text;
         let contextAudioBase64: string | undefined;
         let contextAudioExt: string | undefined;
@@ -295,6 +304,23 @@ export function useVideoSession() {
         applyLocalStatus(lemma, "ignored", "ignored");
         await postStatus(lemma, "ignored");
         toast(`Ignored “${lemma}”`, {
+          duration: UNDO_MS,
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void undoStatusChange(lemma, previous);
+            },
+          },
+        });
+      },
+      onMarkLearning: async () => {
+        const previous = lookupRef.current[lemma];
+        applyLocalStatus(lemma, "learning", "learning", {
+          anki_note_id: previous?.anki_note_id ?? null,
+          anki_interval: previous?.anki_interval ?? null,
+        });
+        await postStatus(lemma, "learning");
+        toast(`Marked “${lemma}” learning`, {
           duration: UNDO_MS,
           action: {
             label: "Undo",

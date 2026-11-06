@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
 type Me = { id: number; username: string; base_level: string };
@@ -50,24 +51,31 @@ export function AppShell({
           </Link>
         </div>
 
-        <nav className="flex items-center justify-center gap-1 rounded-full bg-secondary p-1">
-          {NAV.map(({ href, label, match }) => {
-            const active = match(pathname);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            );
-          })}
+        <nav aria-label="Primary">
+          <SegmentedControl role="tablist" className="justify-center">
+            {NAV.map(({ href, label, match }) => {
+              const active = match(pathname);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  role="tab"
+                  aria-selected={active}
+                  data-slot="segmented-control-item"
+                  data-selected={active ? "" : undefined}
+                  className={cn(
+                    "inline-flex h-full min-w-0 flex-1 items-center justify-center rounded-md px-4 text-sm font-medium transition-colors",
+                    "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    active
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </SegmentedControl>
         </nav>
 
         <div className="justify-self-end">

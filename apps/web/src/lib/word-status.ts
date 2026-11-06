@@ -2,13 +2,10 @@ import type { UserWordStatus } from "./types";
 
 export function statusDisplayLabel(
   status: UserWordStatus | null | undefined,
-  hasAnkiCard?: boolean,
 ): string | null {
   if (status === "known") return "Known";
   if (status === "ignored") return "Ignored";
-  if (status === "learning") {
-    return hasAnkiCard ? "Learning · Anki" : "Learning";
-  }
+  if (status === "learning") return "Learning";
   return null;
 }
 

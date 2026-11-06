@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Trash2 } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { useAnkiBridge } from "@/components/anki-bridge-provider";
+import { ProfileWordsTable } from "@/components/profile-words-table";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -12,7 +12,6 @@ import {
   cefrLevelColor,
   type CefrLevel,
 } from "@/lib/cefr";
-import { removeQueuedCard } from "@/lib/anki/queue-db";
 import { cn } from "@/lib/utils";
 
 type Me = {
@@ -42,7 +41,6 @@ async function readJson(res: Response) {
 
 export function ProfileSettings({ user }: { user: Me }) {
   const router = useRouter();
-  const anki = useAnkiBridge();
   const [baseLevel, setBaseLevel] = useState<CefrLevel>(user.base_level);
   const [saving, setSaving] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -156,73 +154,7 @@ export function ProfileSettings({ user }: { user: Me }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
-        <div className="flex flex-col gap-1">
-          <Label>Anki queue</Label>
-          <p className="text-sm text-muted-foreground">
-            Cards waiting for AnkiConnect on this device only (IndexedDB — not
-            stored on the server).{" "}
-            {anki.online
-              ? "AnkiConnect online — queue flushes automatically."
-              : "AnkiConnect offline."}
-          </p>
-        </div>
-        {anki.queue.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Queue is empty.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {anki.queue.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-lg bg-background/70 px-3 py-2 text-sm"
-              >
-                <div className="min-w-0">
-                  <div className="truncate font-medium">{item.lemma}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {new Date(item.createdAt).toLocaleString()}
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 shrink-0"
-                  aria-label={`Remove ${item.lemma} from queue`}
-                  onClick={() => {
-                    void (async () => {
-                      await removeQueuedCard(item.id);
-                      await anki.refreshQueue();
-                      toast.success(`Removed “${item.lemma}” from queue`);
-                    })();
-                  }}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            className="rounded-full"
-            disabled={
-              anki.flushing || anki.queueCount === 0 || anki.online === false
-            }
-            onClick={() => void anki.flush()}
-          >
-            {anki.flushing ? "Syncing…" : "Flush to Anki"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-full"
-            onClick={() => void anki.ping()}
-          >
-            Ping AnkiConnect
-          </Button>
-        </div>
-      </div>
+      <ProfileWordsTable />
 
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">

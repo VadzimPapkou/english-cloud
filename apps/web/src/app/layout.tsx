@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
+import { DocumentTitle } from "@/components/document-title";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -11,7 +12,10 @@ const sans = Google_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "English Cloud",
+  title: {
+    default: "English Cloud",
+    template: "%s · English Cloud",
+  },
   description: "Cloud vocab + video + AnkiConnect MVP",
 };
 
@@ -21,6 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sans.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans antialiased">
+        <DocumentTitle />
         {children}
         <Toaster />
       </body>

@@ -84,3 +84,42 @@ export async function clearWordStatus(userId: number, lemma: string) {
     [userId, lemma.toLowerCase()],
   );
 }
+
+export type UserWordRow = {
+  lemma: string;
+  status: UserWordStatus;
+  anki_note_id: number | null;
+  anki_interval: number | null;
+  cefr: string | null;
+  updated_at: string;
+};
+
+/** All saved statuses for the profile words table. */
+export async function listUserWords(userId: number): Promise<UserWordRow[]> {
+  const pool = getPool();
+  const { rows } = await pool.query(
+    `SELECT
+       uw.lemma,
+       uw.status,
+       uw.anki_note_id,
+       uw.anki_interval,
+       w.cefr,
+       uw.updated_at
+     FROM user_words uw
+     LEFT JOIN words w ON w.lemma = uw.lemma
+     WHERE uw.user_id = $1
+     ORDER BY uw.lemma ASC`,
+    [userId],
+  );
+  return rows.map((r) => ({
+    lemma: r.lemma as string,
+    status: r.status as UserWordStatus,
+    anki_note_id: (r.anki_note_id as number | null) ?? null,
+    anki_interval: (r.anki_interval as number | null) ?? null,
+    cefr: (r.cefr as string | null) ?? null,
+    updated_at:
+      r.updated_at instanceof Date
+        ? r.updated_at.toISOString()
+        : String(r.updated_at),
+  }));
+}

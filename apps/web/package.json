@@ -13,6 +13,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@consumet/extensions": "^1.8.8",
+    "@tanstack/react-virtual": "^3.14.26",
     "@videojs/hlsjs-video": "^10.2.0",
     "@videojs/react": "^10.2.0",
     "adm-zip": "^0.6.1",

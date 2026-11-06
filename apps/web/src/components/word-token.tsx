@@ -30,6 +30,7 @@ export type WordActions = {
   onCreateCard: () => void;
   onDeleteCard: () => void;
   onIgnore: () => void;
+  onMarkLearning: () => void;
   onMarkKnown: () => void;
   onClearStatus: () => void;
 };
@@ -278,10 +279,7 @@ function WordTokenInner({
 }: Props) {
   const { classFor } = useHighlightFocus();
   const highlight = info?.highlight ?? "neutral";
-  const statusLabel = statusDisplayLabel(
-    info?.status,
-    Boolean(info?.anki_note_id),
-  );
+  const statusLabel = statusDisplayLabel(info?.status);
 
   const hold = usePlaybackHold();
   const holding = useRef(false);
@@ -529,6 +527,16 @@ function WordTokenInner({
 
             <ContextMenuGroup>
               <ContextMenuLabel>Status</ContextMenuLabel>
+              <ContextMenuCheckboxItem
+                closeOnClick
+                checked={info?.status === "learning"}
+                onCheckedChange={(checked) => {
+                  if (checked) actions.onMarkLearning();
+                  else actions.onClearStatus();
+                }}
+              >
+                Learning
+              </ContextMenuCheckboxItem>
               <ContextMenuCheckboxItem
                 closeOnClick
                 checked={info?.status === "known"}
