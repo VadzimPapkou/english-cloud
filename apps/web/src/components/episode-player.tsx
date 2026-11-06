@@ -30,6 +30,7 @@ import {
   subtitleOffsetMsToSec,
   type SubtitleOffsetMs,
 } from "@/components/episode-settings-menu";
+import { EpisodeVolumeControl } from "@/components/episode-volume-control";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
 import { formatCueTime, type VttCue } from "@/lib/vtt";
@@ -419,11 +420,18 @@ function CueSidebar({
   emptyMessage?: string;
 }) {
   const store = usePlayer();
-  // Prefer time-in-render over baking offset into the selector closure.
-  const currentTime = usePlayer((s) => Number(s.currentTime ?? 0));
-  const navIdx = findCueNavIndex(cues, currentTime);
-  const activeIdx = navIdx < 0 ? null : navIdx;
-  const playingIdx = findActiveCueIndex(cues, currentTime);
+  // Store currentTime ticks every animation frame while playing. Selecting the
+  // raw time re-renders all cue rows (~hundreds of WordTokens) at display Hz
+  // and starves the volume bezel / video. Only notify when the cue index moves.
+  const cuesRef = useRef(cues);
+  cuesRef.current = cues;
+  const activeIdx = usePlayer((s) => {
+    const navIdx = findCueNavIndex(cuesRef.current, Number(s.currentTime ?? 0));
+    return navIdx < 0 ? null : navIdx;
+  });
+  const playingIdx = usePlayer((s) =>
+    findActiveCueIndex(cuesRef.current, Number(s.currentTime ?? 0)),
+  );
   const cueRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lastScrolledIdx = useRef<number | null>(null);
 
@@ -731,6 +739,7 @@ function EpisodePlayerInner({
                 enabled={subtitlesOn}
                 onToggle={() => setSubtitlesOn((v) => !v)}
               />
+              <EpisodeVolumeControl skinEl={skinEl} />
               <EpisodeSettingsMenu
                 skinEl={skinEl}
                 subtitleOffset={subtitleOffsetMs}

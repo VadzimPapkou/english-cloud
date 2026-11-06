@@ -100,10 +100,13 @@ export function SubtitleOverlay({
   visible = true,
 }: Props) {
   const store = usePlayer();
-  // Read time from the store; apply active-cue math in render so external
-  // timing offsets on `cues` always take effect (selector closures can go stale).
-  const currentTime = usePlayer((s) => Number(s.currentTime ?? 0));
-  const cueIndex = findActiveCueIndex(cues, currentTime);
+  // currentTime updates every RAF — select cue index so we only re-render when
+  // the active line changes (cuesRef keeps subtitle-offset updates fresh).
+  const cuesRef = useRef(cues);
+  cuesRef.current = cues;
+  const cueIndex = usePlayer((s) =>
+    findActiveCueIndex(cuesRef.current, Number(s.currentTime ?? 0)),
+  );
   const cue = cueIndex == null ? null : (cues[cueIndex] ?? null);
   const hold = usePlaybackHold();
   const holding = useRef(false);

@@ -235,6 +235,8 @@ body {
   /* Skip expensive frosted-glass blurs on the control bar. */
   --media-backdrop-filter-surface: none;
   --media-backdrop-filter-indicator: none;
+  /* YouTube-like: slider fill / thumb snap instantly (stock eases --media-slider-fill 100ms). */
+  --media-duration-slider: 0s;
   /*
     Bezel container may scale; icons must stay full size — scaling them to 0
     with opacity crossfade leaves a hollow gap mid-swap.
@@ -752,13 +754,52 @@ body {
   color: #fda4af;
 }
 
-/* Hide PiP / Cast / native CC / stock settings — study player owns those */
+/* Hide PiP / Cast / native CC / stock settings / stock volume — study player owns those */
 .episode-video-skin .media-pip-button,
 .episode-video-skin .media-cast-button,
 .episode-video-skin .media-airplay-button,
 .episode-video-skin .video-controls-captions-button,
-.episode-video-skin .video-controls-settings-button {
+.episode-video-skin .video-controls-settings-button,
+.episode-video-skin .video-controls-volume-button {
   display: none !important;
+}
+
+/* Top volume bezel: stock eases background-size 200ms — arrows feel sticky. */
+.episode-video-skin .media-volume-indicator-fill {
+  transition: none !important;
+}
+
+/*
+  Stock volume/status bezels use mix-blend-mode: difference over the playing
+  video — that forces expensive per-frame compositing and drops FPS when the
+  indicator updates. YouTube uses an opaque pill instead.
+*/
+.episode-video-skin .media-volume-indicator,
+.episode-video-skin .media-volume-indicator-fill,
+.episode-video-skin .media-volume-indicator-high-icon,
+.episode-video-skin .media-volume-indicator-low-icon,
+.episode-video-skin .media-volume-indicator-off-icon,
+.episode-video-skin .media-volume-indicator-value,
+.episode-video-skin .media-status-indicator-value,
+.episode-video-skin .media-seek-indicator {
+  mix-blend-mode: normal !important;
+}
+.episode-video-skin .media-volume-indicator {
+  background-color: rgb(0 0 0 / 0.7) !important;
+  color: #fff;
+  /* Kill stock min/max shake (transform transition over video). */
+  transition: opacity var(--media-duration-fast, 0.1s) ease-out !important;
+  transform: none !important;
+  will-change: auto !important;
+  filter: none !important;
+}
+.episode-video-skin .media-volume-indicator:is([data-min], [data-max]) {
+  transform: none !important;
+}
+
+/* Volume hover popup: no fade/scale after our delay:0 open. */
+.episode-video-skin .media-volume-popover.media-popup-transition {
+  transition-duration: 0s !important;
 }
 
 /* Custom study-subtitle toggle + settings sit in the controls bar via portal */
