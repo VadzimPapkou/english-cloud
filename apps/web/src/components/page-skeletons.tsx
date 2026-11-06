@@ -35,17 +35,37 @@ export function VideosHubSkeleton() {
 
 export function AnimeSearchSkeleton() {
   return (
-    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-5" aria-busy aria-label="Loading">
       <CrumbSkeleton />
       <div className="space-y-2">
         <Skeleton className="h-6 w-20" />
         <Skeleton className="h-3.5 w-56" />
       </div>
-      <div className="flex max-w-xl flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Skeleton className="h-10 flex-1 rounded-full" />
         <Skeleton className="h-10 w-24 rounded-full" />
+        <Skeleton className="h-10 w-24 rounded-full" />
       </div>
+      <AnimeCatalogGridSkeleton />
     </section>
+  );
+}
+
+export function AnimeCatalogGridSkeleton({ count = 12 }: { count?: number }) {
+  return (
+    <ul
+      className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6"
+      aria-busy
+      aria-label="Loading catalog"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="flex flex-col gap-2">
+          <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+          <Skeleton className="h-3.5 w-[80%]" />
+          <Skeleton className="h-3 w-1/2" />
+        </li>
+      ))}
+    </ul>
   );
 }
 

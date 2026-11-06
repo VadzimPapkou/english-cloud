@@ -74,9 +74,9 @@ Not automated in this repo.
 ## Live pipeline
 
 1. **DB hit** — existing `English (dub)` / `English (sub)` row for the episode
-2. Else download via `fetchDubDialogueSubtitles` / HiAnime softsubs:
-   - SubDL → OpenSubtitles (next provider on failure)
-   - Order override: `DUB_SUBS_PROVIDERS=subdl,opensubtitles,...`
+2. Else download:
+   - **dub** — `fetchDubDialogueSubtitles`: SubDL → OpenSubtitles (`DUB_SUBS_PROVIDERS`)
+   - **sub** — softsubs from the stream provider watch response when present; legacy HiAnime/Zoko for old slug ids
 3. Insert into Postgres and serve via `/api/anime/subs/:id`
 
-ani.pm is **out** of this chain; restore only via the backup script above.
+Streams come from in-process providers (AniList id). ani.pm is **out** of this chain; restore only via the backup script above.

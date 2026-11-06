@@ -1,0 +1,6 @@
+{
+  "name": "english-cloud-anivexa-vendored",
+  "private": true,
+  "type": "module",
+  "description": "Vendored Anivexa-API providers/extractors (in-process, not a server)"
+}

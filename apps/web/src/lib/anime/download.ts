@@ -5,7 +5,8 @@ import {
   setEpisodeStatus,
   type EpisodeMode,
 } from "@/lib/anime/db";
-import { fetchEnglishSubtitles } from "@/lib/anime/hianime";
+import { anivexaWatch } from "@/lib/anime/anivexa";
+import { fetchEnglishSubtitles, type FetchedSubtitle } from "@/lib/anime/hianime";
 import { fetchDubDialogueSubtitles } from "@/lib/anime/subs";
 import {
   clearDownloadProgress,
@@ -96,9 +97,58 @@ export async function ensureEnglishSubSubtitles(
   return ensureModeSubtitles(episodeFileId);
 }
 
+async function fetchSubModeSubtitles(input: {
+  sourceId: string;
+  episode: string;
+}): Promise<FetchedSubtitle> {
+  if (/^\d+$/.test(input.sourceId)) {
+    try {
+      const watch = await anivexaWatch({
+        anilistId: input.sourceId,
+        episode: input.episode,
+        mode: "sub",
+      });
+      const pick =
+        watch.subtitles.find(
+          (s) => /en/i.test(s.lang) || /english/i.test(s.label),
+        ) || watch.subtitles[0];
+      if (pick?.url) {
+        const res = await fetch(pick.url, {
+          headers: {
+            ...(watch.headers.Referer ? { Referer: watch.headers.Referer } : {}),
+            "User-Agent":
+              watch.headers["User-Agent"] ||
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          },
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (res.ok) {
+          const content = await res.text();
+          if (content.trim().length > 80 && content.includes("-->")) {
+            return {
+              label: "English (sub)",
+              lang: "en",
+              content,
+              providerId: "stream",
+              providerRef: pick.url,
+            };
+          }
+        }
+      }
+    } catch {
+      /* fall through to legacy softsubs for non-playable / no-sub providers */
+    }
+  }
+
+  return fetchEnglishSubtitles({
+    sourceId: input.sourceId,
+    episode: input.episode,
+  });
+}
+
 /**
  * Ensure full English dialogue captions matching the episode audio:
- * - sub → ZokoAnime sub-embed softsubs (JP audio timing)
+ * - sub → Anivexa softsubs (or legacy ZokoAnime)
  * - dub → SubDL / OpenSubtitles download into DB
  */
 export async function ensureModeSubtitles(
@@ -121,7 +171,7 @@ export async function ensureModeSubtitles(
           title: row.title,
           episode: row.episode,
         })
-      : await fetchEnglishSubtitles({
+      : await fetchSubModeSubtitles({
           sourceId: row.source_id,
           episode: row.episode,
         });

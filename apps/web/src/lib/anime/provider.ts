@@ -1,17 +1,24 @@
 /**
- * Anime stream provider — Consumet-shaped sources.
+ * Anime provider facade.
  *
- * Official api.consumet.org is gone; @consumet/extensions dropped Gogoanime.
- * Default path: HiAnime servers → ZokoAnime embed (HLS), same shape as Consumet ISource.
- * Optional: CONSUMET_API_BASE for a self-hosted Consumet REST mirror.
+ * Catalog / search → AniList GraphQL
+ * Episodes / streams → in-process providers (vendored Anivexa), tried in order
+ * Legacy HiAnime/Zoko only for old non-numeric sourceId rows
  */
 
 import {
-  fetchZokoEpisodeStream,
-  listEpisodes,
-  searchAnime,
-  type AnimeEpisode,
+  anilistMedia,
+  anilistSearch,
   type AnimeSearchHit,
+} from "@/lib/anime/anilist";
+import {
+  anivexaListEpisodeNumbers,
+  anivexaWatch,
+} from "@/lib/anime/anivexa";
+import {
+  fetchZokoEpisodeStream,
+  listEpisodes as hianimeListEpisodes,
+  type AnimeEpisode,
   type EpisodeMode,
 } from "@/lib/anime/hianime";
 
@@ -34,13 +41,17 @@ export type EpisodeSources = {
   headers: Record<string, string>;
   sources: StreamSource[];
   subtitles: StreamSubtitle[];
-  provider: "zokoanime" | "consumet";
+  provider: string;
 };
 
 function consumetBase(): string | null {
   const raw = process.env.CONSUMET_API_BASE?.trim();
   if (!raw) return null;
   return raw.replace(/\/+$/, "");
+}
+
+function isAnilistId(sourceId: string): boolean {
+  return /^\d+$/.test(sourceId.trim());
 }
 
 async function fromConsumetApi(input: {
@@ -51,7 +62,6 @@ async function fromConsumetApi(input: {
   const base = consumetBase();
   if (!base) throw new Error("CONSUMET_API_BASE not set");
 
-  // Prefer gogoanime-style episode ids when the mirror still has that provider.
   const episodeId = `${input.sourceId}-episode-${input.episode}`;
   const provider = process.env.CONSUMET_PROVIDER?.trim() || "gogoanime";
   const url = `${base}/anime/${provider}/watch/${encodeURIComponent(episodeId)}`;
@@ -88,24 +98,59 @@ async function fromConsumetApi(input: {
 }
 
 export async function providerSearch(query: string): Promise<AnimeSearchHit[]> {
-  return searchAnime(query);
+  return anilistSearch(query);
 }
 
 export async function providerEpisodes(
   sourceId: string,
 ): Promise<AnimeEpisode[]> {
-  return listEpisodes(sourceId);
+  if (isAnilistId(sourceId)) {
+    try {
+      return await anivexaListEpisodeNumbers(sourceId);
+    } catch (err) {
+      console.warn(
+        "[anime] stream providers failed for episodes, falling back to AniList count:",
+        err instanceof Error ? err.message : err,
+      );
+      const media = await anilistMedia(sourceId);
+      const count = media?.episodes;
+      if (count && count > 0) {
+        return Array.from({ length: count }, (_, i) => ({
+          id: `anilist:${sourceId}:${i + 1}`,
+          number: String(i + 1),
+        }));
+      }
+      throw err;
+    }
+  }
+
+  return hianimeListEpisodes(sourceId);
 }
 
 /**
  * Resolve HLS/mp4 sources for an episode.
- * Tries self-hosted Consumet first (if configured), else ZokoAnime via HiAnime.
+ * AniList ids → try stream providers in order.
+ * Legacy HiAnime slugs → ZokoAnime (optional Consumet first).
  */
 export async function resolveEpisodeSources(input: {
   sourceId: string;
   episode: string;
   mode: EpisodeMode;
 }): Promise<EpisodeSources> {
+  if (isAnilistId(input.sourceId)) {
+    const watch = await anivexaWatch({
+      anilistId: input.sourceId,
+      episode: input.episode,
+      mode: input.mode,
+    });
+    return {
+      headers: watch.headers,
+      sources: watch.sources,
+      subtitles: watch.subtitles,
+      provider: watch.provider,
+    };
+  }
+
   if (consumetBase()) {
     try {
       return await fromConsumetApi(input);

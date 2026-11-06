@@ -1,5 +1,5 @@
-import { AnimeSearch } from "@/components/anime-search";
+import { AnimeCatalog } from "@/components/anime-catalog";
 
 export default function AnimePage() {
-  return <AnimeSearch />;
+  return <AnimeCatalog />;
 }

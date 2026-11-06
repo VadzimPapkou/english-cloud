@@ -65,7 +65,9 @@ export async function resolvePlayback(input: {
   const referer =
     sources.headers.Referer ||
     sources.headers.referer ||
-    "https://zokoanime.video/";
+    (sources.provider === "zokoanime" || sources.provider === "consumet"
+      ? "https://zokoanime.video/"
+      : "https://kaido.to/");
 
   const resolved: ResolvedPlayback = {
     masterUrl: best.url,

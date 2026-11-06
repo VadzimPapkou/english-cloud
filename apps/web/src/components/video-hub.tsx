@@ -12,7 +12,7 @@ const CARDS: {
   {
     href: "/videos/anime",
     title: "Anime",
-    description: "Find a show and open an episode.",
+    description: "Browse AniList and open an episode.",
     Icon: TvMinimalPlay,
   },
   {
