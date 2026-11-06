@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS data_seeds (
+  name TEXT PRIMARY KEY,
+  version TEXT NOT NULL,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -42,9 +42,10 @@ npm run dev
 - CEFR-J A1–B2 + Octanove C1–C2 + OpenSubtitles 2018 frequency fallback  
 - raw files: `data/words/raw/` · attributions: `data/words/SOURCES.txt`  
 - rebuild CSV: `npm run vocab:build`  
-- `npm run migrate` seeds when `words` is empty  
-- manual upsert: `npm run seed:words` · replace: `npm run seed:words -- --replace`  
-- Docker entrypoint: full SQL migrate, then seed if empty (`SEED_WORDS=1` to force)
+- docker `web` start runs `scripts/db/bootstrap.mjs` (migrate + seed; retries DB)  
+- replaces `words` when empty or CSV hash ≠ `data_seeds.words`  
+- same CSV → skip; force: `SEED_WORDS=1` or `npm run seed:words -- --replace`  
+- if seed fails look for `BOOTSTRAP_FAILED` in web container logs
 
 ## App tabs
 

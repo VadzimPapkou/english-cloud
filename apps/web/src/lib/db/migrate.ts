@@ -58,8 +58,8 @@ async function main() {
     }
   }
 
-  // Deploy / fresh DB: fill CEFR lemmas only when words is empty.
-  await seedWords({ client, ifEmpty: true });
+  // Same rule as docker bootstrap: replace when CSV hash ≠ data_seeds (or empty).
+  await seedWords({ client, ifNeeded: true });
 
   await client.end();
 }
