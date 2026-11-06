@@ -8,6 +8,14 @@ export type DubSubsQuery = {
   query: string;
   season: number;
   episode: number;
+  /** AniList media id when `source_id` is numeric. */
+  anilistId?: number | null;
+  /** IMDb id (`tt…`) from ARM / ani.zip — preferred by SubDL / OpenSubtitles. */
+  imdbId?: string | null;
+  /** TheTVDB id from ARM / ani.zip — preferred by SubVault/Gestdown. */
+  tvdbId?: string | null;
+  /** TMDB id when available. */
+  tmdbId?: string | null;
 };
 
 export type DubSubsProvider = {

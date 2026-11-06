@@ -34,7 +34,7 @@ npm run dev
 
 ## App tabs
 
-- **Video** — browse anime via **AniList** (search + filters). Streams: in-process providers (vendored Anivexa sources under `apps/web/src/lib/anime/vendor/anivexa`), tried in order until one returns playable HLS/MP4. Proxy `.m3u8`/`.ts` through Next.js. Unused episode rows expire after `ANIME_CACHE_TTL_HOURS` (default 2h); subtitle rows persist. **Dub** captions: SubDL → OpenSubtitles. Notes: `docs/anime-dub-subs.md`, `docs/anime-stream-proxy.md`.
+- **Video** — browse anime via **AniList** (search + filters). Streams: in-process providers (vendored Anivexa sources under `apps/web/src/lib/anime/vendor/anivexa`), tried in order until one returns playable HLS/MP4. Proxy `.m3u8`/`.ts` through Next.js. Unused episode rows expire after `ANIME_CACHE_TTL_HOURS` (default 2h); subtitle rows persist. **Dub** captions: AniList→IMDb/TVDB, then SubVault → SubDL → OpenSubtitles. Notes: `docs/anime-dub-subs.md`, `docs/anime-stream-proxy.md`.
 - **/videos** — hub cards → `/videos/anime`, `/videos/upload`; watch at `/videos/anime/[season]/[ep]`.
 - **/anki** — sync URL + `admin`/`admin`, AnkiConnect status, force sync.
   In Anki’s login dialog the first field is labeled **Email / AnkiWeb ID** — type `admin` there (not a real email). Sync server must be running (`docker compose up anki-sync` or `npm run anki:syncserver`).

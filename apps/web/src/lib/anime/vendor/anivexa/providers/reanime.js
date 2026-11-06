@@ -213,9 +213,29 @@ async function resolveStream3(anilistId, audio, ep) {
       if (!seen.has(s["$id"])) links.push(s);
     }
   }
+  // reanime/flix often labels the same FlixCloud embed as both sub and dub.
+  // Those embeds are JP audio + softsubs — not a real English dub track.
+  const subLinks = new Set(
+    links
+      .filter((s) => s?.dataType === "sub" || s?.dataType === "s-sub")
+      .map((s) => s.dataLink)
+      .filter(Boolean),
+  );
   const audioTypes = audio === "sub" ? ["sub", "s-sub"] : ["dub", "s-dub"];
-  const servers = byPrio(links.filter((s) => audioTypes.includes(s.dataType)));
-  if (!servers.length) throw Object.assign(new Error(`No ${audio} servers for "${title2}" ep ${ep}`), { status: 404 });
+  let servers = byPrio(links.filter((s) => audioTypes.includes(s.dataType)));
+  if (audio === "dub") {
+    servers = servers.filter((s) => s?.dataLink && !subLinks.has(s.dataLink));
+  }
+  if (!servers.length) {
+    throw Object.assign(
+      new Error(
+        audio === "dub"
+          ? `No distinct English dub stream for "${title2}" ep ${ep} (dub embeds match sub)`
+          : `No ${audio} servers for "${title2}" ep ${ep}`,
+      ),
+      { status: 404 },
+    );
+  }
   const seenServers = new Set();
   const uniqueServers = servers.filter((s) => {
     const key = `${s.serverName}:${s.dataType}:${s.dataLink}`;

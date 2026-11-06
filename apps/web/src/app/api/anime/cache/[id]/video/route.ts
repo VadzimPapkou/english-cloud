@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
 import { getEpisodeFile, touchEpisodeFile } from "@/lib/anime/db";
-import { fetchProxied, proxyUrlFor } from "@/lib/anime/hls-proxy";
+import {
+  fetchProxied,
+  preferDefaultAudio,
+  proxyUrlFor,
+} from "@/lib/anime/hls-proxy";
 import {
   isStreamMarker,
   resolvePlayback,
@@ -63,7 +67,15 @@ export async function GET(request: NextRequest, ctx: Ctx) {
       referer: playback.referer,
     });
 
-    return new NextResponse(new Uint8Array(proxied.body), {
+    // KAA packs JP+EN (+others) in one master with Japanese DEFAULT=YES.
+    // Prefer English audio for dub rows so the player is not stuck on JP.
+    const masterText =
+      row.mode === "dub"
+        ? preferDefaultAudio(proxied.body.toString("utf8"), ["eng", "en"])
+        : preferDefaultAudio(proxied.body.toString("utf8"), ["jpn", "ja", "jp"]);
+    const body = Buffer.from(masterText, "utf8");
+
+    return new NextResponse(new Uint8Array(body), {
       status: 200,
       headers: {
         "Content-Type": proxied.contentType,

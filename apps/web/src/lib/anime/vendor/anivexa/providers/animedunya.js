@@ -128,8 +128,11 @@ export async function getEpisodes(anilistId, ctx = {}) {
 }
 
 async function handleWatch(anilistId, audio, epNum) {
+  if (audio !== "sub") {
+    return json({ error: "AnimeDunya only provides subtitled (JP) streams" }, 404);
+  }
   const malId = await resolveMalId(anilistId);
-  const html = fetchHtml(`${BASE}/en/play/${malId}/${epNum}`);
+  const html = await fetchHtml(`${BASE}/en/play/${malId}/${epNum}`);
   if (!html) return json({ error: "AnimeDunya watch fetch failed" }, 500);
 
   const streamData = extractStream(html);

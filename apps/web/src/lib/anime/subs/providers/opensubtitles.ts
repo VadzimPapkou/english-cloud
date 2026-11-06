@@ -65,32 +65,35 @@ export const openSubtitlesProvider: DubSubsProvider = {
       if (lj.base_url) base = `https://${lj.base_url}`;
     }
 
-    const feat = await httpJson(
-      `${base}/api/v1/features?${new URLSearchParams({
-        query: input.query,
-        type: "tvshow",
-      })}`,
-      { headers },
-    );
-    if (feat.status >= 400) {
-      throw new Error(`OpenSubtitles features HTTP ${feat.status}`);
-    }
-    const items =
-      (
-        feat.json as {
-          data?: Array<{
-            attributes?: { imdb_id?: number | string; title?: string };
-          }>;
-        }
-      )?.data || [];
-    const imdbRaw = items[0]?.attributes?.imdb_id;
-    if (imdbRaw == null) {
-      throw new Error(
-        `OpenSubtitles: no tvshow for ${JSON.stringify(input.query)}`,
+    let imdbNum = Number(String(input.imdbId || "").replace(/^tt/i, ""));
+    if (!Number.isFinite(imdbNum) || imdbNum <= 0) {
+      const feat = await httpJson(
+        `${base}/api/v1/features?${new URLSearchParams({
+          query: input.query,
+          type: "tvshow",
+        })}`,
+        { headers },
       );
+      if (feat.status >= 400) {
+        throw new Error(`OpenSubtitles features HTTP ${feat.status}`);
+      }
+      const items =
+        (
+          feat.json as {
+            data?: Array<{
+              attributes?: { imdb_id?: number | string; title?: string };
+            }>;
+          }
+        )?.data || [];
+      const imdbRaw = items[0]?.attributes?.imdb_id;
+      if (imdbRaw == null) {
+        throw new Error(
+          `OpenSubtitles: no tvshow for ${JSON.stringify(input.query)}`,
+        );
+      }
+      imdbNum = Number(String(imdbRaw).replace(/^tt/i, ""));
     }
-    const imdbNum = Number(String(imdbRaw).replace(/^tt/i, ""));
-    if (!Number.isFinite(imdbNum)) {
+    if (!Number.isFinite(imdbNum) || imdbNum <= 0) {
       throw new Error("OpenSubtitles: invalid imdb id");
     }
 

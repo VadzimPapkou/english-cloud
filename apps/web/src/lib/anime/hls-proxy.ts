@@ -149,6 +149,78 @@ function isPlaylist(url: string, contentType: string, body: Buffer): boolean {
   return head.includes("#EXTM3U");
 }
 
+/**
+ * Multi-audio masters (KAA/krussdomi) mark Japanese as DEFAULT=YES.
+ * Flip DEFAULT/AUTOSELECT so hls.js picks the wanted language for dub/sub.
+ */
+export function preferDefaultAudio(
+  playlistText: string,
+  languages: string[],
+): string {
+  const want = new Set(
+    languages.map((l) => l.trim().toLowerCase()).filter(Boolean),
+  );
+  if (!want.size) return playlistText;
+
+  const nameHints = new Set<string>();
+  for (const code of want) {
+    if (code === "eng" || code === "en") nameHints.add("english");
+    else if (code === "jpn" || code === "ja" || code === "jp") {
+      nameHints.add("japanese");
+    } else {
+      nameHints.add(code);
+    }
+  }
+
+  const lines = playlistText.split(/\r?\n/);
+  const audioIdx: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] || "";
+    if (/^#EXT-X-MEDIA:/i.test(line) && /TYPE=AUDIO/i.test(line)) {
+      audioIdx.push(i);
+    }
+  }
+  if (!audioIdx.length) return playlistText;
+
+  let matchIdx = -1;
+  for (const i of audioIdx) {
+    const line = lines[i] || "";
+    const lang = /LANGUAGE="([^"]+)"/i.exec(line)?.[1]?.toLowerCase();
+    if (lang && want.has(lang)) {
+      matchIdx = i;
+      break;
+    }
+  }
+  if (matchIdx < 0) {
+    for (const i of audioIdx) {
+      const line = lines[i] || "";
+      const name = /NAME="([^"]+)"/i.exec(line)?.[1]?.toLowerCase() || "";
+      if ([...nameHints].some((h) => name.includes(h))) {
+        matchIdx = i;
+        break;
+      }
+    }
+  }
+  if (matchIdx < 0) return playlistText;
+
+  return lines
+    .map((line, i) => {
+      if (!/^#EXT-X-MEDIA:/i.test(line) || !/TYPE=AUDIO/i.test(line)) {
+        return line;
+      }
+      let next = line
+        .replace(/,?\s*DEFAULT=(YES|NO)/gi, "")
+        .replace(/,?\s*AUTOSELECT=(YES|NO)/gi, "");
+      const flag = i === matchIdx ? "YES" : "NO";
+      next = next.replace(
+        /^(#EXT-X-MEDIA:)/i,
+        `$1DEFAULT=${flag},AUTOSELECT=${flag},`,
+      );
+      return next;
+    })
+    .join("\n");
+}
+
 /** Rewrite absolute/relative playlist URIs to our signed proxy. */
 export function rewritePlaylist(
   playlistText: string,

@@ -36,17 +36,17 @@ async function kaaShowInfo(showSlug) {
   return res.json();
 }
 
-async function kaaEpisodePage(showSlug, ep) {
+async function kaaEpisodePage(showSlug, ep, lang = "ja-JP") {
   const res = await fetch(
-    `${BASE}/api/show/${showSlug}/episodes?ep=${ep}&lang=ja-JP`,
+    `${BASE}/api/show/${showSlug}/episodes?ep=${ep}&lang=${encodeURIComponent(lang)}`,
     { headers: H }
   );
   if (!res.ok) throw new Error(`kaa episodes HTTP ${res.status}`);
   return res.json();
 }
 
-async function kaaAllEpisodes(showSlug) {
-  const first = await kaaEpisodePage(showSlug, 1);
+async function kaaAllEpisodes(showSlug, lang = "ja-JP") {
+  const first = await kaaEpisodePage(showSlug, 1, lang);
   const pages  = Array.isArray(first.pages)  ? first.pages  : [];
   const all    = Array.isArray(first.result) ? [...first.result] : [];
 
@@ -55,7 +55,7 @@ async function kaaAllEpisodes(showSlug) {
       pages.slice(1).map(async (pg) => {
         const startEp = pg.eps?.[0];
         if (!startEp) return [];
-        const d = await kaaEpisodePage(showSlug, startEp);
+        const d = await kaaEpisodePage(showSlug, startEp, lang);
         return Array.isArray(d.result) ? d.result : [];
       })
     );
@@ -180,13 +180,13 @@ async function resolveSeries(anilistId, ctx = {}) {
   return data;
 }
 
-async function buildEpMap(showSlug, showInfo) {
+async function buildEpMap(showSlug, showInfo, lang = "ja-JP") {
   if (showInfo?.type === "movie") {
     const m = (showInfo.watch_uri || "").match(/\/(ep-(\d+)-([a-f0-9]+))$/i);
     if (m) return [{ number: 1, fullSlug: m[1] }];
     return [];
   }
-  const episodes = await kaaAllEpisodes(showSlug);
+  const episodes = await kaaAllEpisodes(showSlug, lang);
   return episodes.map((e) => ({
     number:   e.episode_number,
     fullSlug: `ep-${e.episode_number}-${e.slug}`,
@@ -275,8 +275,11 @@ async function handleWatch(anilistId, audio, epNum) {
     return json({ error: `KAA: no English dub for AniList ${anilistId}` }, 404);
   }
 
+  // Dub/sub use different episode slugs (`lang=en-US` vs `ja-JP`), even when
+  // the HLS master id is shared and multi-audio.
+  const lang = audio === "dub" ? "en-US" : "ja-JP";
   const epMap = alignEpisodes(
-    await buildEpMap(series.slug, showInfo),
+    await buildEpMap(series.slug, showInfo, lang),
     media,
     expectedCount(media),
   );

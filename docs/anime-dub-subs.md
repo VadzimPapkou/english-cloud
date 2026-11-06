@@ -39,7 +39,13 @@ Providers live under `apps/web/src/lib/anime/subs/providers/`. Add a new
 `DubSubsProvider` there, register it in `providers/index.ts`, and optionally
 put its id in `DUB_SUBS_PROVIDERS`. Default order when the env is unset:
 
-`subdl → opensubtitles`
+`subvault → subdl → opensubtitles`
+
+Lookup is by **external id**, not fuzzy title when possible:
+
+1. Numeric `source_id` = AniList id
+2. ARM (`arm.haglund.dev`) + ani.zip → IMDb / TVDB / season+episode
+3. Providers query by those ids (SubDL/OpenSubtitles → IMDb, SubVault → TVDB)
 
 If a provider is unavailable (`isAvailable` false) or `fetch` throws, the next
 one in the chain is tried; only after all fail does the download error out.
@@ -50,8 +56,9 @@ Closed captions written for the English script (hearing-impaired / SDH preferred
 
 | Source | Notes |
 |--------|--------|
-| SubDL (`SUBDL_API_KEY`) | Prefer `hi=1`; filenames with `sdh` / `dub` |
-| OpenSubtitles REST (`OPENSUBTITLES_API_KEY`) | Same scoring; `hearing_impaired` preferred |
+| SubVault / Gestdown (no key) | TVDB id; Addic7ed + SuperSubtitles; prefer `hearingImpaired` |
+| SubDL (`SUBDL_API_KEY`) | IMDb id; prefer `hi` / `sdh` / `dub` (season zips often only ship E01) |
+| OpenSubtitles REST (`OPENSUBTITLES_API_KEY`) | IMDb id; `hearing_impaired` preferred; quota-limited |
 | Sibling `english/scripts/subtitles/download.py` (`english-script`) | Opt-in via `DUB_SUBS_PROVIDERS`; uses that repo’s API keys |
 
 Timing can drift vs HiAnime cuts (different intro length). Text quality is usually best when the release matches.
@@ -75,7 +82,7 @@ Not automated in this repo.
 
 1. **DB hit** — existing `English (dub)` / `English (sub)` row for the episode
 2. Else download:
-   - **dub** — `fetchDubDialogueSubtitles`: SubDL → OpenSubtitles (`DUB_SUBS_PROVIDERS`)
+   - **dub** — `fetchDubDialogueSubtitles`: AniList→IMDb/TVDB, then SubVault → SubDL → OpenSubtitles (`DUB_SUBS_PROVIDERS`)
    - **sub** — softsubs from the stream provider watch response when present; legacy HiAnime/Zoko for old slug ids
 3. Insert into Postgres and serve via `/api/anime/subs/:id`
 

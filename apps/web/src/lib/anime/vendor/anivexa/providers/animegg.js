@@ -208,8 +208,27 @@ async function handleWatch(anilistId, audio, epNum, ctx = {}) {
   const episodes = await scrapeSeries(series.slug);
   const ep = episodes.find((e) => e.number === providerEp);
   if (!ep) return json({ error: `AnimeGG episode ${providerEp} not found` }, 404);
+  if (audio === "dub" && !ep.hasDub) {
+    return json({ error: `AnimeGG has no dub for episode ${providerEp}` }, 404);
+  }
+  if (audio === "sub" && !ep.hasSub) {
+    return json({ error: `AnimeGG has no sub for episode ${providerEp}` }, 404);
+  }
   const watch = await scrapeEpisodeWatch(ep.epSlug, audio);
-  return json({ anilistId: Number(anilistId), episode: Number(epNum), providerEpisode: providerEp, audio, title: watch.title, streams: watch.streams });
+  const streams = (watch.streams || []).filter(
+    (s) => !s.audio || s.audio === audio || s.audio === "all",
+  );
+  if (!streams.length) {
+    return json({ error: `AnimeGG: no ${audio} streams for episode ${providerEp}` }, 404);
+  }
+  return json({
+    anilistId: Number(anilistId),
+    episode: Number(epNum),
+    providerEpisode: providerEp,
+    audio,
+    title: watch.title,
+    streams,
+  });
 }
 
 export default {

@@ -100,8 +100,12 @@ async function scrapeEmbeds(epUrl) {
   return streams;
 }
 
-async function resolveSeries(anilistId, ctx = {}) {
-  const cacheKey = `np:match2:animenosub:${anilistId}`;
+function isDubSlug(slug) {
+  return /-dub$/i.test(slug) || /(?:^|[-\s])dub(?:$|[-\s])/i.test(slug);
+}
+
+async function resolveSeriesPair(anilistId, ctx = {}) {
+  const cacheKey = `np:match2:animenosub:v2:${anilistId}`;
   const cached = get(cacheKey);
   if (isFresh(cached)) return cached.data;
 
@@ -110,11 +114,54 @@ async function resolveSeries(anilistId, ctx = {}) {
   const candidates = await findTopSlugs(titles, search);
   const expected = expectedCount(media, ctx.anizip);
   const offset = await getPrequelOffset(anilistId).catch(() => 0);
-  const selected = await selectSeries(candidates, scrapeSeries, expected, media?.status, offset);
-  if (!selected) throw new Error(`animenosub match not found for AniList ${anilistId}`);
-  const data = { slug: selected.slug, title: selected.title, mode: selected.mode, offset, score: selected.score };
+
+  const subCandidates = candidates.filter((c) => !isDubSlug(c.slug));
+  const dubCandidates = candidates.filter((c) => isDubSlug(c.slug));
+
+  const [subSelected, dubSelected] = await Promise.all([
+    subCandidates.length
+      ? selectSeries(subCandidates, scrapeSeries, expected, media?.status, offset)
+      : Promise.resolve(null),
+    dubCandidates.length
+      ? selectSeries(dubCandidates, scrapeSeries, expected, media?.status, offset)
+      : Promise.resolve(null),
+  ]);
+
+  // Legacy single-slug pages sometimes mix modes; keep as last-resort sub match.
+  let fallback = null;
+  if (!subSelected && !dubSelected) {
+    fallback = await selectSeries(candidates, scrapeSeries, expected, media?.status, offset);
+  }
+  if (!subSelected && !dubSelected && !fallback) {
+    throw new Error(`animenosub match not found for AniList ${anilistId}`);
+  }
+
+  const wrap = (selected) =>
+    selected
+      ? {
+          slug: selected.slug,
+          title: selected.title,
+          mode: selected.mode,
+          offset,
+          score: selected.score,
+        }
+      : null;
+
+  const data = {
+    offset,
+    sub: wrap(subSelected) || (fallback && !isDubSlug(fallback.slug) ? wrap(fallback) : null),
+    dub: wrap(dubSelected) || (fallback && isDubSlug(fallback.slug) ? wrap(fallback) : null),
+  };
   set(cacheKey, data, SHOW_IDENTITY_TTL);
   return data;
+}
+
+/** @deprecated prefer resolveSeriesPair — kept for callers that want one slug. */
+async function resolveSeries(anilistId, ctx = {}) {
+  const pair = await resolveSeriesPair(anilistId, ctx);
+  const picked = pair.sub || pair.dub;
+  if (!picked) throw new Error(`animenosub match not found for AniList ${anilistId}`);
+  return picked;
 }
 
 function buildEpisodeLists(anilistId, series, providerEpisodes, ctx, expected) {
@@ -144,19 +191,36 @@ function buildEpisodeLists(anilistId, series, providerEpisodes, ctx, expected) {
 export async function getEpisodes(anilistId, ctx = {}) {
   const media = ctx.media ?? await getMedia(anilistId);
   const localCtx = { ...ctx, media };
-  const series = await resolveSeries(anilistId, localCtx);
-  const episodes = await scrapeSeries(series.slug);
+  const pair = await resolveSeriesPair(anilistId, localCtx);
   const expected = expectedCount(media, ctx.anizip);
+
+  const [subEps, dubEps] = await Promise.all([
+    pair.sub ? scrapeSeries(pair.sub.slug) : Promise.resolve([]),
+    pair.dub ? scrapeSeries(pair.dub.slug) : Promise.resolve([]),
+  ]);
+
+  const subLists = pair.sub
+    ? buildEpisodeLists(anilistId, pair.sub, subEps, localCtx, expected)
+    : { sub: [], dub: [] };
+  const dubLists = pair.dub
+    ? buildEpisodeLists(anilistId, pair.dub, dubEps, localCtx, expected)
+    : { sub: [], dub: [] };
+
+  const primary = pair.sub || pair.dub;
   return {
     meta: {
-      id: series.slug,
-      title: series.title,
+      id: primary.slug,
+      title: primary.title,
       source: "animenosub",
-      matchScore: Number(series.score.toFixed(3)),
-      numbering: series.mode,
-      episodeOffset: series.mode === "offset" ? series.offset : 0,
+      matchScore: Number(primary.score.toFixed(3)),
+      numbering: primary.mode,
+      episodeOffset: primary.mode === "offset" ? primary.offset : 0,
+      dubSlug: pair.dub?.slug ?? null,
     },
-    episodes: buildEpisodeLists(anilistId, series, episodes, localCtx, expected),
+    episodes: {
+      sub: subLists.sub,
+      dub: dubLists.dub,
+    },
   };
 }
 
@@ -168,12 +232,20 @@ async function withRetry(fn, attempts = 2) {
 }
 
 async function handleWatch(anilistId, audio, epNum, ctx = {}) {
-  const series = await resolveSeries(anilistId, ctx);
+  const pair = await resolveSeriesPair(anilistId, ctx);
+  const series = audio === "dub" ? pair.dub : pair.sub;
+  if (!series) {
+    throw new Error(`animenosub has no ${audio} series for AniList ${anilistId}`);
+  }
   const providerEp = series.mode === "offset" ? Number(epNum) + series.offset : Number(epNum);
   const episodes = await scrapeSeries(series.slug);
-  const ep = episodes.find((e) => e.number === providerEp && (audio === "dub" ? e.hasDub : e.hasSub))
-    ?? episodes.find((e) => e.number === providerEp);
-  if (!ep) throw new Error(`animenosub episode ${providerEp} not found`);
+  // Never fall back to the other audio — that silently served JP as "dub".
+  const ep = episodes.find(
+    (e) => e.number === providerEp && (audio === "dub" ? e.hasDub : e.hasSub),
+  );
+  if (!ep) {
+    throw new Error(`animenosub ${audio} episode ${providerEp} not found`);
+  }
   const embeds = await scrapeEmbeds(ep.epUrl);
 
   const resolvable = embeds.map((stream) => ({ stream, extractor: findVideoExtractor(stream.url) })).filter((item) => item.extractor);

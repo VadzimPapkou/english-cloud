@@ -34,27 +34,30 @@ export const subdlProvider: DubSubsProvider = {
     const key = env("SUBDL_API_KEY");
     if (!key) throw new Error("SUBDL_API_KEY missing");
 
-    const resolveUrl =
-      "https://api.subdl.com/api/v1/subtitles?" +
-      new URLSearchParams({
-        api_key: key,
-        film_name: input.query,
-        type: "tv",
-        languages: "EN",
-        subs_per_page: "5",
-      });
-    const resolved = await httpJson(resolveUrl);
-    if (resolved.status >= 400) {
-      throw new Error(`SubDL resolve HTTP ${resolved.status}`);
+    let imdbTt = input.imdbId?.trim() || "";
+    if (!imdbTt) {
+      const resolveUrl =
+        "https://api.subdl.com/api/v1/subtitles?" +
+        new URLSearchParams({
+          api_key: key,
+          film_name: input.query,
+          type: "tv",
+          languages: "EN",
+          subs_per_page: "5",
+        });
+      const resolved = await httpJson(resolveUrl);
+      if (resolved.status >= 400) {
+        throw new Error(`SubDL resolve HTTP ${resolved.status}`);
+      }
+      const results =
+        (
+          resolved.json as {
+            status?: boolean;
+            results?: Array<{ imdb_id?: string; name?: string }>;
+          }
+        )?.results || [];
+      imdbTt = results[0]?.imdb_id || "";
     }
-    const results =
-      (
-        resolved.json as {
-          status?: boolean;
-          results?: Array<{ imdb_id?: string; name?: string }>;
-        }
-      )?.results || [];
-    const imdbTt = results[0]?.imdb_id;
     if (!imdbTt) {
       throw new Error(`SubDL: no results for ${JSON.stringify(input.query)}`);
     }

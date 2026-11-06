@@ -149,7 +149,7 @@ async function fetchSubModeSubtitles(input: {
 /**
  * Ensure full English dialogue captions matching the episode audio:
  * - sub → Anivexa softsubs (or legacy ZokoAnime)
- * - dub → SubDL / OpenSubtitles download into DB
+ * - dub → SubVault / SubDL / OpenSubtitles download into DB
  */
 export async function ensureModeSubtitles(
   episodeFileId: number,
@@ -170,6 +170,7 @@ export async function ensureModeSubtitles(
       ? await fetchDubDialogueSubtitles({
           title: row.title,
           episode: row.episode,
+          sourceId: row.source_id,
         })
       : await fetchSubModeSubtitles({
           sourceId: row.source_id,
