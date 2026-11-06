@@ -57,54 +57,56 @@ export function UploadVideo() {
         ]}
       />
 
-      <div>
-        <h1 className="text-xl font-medium tracking-tight">Upload</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Open a local video with subtitles in the browser.
-        </p>
-      </div>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+        <div>
+          <h1 className="text-xl font-medium tracking-tight">Upload</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Open a local video with subtitles in the browser.
+          </p>
+        </div>
 
-      <form
-        onSubmit={onUpload}
-        className="flex max-w-md flex-col gap-3 rounded-2xl bg-secondary/40 p-4 sm:p-5"
-      >
-        <div className="flex flex-col gap-1.5 text-sm">
-          <Label htmlFor="upload-title">Title</Label>
-          <Input
-            id="upload-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="S01E01"
-          />
-        </div>
-        <div className="flex flex-col gap-1.5 text-sm">
-          <Label htmlFor="upload-video">Video</Label>
-          <Input
-            id="upload-video"
-            type="file"
-            accept="video/*,.mp4,.webm,.mkv,.mov"
-            className="cursor-pointer pt-1.5"
-            onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5 text-sm">
-          <Label htmlFor="upload-subs">Subtitles</Label>
-          <Input
-            id="upload-subs"
-            type="file"
-            accept=".vtt,.srt,text/vtt"
-            className="cursor-pointer pt-1.5"
-            onChange={(e) => setSubFile(e.target.files?.[0] || null)}
-          />
-        </div>
-        <Button
-          type="submit"
-          disabled={opening}
-          className="mt-1 h-10 rounded-full px-5 self-start"
+        <form
+          onSubmit={onUpload}
+          className="flex flex-col gap-3 rounded-2xl bg-secondary/40 p-4 sm:p-5"
         >
-          {opening ? "Opening…" : "Open"}
-        </Button>
-      </form>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="upload-title">Title</Label>
+            <Input
+              id="upload-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="S01E01"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="upload-video">Video</Label>
+            <Input
+              id="upload-video"
+              type="file"
+              accept="video/*,.mp4,.webm,.mkv,.mov"
+              className="cursor-pointer pt-1.5"
+              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <Label htmlFor="upload-subs">Subtitles</Label>
+            <Input
+              id="upload-subs"
+              type="file"
+              accept=".vtt,.srt,text/vtt"
+              className="cursor-pointer pt-1.5"
+              onChange={(e) => setSubFile(e.target.files?.[0] || null)}
+            />
+          </div>
+          <Button
+            type="submit"
+            disabled={opening}
+            className="mt-1 h-10 self-start rounded-full px-5"
+          >
+            {opening ? "Opening…" : "Open"}
+          </Button>
+        </form>
+      </div>
     </section>
   );
 }

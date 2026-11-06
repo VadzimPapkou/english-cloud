@@ -101,7 +101,7 @@ export function AnkiSyncTab({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
+      <div className="mx-auto w-full max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
         <h2 className="text-xl font-medium tracking-tight">
           Self-hosted Anki sync
         </h2>

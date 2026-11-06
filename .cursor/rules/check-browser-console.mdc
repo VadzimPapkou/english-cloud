@@ -1,0 +1,14 @@
+---
+description: After UI changes, verify the browser console is clean before finishing
+alwaysApply: true
+---
+
+# Check browser console before finishing
+
+When changing frontend UI, layouts, scripts, theme, hydration, or pages that run in the browser:
+
+1. Open or refresh the affected page in the browser (Chrome DevTools MCP or IDE browser).
+2. Read the **console** for errors and Next.js overlay issues — not only the visible UI.
+3. If there are console errors caused by your change, fix them before ending the turn.
+4. Only finish with remaining console errors if you genuinely do not know how to fix them — say so explicitly and include the exact error text.
+5. Do not claim a console/runtime fix is done without re-checking the console after the change.

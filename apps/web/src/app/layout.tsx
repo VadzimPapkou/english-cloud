@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
-import { ColorSchemeSync } from "@/components/color-scheme";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -16,18 +15,12 @@ export const metadata: Metadata = {
   description: "Cloud vocab + video + Anki sync MVP",
 };
 
-const themeBoot = `(function(){try{if(window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}})();`;
-
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} h-full`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
-      </head>
+    <html lang="en" className={`${sans.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans antialiased">
-        <ColorSchemeSync />
         {children}
         <Toaster />
       </body>

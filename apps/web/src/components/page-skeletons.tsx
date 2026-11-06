@@ -143,24 +143,26 @@ export function UploadPageSkeleton() {
   return (
     <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
       <CrumbSkeleton />
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-24" />
-        <Skeleton className="h-3.5 w-64 max-w-full" />
-      </div>
-      <div className="max-w-xl space-y-4 rounded-xl bg-secondary/60 p-5 sm:p-6">
-        <div className="space-y-1.5">
-          <Skeleton className="h-3.5 w-12" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-3.5 w-64 max-w-full" />
         </div>
-        <div className="space-y-1.5">
-          <Skeleton className="h-3.5 w-16" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+        <div className="space-y-4 rounded-xl bg-secondary/60 p-5 sm:p-6">
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-12" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-20" />
+            <Skeleton className="h-9 w-full rounded-lg" />
+          </div>
+          <Skeleton className="h-9 w-28 rounded-full" />
         </div>
-        <div className="space-y-1.5">
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-9 w-full rounded-lg" />
-        </div>
-        <Skeleton className="h-9 w-28 rounded-full" />
       </div>
     </section>
   );
@@ -170,7 +172,7 @@ export function AnkiPageSkeleton() {
   return (
     <section className="flex flex-col gap-1" aria-busy aria-label="Loading">
       <Skeleton className="mb-3 h-3.5 w-20" />
-      <div className="max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
+      <div className="mx-auto w-full max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
         <Skeleton className="h-6 w-48" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {Array.from({ length: 6 }, (_, i) => (
@@ -188,6 +190,41 @@ export function AnkiPageSkeleton() {
         <div className="mt-5 flex gap-2">
           <Skeleton className="h-9 w-28 rounded-full" />
           <Skeleton className="h-9 w-32 rounded-full" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function ProfilePageSkeleton() {
+  return (
+    <section
+      className="mx-auto flex w-full max-w-lg flex-col gap-1"
+      aria-busy
+      aria-label="Loading"
+    >
+      <Skeleton className="mb-3 h-3.5 w-16" />
+      <div className="mt-4 flex flex-col gap-6">
+        <div className="flex items-center gap-3 rounded-xl bg-secondary/60 p-5">
+          <Skeleton className="size-12 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-3.5 w-full max-w-sm" />
+          <div className="flex flex-wrap gap-2">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-8 w-12 rounded-full" />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-3.5 w-64" />
+          <Skeleton className="h-9 w-28 rounded-full" />
         </div>
       </div>
     </section>

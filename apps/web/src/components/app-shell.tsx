@@ -2,10 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cefrLevelColor } from "@/lib/cefr";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 type Me = { id: number; username: string; base_level: string };
@@ -31,16 +28,10 @@ export function AppShell({
   user: Me;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
-
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
-  }
-
   const initial = user.username.slice(0, 1).toUpperCase();
+  const profileActive =
+    pathname === "/profile" || pathname.startsWith("/profile/");
 
   return (
     <div className="flex min-h-full w-full flex-col">
@@ -52,28 +43,6 @@ export function AppShell({
           >
             English Cloud
           </Link>
-          <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white"
-            title={user.username}
-            aria-label={user.username}
-          >
-            {initial}
-          </span>
-          <div className="hidden min-w-0 text-xs leading-tight text-muted-foreground sm:block">
-            <div className="truncate font-medium text-foreground">
-              {user.username}
-            </div>
-            <div className="mt-0.5 flex items-center gap-1">
-              <span>Level</span>
-              <span
-                className={
-                  cefrLevelColor(user.base_level)?.badge ?? "cefr-badge"
-                }
-              >
-                {user.base_level}
-              </span>
-            </div>
-          </div>
         </div>
 
         <nav className="flex items-center justify-center gap-1 rounded-full bg-secondary p-1">
@@ -84,9 +53,9 @@ export function AppShell({
                 key={href}
                 href={href}
                 className={cn(
-                  "rounded-full px-4 py-1.5 text-sm transition-colors",
+                  "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-background font-medium text-foreground shadow-sm"
+                    ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -97,17 +66,23 @@ export function AppShell({
         </nav>
 
         <div className="justify-self-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-10 rounded-full"
-            aria-label="Log out"
-            onClick={logout}
-            title="Log out"
+          <Link
+            href="/profile"
+            className={cn(
+              "flex h-10 shrink-0 items-center gap-2 rounded-full py-1 pl-3 pr-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+              profileActive && "bg-secondary",
+            )}
+            title="Profile"
+            aria-label={`Profile, ${user.username}`}
+            aria-current={profileActive ? "page" : undefined}
           >
-            <LogOut className="size-5" />
-          </Button>
+            <span className="hidden whitespace-nowrap text-sm font-medium text-foreground sm:inline">
+              {user.username}
+            </span>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white">
+              {initial}
+            </span>
+          </Link>
         </div>
       </header>
 
