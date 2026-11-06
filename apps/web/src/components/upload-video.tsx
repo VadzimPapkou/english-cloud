@@ -30,6 +30,19 @@ import {
 import { captureMidframeThumbnail } from "@/lib/video-thumbnail";
 import { cn } from "@/lib/utils";
 
+const VIDEO_ACCEPT = "video/*,.mp4,.webm,.mkv,.mov";
+const VIDEO_FORMATS = [".mp4", ".webm", ".mkv", ".mov"] as const;
+const SUB_ACCEPT = ".vtt,.srt,text/vtt";
+const SUB_FORMATS = [".vtt", ".srt"] as const;
+
+function FormatHint({ formats }: { formats: readonly string[] }) {
+  return (
+    <span className="font-normal text-muted-foreground">
+      ({formats.join(", ")})
+    </span>
+  );
+}
+
 function UploadCard({
   item,
   busy,
@@ -258,21 +271,27 @@ export function UploadVideo() {
               />
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
-              <Label htmlFor="upload-video">Video</Label>
+              <div className="inline-flex items-center gap-1.5">
+                <Label htmlFor="upload-video">Video</Label>
+                <FormatHint formats={VIDEO_FORMATS} />
+              </div>
               <Input
                 id="upload-video"
                 type="file"
-                accept="video/*,.mp4,.webm,.mkv,.mov"
+                accept={VIDEO_ACCEPT}
                 className="cursor-pointer pt-1.5"
                 onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
               />
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
-              <Label htmlFor="upload-subs">Subtitles</Label>
+              <div className="inline-flex items-center gap-1.5">
+                <Label htmlFor="upload-subs">Subtitles</Label>
+                <FormatHint formats={SUB_FORMATS} />
+              </div>
               <Input
                 id="upload-subs"
                 type="file"
-                accept=".vtt,.srt,text/vtt"
+                accept={SUB_ACCEPT}
                 className="cursor-pointer pt-1.5"
                 onChange={(e) => setSubFile(e.target.files?.[0] || null)}
               />

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProfileSettings } from "@/components/profile-settings";
 import { requireUser } from "@/lib/auth";
 
@@ -11,7 +10,6 @@ export default async function ProfilePage() {
 
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-1">
-      <Breadcrumbs items={[{ label: "Profile" }]} />
       <ProfileSettings
         user={{
           id: user.id,

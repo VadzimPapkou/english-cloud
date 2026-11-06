@@ -12,10 +12,17 @@ import {
 import { useRouter } from "next/navigation";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
-import { Breadcrumbs } from "@/components/breadcrumbs";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 type SearchHit = {
@@ -118,24 +125,39 @@ function SelectField({
   allLabel?: string;
   allowEmpty?: boolean;
 }) {
+  const items = [
+    ...(allowEmpty ? [{ label: allLabel, value: null as string | null }] : []),
+    ...options.map((opt) => ({ label: opt.label, value: opt.value })),
+  ];
+
   return (
     <label className="flex min-w-0 flex-col gap-1">
       <span className="text-[11px] text-muted-foreground">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          "h-9 w-full min-w-[7.5rem] rounded-lg border-0 bg-secondary px-2.5 text-sm",
-          "outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        )}
+      <Select
+        items={items}
+        value={allowEmpty && value === "" ? null : value}
+        onValueChange={(next) => onChange(next == null ? "" : String(next))}
       >
-        {allowEmpty ? <option value="">{allLabel}</option> : null}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          className={cn(
+            "h-9 w-full min-w-[7.5rem] border-0 bg-secondary dark:bg-secondary dark:hover:bg-secondary",
+          )}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false} align="start">
+          <SelectGroup>
+            {items.map((item) => (
+              <SelectItem
+                key={item.value ?? "__empty"}
+                value={item.value}
+              >
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </label>
   );
 }
@@ -281,8 +303,6 @@ export function AnimeCatalog() {
 
   return (
     <section className="flex flex-col gap-5">
-      <Breadcrumbs items={[{ label: "Anime" }]} />
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-xl font-medium tracking-tight">Anime</h1>
@@ -290,7 +310,7 @@ export function AnimeCatalog() {
             Browse AniList — streams from built-in providers.
           </p>
         </div>
-        {pageInfo ? (
+        {pageInfo && pageInfo.total <= 1000 ? (
           <p className="text-xs text-muted-foreground tabular-nums">
             {pageInfo.total.toLocaleString()} titles
           </p>

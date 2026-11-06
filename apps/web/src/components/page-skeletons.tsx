@@ -180,7 +180,6 @@ export function UploadPageSkeleton() {
 export function AnkiPageSkeleton() {
   return (
     <section className="flex flex-col gap-1" aria-busy aria-label="Loading">
-      <Skeleton className="mb-3 h-3.5 w-20" />
       <div className="mx-auto w-full max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
         <Skeleton className="h-6 w-48" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -212,7 +211,6 @@ export function ProfilePageSkeleton() {
       aria-busy
       aria-label="Loading"
     >
-      <Skeleton className="mb-3 h-3.5 w-16" />
       <div className="mt-4 flex flex-col gap-6">
         <div className="flex items-center gap-3 rounded-xl bg-secondary/60 p-5">
           <Skeleton className="size-12 shrink-0 rounded-full" />
