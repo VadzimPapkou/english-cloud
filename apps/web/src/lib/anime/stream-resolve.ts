@@ -17,28 +17,6 @@ export type ResolvedPlayback = {
   resolvedAt: number;
 };
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __animeResolvedStreams: Map<string, ResolvedPlayback> | undefined;
-}
-
-const RESOLVE_TTL_MS = 5 * 60 * 1000;
-
-function store(): Map<string, ResolvedPlayback> {
-  if (!global.__animeResolvedStreams) {
-    global.__animeResolvedStreams = new Map();
-  }
-  return global.__animeResolvedStreams;
-}
-
-function cacheKey(input: {
-  sourceId: string;
-  episode: string;
-  mode: EpisodeMode;
-}): string {
-  return `${input.sourceId}|${input.episode}|${input.mode}`;
-}
-
 export function isStreamMarker(videoPath: string | null | undefined): boolean {
   return typeof videoPath === "string" && videoPath.startsWith("hls:");
 }
@@ -47,15 +25,7 @@ export async function resolvePlayback(input: {
   sourceId: string;
   episode: string;
   mode: EpisodeMode;
-  force?: boolean;
 }): Promise<ResolvedPlayback> {
-  const key = cacheKey(input);
-  const map = store();
-  if (!input.force) {
-    const hit = map.get(key);
-    if (hit && Date.now() - hit.resolvedAt < RESOLVE_TTL_MS) return hit;
-  }
-
   const sources = await resolveEpisodeSources({
     sourceId: input.sourceId,
     episode: input.episode,
@@ -69,7 +39,7 @@ export async function resolvePlayback(input: {
       ? "https://zokoanime.video/"
       : "https://kaido.to/");
 
-  const resolved: ResolvedPlayback = {
+  return {
     masterUrl: best.url,
     referer,
     headers: sources.headers,
@@ -78,6 +48,4 @@ export async function resolvePlayback(input: {
     sources,
     resolvedAt: Date.now(),
   };
-  map.set(key, resolved);
-  return resolved;
 }

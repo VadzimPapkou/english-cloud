@@ -6,8 +6,7 @@ import {
   upsertEpisodeQueued,
   type EpisodeMode,
 } from "@/lib/anime/db";
-import { enqueueDownload, downloadInFlight } from "@/lib/anime/download";
-import { getDownloadProgress } from "@/lib/anime/progress";
+import { resolveEpisode } from "@/lib/anime/download";
 import { isStreamMarker } from "@/lib/anime/stream-resolve";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
@@ -49,7 +48,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       ok: true,
       item: serialize(existing),
-      started: false,
     });
   }
 
@@ -67,12 +65,18 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  // Stuck downloading from a killed background job → re-queue.
+  if (existing?.status === "downloading") {
+    await setEpisodeStatus(existing.id, {
+      status: "queued",
+      error: null,
+    });
+  }
+
   const row = await upsertEpisodeQueued({ sourceId, title, episode, mode });
 
-  if (row.status === "error" || row.status === "queued") {
-    enqueueDownload(row.id);
-  } else if (row.status === "downloading" && !downloadInFlight(row.id)) {
-    enqueueDownload(row.id);
+  if (!(row.status === "ready" && isStreamMarker(row.video_path))) {
+    await resolveEpisode(row.id);
   }
 
   const fresh = (await findEpisodeFile({ sourceId, episode, mode })) ?? row;
@@ -80,7 +84,6 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     ok: true,
     item: serialize(fresh),
-    started: downloadInFlight(fresh.id) || fresh.status === "downloading",
   });
 }
 
@@ -96,7 +99,6 @@ function serialize(r: {
   last_used_at: Date;
   video_path: string | null;
 }) {
-  const progress = getDownloadProgress(r.id);
   return {
     id: r.id,
     sourceId: r.source_id,
@@ -108,15 +110,5 @@ function serialize(r: {
     error: r.error,
     lastUsedAt: r.last_used_at,
     videoUrl: r.status === "ready" ? `/api/anime/cache/${r.id}/video` : null,
-    progress: progress
-      ? {
-          pct: progress.pct,
-          downloadedBytes: progress.downloadedBytes,
-          totalBytes: progress.totalBytes,
-          speedBps: progress.speedBps,
-          etaSec: progress.etaSec,
-          phase: progress.phase,
-        }
-      : null,
   };
 }

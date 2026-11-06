@@ -65,17 +65,7 @@ export function EpisodeWatch({
   const [subtitleNotice, setSubtitleNotice] = useState<string | null>(null);
   /** True once HLS/video has buffered enough — skeleton stays until then. */
   const [mediaReady, setMediaReady] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const runIdRef = useRef(0);
-
-  const clearPoll = useCallback(() => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => () => clearPoll(), [clearPoll]);
 
   const episodeTitle = `${title} · E${episode} (${mode})`;
 
@@ -146,39 +136,7 @@ export function EpisodeWatch({
     [mode, openFromSources],
   );
 
-  const pollUntilReady = useCallback(
-    (id: number) => {
-      clearPoll();
-      pollRef.current = setInterval(async () => {
-        try {
-          const res = await fetch(`/api/anime/cache/${id}`);
-          const data = await res.json();
-          if (!res.ok || !data.ok) return;
-          const item = data.item as CacheItem;
-          if (item.status === "ready") {
-            clearPoll();
-            setPhase("subs");
-            try {
-              await loadReady(item);
-            } catch (err) {
-              setError(err instanceof Error ? err.message : String(err));
-              setPhase("error");
-            }
-          } else if (item.status === "error") {
-            clearPoll();
-            setError(item.error || "Download failed");
-            setPhase("error");
-          }
-        } catch {
-          /* ignore poll errors */
-        }
-      }, 750);
-    },
-    [clearPoll, loadReady],
-  );
-
   const start = useCallback(async () => {
-    clearPoll();
     clearSession();
     setError(null);
     setSubtitleNotice(null);
@@ -205,23 +163,15 @@ export function EpisodeWatch({
         setError(item.error || "Download failed");
         setPhase("error");
       } else {
-        setPhase("loading");
-        pollUntilReady(item.id);
+        throw new Error(
+          item.error || `Unexpected status: ${item.status || "unknown"}`,
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setPhase("error");
     }
-  }, [
-    clearPoll,
-    clearSession,
-    episode,
-    loadReady,
-    mode,
-    pollUntilReady,
-    seasonId,
-    title,
-  ]);
+  }, [clearSession, episode, loadReady, mode, seasonId, title]);
 
   useEffect(() => {
     const runId = ++runIdRef.current;
@@ -231,9 +181,8 @@ export function EpisodeWatch({
     })();
     return () => {
       runIdRef.current += 1;
-      clearPoll();
     };
-  }, [clearPoll, start]);
+  }, [start]);
 
   function goEpisode(epNumber: string) {
     const params = new URLSearchParams({ mode, title });

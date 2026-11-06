@@ -9,27 +9,13 @@ import { anivexaWatch } from "@/lib/anime/anivexa";
 import { fetchEnglishSubtitles, type FetchedSubtitle } from "@/lib/anime/hianime";
 import { fetchDubDialogueSubtitles } from "@/lib/anime/subs";
 import {
-  clearDownloadProgress,
-  getDownloadProgress,
-  setDownloadProgress,
-} from "@/lib/anime/progress";
-import {
   isStreamMarker,
   resolvePlayback,
   STREAM_MARKER,
 } from "@/lib/anime/stream-resolve";
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __animeDownloads: Map<number, Promise<void>> | undefined;
-}
-
-function downloads(): Map<number, Promise<void>> {
-  if (!global.__animeDownloads) global.__animeDownloads = new Map();
-  return global.__animeDownloads;
-}
-
-async function runResolveJob(episodeFileId: number): Promise<void> {
+/** Resolve stream + ensure mode subtitles. Awaits until ready or error. */
+export async function resolveEpisode(episodeFileId: number): Promise<void> {
   const row = await getEpisodeFile(episodeFileId);
   if (!row) return;
   if (row.status === "ready" && isStreamMarker(row.video_path)) {
@@ -37,27 +23,12 @@ async function runResolveJob(episodeFileId: number): Promise<void> {
   }
 
   await setEpisodeStatus(episodeFileId, { status: "downloading", error: null });
-  setDownloadProgress(episodeFileId, {
-    phase: "downloading",
-    pct: 10,
-    downloadedBytes: null,
-    totalBytes: null,
-    speedBps: null,
-    etaSec: null,
-  });
 
   try {
-    setDownloadProgress(episodeFileId, { pct: 40, phase: "downloading" });
     await resolvePlayback({
       sourceId: row.source_id,
       episode: row.episode,
       mode: row.mode,
-      force: true,
-    });
-
-    setDownloadProgress(episodeFileId, {
-      phase: "subs",
-      pct: 80,
     });
 
     await setEpisodeStatus(episodeFileId, {
@@ -67,22 +38,13 @@ async function runResolveJob(episodeFileId: number): Promise<void> {
       error: null,
     });
 
-    // Sub: ZokoAnime softsubs (JP timing). Dub: SDH / OpenSubtitles (EN timing).
+    // Sub: stream softsubs (JP timing). Dub: SubVault / SubDL / OpenSubtitles.
     await ensureModeSubtitles(episodeFileId);
-
-    setDownloadProgress(episodeFileId, {
-      phase: "done",
-      pct: 100,
-      etaSec: 0,
-    });
   } catch (err) {
-    setDownloadProgress(episodeFileId, { phase: "error" });
     await setEpisodeStatus(episodeFileId, {
       status: "error",
       error: err instanceof Error ? err.message : String(err),
     });
-  } finally {
-    setTimeout(() => clearDownloadProgress(episodeFileId), 15_000);
   }
 }
 
@@ -190,19 +152,3 @@ export async function ensureModeSubtitles(
   });
   return { id: inserted.id, label: inserted.label };
 }
-
-/** Start stream resolve if not already running; returns immediately. */
-export function enqueueDownload(episodeFileId: number): void {
-  const map = downloads();
-  if (map.has(episodeFileId)) return;
-  const job = runResolveJob(episodeFileId).finally(() => {
-    map.delete(episodeFileId);
-  });
-  map.set(episodeFileId, job);
-}
-
-export function downloadInFlight(episodeFileId: number): boolean {
-  return downloads().has(episodeFileId);
-}
-
-export { getDownloadProgress };

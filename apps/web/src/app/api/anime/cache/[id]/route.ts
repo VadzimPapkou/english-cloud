@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
 import { getEpisodeFile } from "@/lib/anime/db";
-import { downloadInFlight } from "@/lib/anime/download";
-import { getDownloadProgress } from "@/lib/anime/progress";
 
 export const runtime = "nodejs";
 
@@ -22,8 +20,6 @@ export async function GET(_request: NextRequest, ctx: Ctx) {
     return NextResponse.json({ ok: false, error: "not found" }, { status: 404 });
   }
 
-  const progress = getDownloadProgress(row.id);
-
   return NextResponse.json({
     ok: true,
     item: {
@@ -36,19 +32,8 @@ export async function GET(_request: NextRequest, ctx: Ctx) {
       bytes: row.bytes ? Number(row.bytes) : null,
       error: row.error,
       lastUsedAt: row.last_used_at,
-      downloading: downloadInFlight(row.id),
       videoUrl:
         row.status === "ready" ? `/api/anime/cache/${row.id}/video` : null,
-      progress: progress
-        ? {
-            pct: progress.pct,
-            downloadedBytes: progress.downloadedBytes,
-            totalBytes: progress.totalBytes,
-            speedBps: progress.speedBps,
-            etaSec: progress.etaSec,
-            phase: progress.phase,
-          }
-        : null,
     },
   });
 }
