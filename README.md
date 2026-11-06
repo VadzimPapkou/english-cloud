@@ -31,9 +31,20 @@ Open http://localhost:3000 and sign in with **admin / admin**.
 ```bash
 # start postgres
 npm run web:install
-npm run migrate
+npm run migrate   # schema + seed words if table is empty
 npm run dev
 ```
+
+### Vocabulary seed
+
+`words` comes from the same sources as the sibling `english` repo (`scripts/vocab-db`):
+
+- CEFR-J A1–B2 + Octanove C1–C2 + OpenSubtitles 2018 frequency fallback  
+- raw files: `data/words/raw/` · attributions: `data/words/SOURCES.txt`  
+- rebuild CSV: `npm run vocab:build`  
+- `npm run migrate` seeds when `words` is empty  
+- manual upsert: `npm run seed:words` · replace: `npm run seed:words -- --replace`  
+- Docker entrypoint: full SQL migrate, then seed if empty (`SEED_WORDS=1` to force)
 
 ## App tabs
 

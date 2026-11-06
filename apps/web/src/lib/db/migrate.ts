@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { Client } from "pg";
+import { seedWords } from "./seed-words";
 
 function sqlDir(): string {
   const fromEnv = process.env.PROJECT_ROOT
@@ -56,6 +57,9 @@ async function main() {
       throw e;
     }
   }
+
+  // Deploy / fresh DB: fill CEFR lemmas only when words is empty.
+  await seedWords({ client, ifEmpty: true });
 
   await client.end();
 }

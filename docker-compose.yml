@@ -35,6 +35,7 @@ services:
       ANIME_STREAM_PROVIDERS: ${ANIME_STREAM_PROVIDERS:-}
       ANIME_SOURCE_BASE: ${ANIME_SOURCE_BASE:-https://hianime.at}
       CONSUMET_API_BASE: ${CONSUMET_API_BASE:-}
+      SEED_WORDS: ${SEED_WORDS:-}
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:

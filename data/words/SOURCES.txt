@@ -1,0 +1,12 @@
+CEFR A1–B2:
+  CEFR-J Wordlist (via openlanguageprofiles/olp-en-cefrj, cefrj-vocabulary-profile-1.5.csv)
+  Copyright: Tono Laboratory, Tokyo University of Foreign Studies
+  Free for research/commercial use with citation.
+
+CEFR C1–C2:
+  Octanove Vocabulary Profile C1/C2 v1.0 (CC BY-SA 4.0)
+  via openlanguageprofiles/olp-en-cefrj
+
+Frequency:
+  OpenSubtitles FrequencyWords 2018 — en_50k.txt
+  https://github.com/hermitdave/FrequencyWords

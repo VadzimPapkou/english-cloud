@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "migrate": "tsx src/lib/db/migrate.ts",
+    "seed:words": "tsx src/lib/db/seed-words.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -7,6 +7,8 @@
     "build": "npm run build --prefix apps/web",
     "start": "npm run start --prefix apps/web",
     "migrate": "npm run migrate --prefix apps/web",
+    "vocab:build": "python3 scripts/vocab-db/build_vocab_csv.py",
+    "seed:words": "npm run seed:words --prefix apps/web --",
     "web:install": "npm install --prefix apps/web"
   }
 }
