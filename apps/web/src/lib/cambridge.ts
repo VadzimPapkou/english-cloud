@@ -230,21 +230,46 @@ function esc(text: string): string {
 
 export function formatDefinitions(senses: Sense[]): string {
   if (!senses.length) return "";
-  const groups: { tag: string; defs: string[] }[] = [];
+  const groups: {
+    tag: string;
+    defs: Array<{
+      labels: Array<{ kind: string; text: string }>;
+      text: string;
+      depth: number;
+    }>;
+  }[] = [];
   for (const s of senses) {
     const tag = posLabel(s.pos);
-    const definition = s.definition.trim();
-    if (!definition) continue;
+    const text = s.definition.trim();
+    if (!text) continue;
+    const labels =
+      s.labels?.length
+        ? s.labels
+        : s.domain?.trim()
+          ? [{ kind: "domain", text: s.domain.trim() }]
+          : [];
     const last = groups[groups.length - 1];
-    if (last && last.tag === tag) last.defs.push(definition);
-    else groups.push({ tag, defs: [definition] });
+    const item = { labels, text, depth: s.depth ?? 0 };
+    if (last && last.tag === tag) last.defs.push(item);
+    else groups.push({ tag, defs: [item] });
   }
   const parts = ['<div class="sense-list">'];
   for (const { tag, defs } of groups) {
     parts.push('<div class="sense-group">');
     if (tag) parts.push(`<div class="pos-tag">${esc(tag)}</div>`);
     parts.push("<ol>");
-    for (const d of defs) parts.push(`<li>${esc(d)}</li>`);
+    for (const d of defs) {
+      const depthClass =
+        d.depth > 0 ? ` class="sense-nested sense-depth-${Math.min(d.depth, 3)}"` : "";
+      const chips = d.labels
+        .map(
+          (l) =>
+            `<span class="sense-label sense-label-${esc(l.kind)}">${esc(l.text)}</span>`,
+        )
+        .join(" ");
+      const head = chips ? `${chips} ` : "";
+      parts.push(`<li${depthClass}>${head}${esc(d.text)}</li>`);
+    }
     parts.push("</ol>", "</div>");
   }
   parts.push("</div>");

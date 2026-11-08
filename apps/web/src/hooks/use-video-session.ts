@@ -210,10 +210,10 @@ export function useVideoSession() {
             return;
           }
 
-          // Deck comes from localStorage via pushOrQueueCard → ankiDeck().
-          // Never pass data.deck — API used to return server ANKI_DECK.
+          // Deck comes from user DB via /api/cards/create (mirrored in browser).
           const pushed = await pushOrQueueCard({
             lemma: data.lemma || lemma,
+            deck: data.deck,
             model: data.model,
             fields: data.fields || {},
             media: data.media || [],

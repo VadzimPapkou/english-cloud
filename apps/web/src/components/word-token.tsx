@@ -22,9 +22,14 @@ import {
 import { usePlaybackHold } from "@/components/playback-hold";
 import { useHighlightFocus } from "@/components/highlight-focus";
 import { cefrLevelColor } from "@/lib/cefr";
+import { senseDisplay, type SenseLabel } from "@/lib/sense-format";
 import { statusBadgeClass, statusDisplayLabel } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
-import type { CambridgeLookup, LookupResult } from "@/lib/types";
+import type {
+  DictionaryLookup,
+  DictionarySense,
+  LookupResult,
+} from "@/lib/types";
 
 export type WordActions = {
   onCreateCard: () => void;
@@ -46,45 +51,46 @@ type Props = {
   className?: string;
 };
 
-type MenuView = "menu" | "cambridge";
+type MenuView = "menu" | "lookup";
 
-type CambridgeCacheEntry =
-  | { ok: true; data: CambridgeLookup }
+type DictCacheEntry =
+  | { ok: true; data: DictionaryLookup }
   | { ok: false; error: string };
 
-const cambridgeCache = new Map<
-  string,
-  Extract<CambridgeCacheEntry, { ok: true }>
->();
-const cambridgeInflight = new Map<string, Promise<CambridgeCacheEntry>>();
+const dictCache = new Map<string, Extract<DictCacheEntry, { ok: true }>>();
+const dictInflight = new Map<string, Promise<DictCacheEntry>>();
 
-function cambridgeKey(lemma: string) {
-  return lemma.trim().toLowerCase();
+/** Bump when lookup payload/UI shape changes so in-tab cache does not stick. */
+const DICT_CACHE_VERSION = 3;
+
+function dictKey(lemma: string) {
+  return `v${DICT_CACHE_VERSION}:${lemma.trim().toLowerCase()}`;
 }
 
-function loadCambridge(lemma: string): Promise<CambridgeCacheEntry> {
-  const key = cambridgeKey(lemma);
-  const hit = cambridgeCache.get(key);
+function loadFreeDictionary(lemma: string): Promise<DictCacheEntry> {
+  const key = dictKey(lemma);
+  const hit = dictCache.get(key);
   if (hit) return Promise.resolve(hit);
 
-  const pending = cambridgeInflight.get(key);
+  const pending = dictInflight.get(key);
   if (pending) return pending;
 
-  const req = fetch("/api/cambridge/lookup", {
+  const req = fetch("/api/dictionary/lookup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ lemma }),
+    signal: AbortSignal.timeout(20_000),
   })
     .then(async (res) => {
       const data = await res.json();
       if (!data?.ok) {
         return {
           ok: false as const,
-          error: String(data?.error || "Cambridge lookup failed"),
+          error: String(data?.error || "FreeDictionary lookup failed"),
         };
       }
-      const entry = { ok: true as const, data: data as CambridgeLookup };
-      cambridgeCache.set(key, entry);
+      const entry = { ok: true as const, data: data as DictionaryLookup };
+      dictCache.set(key, entry);
       return entry;
     })
     .catch((e) => ({
@@ -92,10 +98,10 @@ function loadCambridge(lemma: string): Promise<CambridgeCacheEntry> {
       error: e instanceof Error ? e.message : String(e),
     }))
     .finally(() => {
-      cambridgeInflight.delete(key);
+      dictInflight.delete(key);
     });
 
-  cambridgeInflight.set(key, req);
+  dictInflight.set(key, req);
   return req;
 }
 
@@ -131,7 +137,105 @@ function posLabel(pos: string) {
   return aliases[key] || key;
 }
 
-function CambridgePanel({
+function groupSensesByPos(senses: DictionarySense[]) {
+  const groups: { pos: string; items: DictionarySense[] }[] = [];
+  for (const sense of senses) {
+    const pos = posLabel(sense.pos);
+    const last = groups[groups.length - 1];
+    if (last && last.pos === pos) last.items.push(sense);
+    else groups.push({ pos, items: [sense] });
+  }
+  return groups;
+}
+
+/** Cambridge-like guidewords: quiet, one line, scroll without scrollbar. */
+function SenseTags({ labels }: { labels: SenseLabel[] }) {
+  if (!labels.length) return null;
+  return (
+    <div
+      className={cn(
+        "mb-0.5 max-w-full overflow-x-auto whitespace-nowrap",
+        "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+      )}
+    >
+      {labels.map((label, i) => (
+        <span key={`${label.kind}-${label.text}`}>
+          {i > 0 ? (
+            <span className="text-[10px] text-muted-foreground/40"> · </span>
+          ) : null}
+          <span className="text-[10px] tracking-wide text-muted-foreground/75 lowercase">
+            {label.text}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function DefinitionList({ senses }: { senses: DictionarySense[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {groupSensesByPos(senses).map((group, gi) => (
+        <section
+          key={`${group.pos || "def"}-${gi}`}
+          className={cn("min-w-0", gi > 0 && "pt-1")}
+        >
+          {group.pos ? (
+            <div className="mb-1.5 text-[12px] text-muted-foreground italic">
+              {group.pos}
+            </div>
+          ) : null}
+          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+            {group.items.map((sense, i) => {
+              const { labels, text, crossRef } = senseDisplay(sense);
+              const depth = Math.min(sense.depth ?? 0, 2);
+              const n = i + 1;
+              return (
+                <li
+                  key={`${sense.pos}-${n}-${text.slice(0, 24)}`}
+                  className={cn(
+                    "min-w-0",
+                    depth === 1 && "ml-2",
+                    depth >= 2 && "ml-4",
+                  )}
+                >
+                  <SenseTags labels={labels} />
+                  <p
+                    className={cn(
+                      "text-[13px] leading-snug",
+                      crossRef
+                        ? "text-muted-foreground italic"
+                        : "text-foreground",
+                    )}
+                  >
+                    <span className="mr-1.5 font-medium text-muted-foreground tabular-nums">
+                      {n}.
+                    </span>
+                    {text}
+                  </p>
+                  {sense.examples.length > 0 ? (
+                    <ul className="mt-1 list-inside list-disc space-y-0.5 marker:text-muted-foreground/45">
+                      {sense.examples.slice(0, 2).map((eg) => (
+                        <li
+                          key={eg}
+                          className="text-[12px] leading-snug text-muted-foreground"
+                        >
+                          {eg}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function FreeDictionaryPanel({
   lemma,
   entry,
   loading,
@@ -139,7 +243,7 @@ function CambridgePanel({
   onBack,
 }: {
   lemma: string;
-  entry: CambridgeLookup | null;
+  entry: DictionaryLookup | null;
   loading: boolean;
   error: string | null;
   onBack: () => void;
@@ -157,6 +261,8 @@ function CambridgePanel({
       audioRef.current = null;
     };
   }, []);
+
+  const hasAudio = Boolean(entry?.audio_us_base64 || entry?.audio_us_url);
 
   const playUs = () => {
     if (!entry?.audio_us_base64 && !entry?.audio_us_url) return;
@@ -179,7 +285,7 @@ function CambridgePanel({
       <ContextMenuLabel className="font-mono text-[10px] tracking-wide uppercase">
         {entry?.lemma || lemma}
         <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
-          · Cambridge
+          · FreeDictionary
         </span>
       </ContextMenuLabel>
 
@@ -199,49 +305,29 @@ function CambridgePanel({
             <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground">
               {entry.phonetic_us || "—"}
             </span>
-            <button
-              type="button"
-              className={cn(
-                "inline-flex size-6 shrink-0 items-center justify-center rounded-md",
-                "text-foreground outline-hidden hover:bg-accent",
-                "disabled:pointer-events-none disabled:opacity-40",
-              )}
-              disabled={!entry.audio_us_base64 && !entry.audio_us_url}
-              aria-label="Play US pronunciation"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                playUs();
-              }}
-            >
-              <Volume2Icon className="size-3.5" />
-            </button>
+            {hasAudio ? (
+              <button
+                type="button"
+                className={cn(
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-md",
+                  "text-foreground outline-hidden hover:bg-accent",
+                )}
+                aria-label="Play pronunciation"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  playUs();
+                }}
+              >
+                <Volume2Icon className="size-3.5" />
+              </button>
+            ) : null}
           </div>
 
           <ContextMenuSeparator />
 
-          <div className="max-h-48 overflow-y-auto px-1.5 py-1">
-            <div className="flex flex-col gap-2">
-              {entry.senses.map((sense, i) => {
-                const pos = posLabel(sense.pos);
-                const prevPos =
-                  i > 0 ? posLabel(entry.senses[i - 1]!.pos) : null;
-                const showPos = pos && pos !== prevPos;
-                return (
-                  <div
-                    key={`${sense.pos}-${i}`}
-                    className="text-sm leading-snug"
-                  >
-                    {showPos ? (
-                      <div className="mb-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                        {pos}
-                      </div>
-                    ) : null}
-                    <div>{sense.definition}</div>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="max-h-[min(22rem,50vh)] overflow-y-auto px-1.5 py-1.5">
+            <DefinitionList senses={entry.senses} />
           </div>
 
           {entry.translations_ru.length > 0 ? (
@@ -308,10 +394,10 @@ function WordTokenInner({
   > | null>(null);
 
   const [view, setView] = useState<MenuView>("menu");
-  const [cambridge, setCambridge] = useState<CambridgeLookup | null>(null);
-  const [cambridgeLoading, setCambridgeLoading] = useState(false);
-  const [cambridgeError, setCambridgeError] = useState<string | null>(null);
-  const cambridgeReq = useRef(0);
+  const [dictEntry, setDictEntry] = useState<DictionaryLookup | null>(null);
+  const [dictLoading, setDictLoading] = useState(false);
+  const [dictError, setDictError] = useState<string | null>(null);
+  const dictReq = useRef(0);
 
   const tokenClass = cn(
     "subtitle-word inline cursor-pointer rounded-[3px] px-[1px]",
@@ -320,51 +406,45 @@ function WordTokenInner({
     className,
   );
 
-  const applyCambridgeEntry = (entry: CambridgeCacheEntry) => {
+  const applyDictEntry = (entry: DictCacheEntry) => {
     if (entry.ok) {
-      setCambridge(entry.data);
-      setCambridgeError(null);
-      setCambridgeLoading(false);
+      setDictEntry(entry.data);
+      setDictError(null);
+      setDictLoading(false);
       return;
     }
-    setCambridge(null);
-    setCambridgeError(entry.error);
-    setCambridgeLoading(false);
+    setDictEntry(null);
+    setDictError(entry.error);
+    setDictLoading(false);
   };
 
-  const ensureCambridge = () => {
-    const key = cambridgeKey(lemma);
-    const hit = cambridgeCache.get(key);
+  const ensureLookup = () => {
+    const key = dictKey(lemma);
+    const hit = dictCache.get(key);
     if (hit) {
-      applyCambridgeEntry(hit);
+      applyDictEntry(hit);
       return;
     }
 
-    setCambridgeLoading(true);
-    setCambridgeError(null);
-    if (!cambridgeInflight.has(key)) {
-      cambridgeReq.current += 1;
+    setDictLoading(true);
+    setDictError(null);
+    if (!dictInflight.has(key)) {
+      dictReq.current += 1;
     }
-    const reqId = cambridgeReq.current;
-    void loadCambridge(lemma).then((entry) => {
-      if (reqId !== cambridgeReq.current) return;
-      applyCambridgeEntry(entry);
+    const reqId = dictReq.current;
+    void loadFreeDictionary(lemma).then((entry) => {
+      if (reqId !== dictReq.current) return;
+      applyDictEntry(entry);
     });
   };
 
-  const resetCambridge = () => {
-    cambridgeReq.current += 1;
+  const resetLookup = () => {
+    dictReq.current += 1;
     setView("menu");
-    setCambridge(null);
-    setCambridgeLoading(false);
-    setCambridgeError(null);
+    setDictEntry(null);
+    setDictLoading(false);
+    setDictError(null);
   };
-
-  useEffect(() => {
-    if (!open) return;
-    ensureCambridge();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when menu opens / lemma changes
-  }, [open, lemma]);
 
   useEffect(() => {
     return () => {
@@ -375,9 +455,9 @@ function WordTokenInner({
     };
   }, [hold]);
 
-  const openCambridge = () => {
-    setView("cambridge");
-    ensureCambridge();
+  const openLookup = () => {
+    setView("lookup");
+    ensureLookup();
   };
 
   const stopRowClick = (e: MouseEvent | PointerEvent) => {
@@ -432,7 +512,7 @@ function WordTokenInner({
         if (next) beginHold();
         else {
           releaseHold();
-          resetCambridge();
+          resetLookup();
         }
       }}
       onOpenChangeComplete={(next) => {
@@ -455,22 +535,22 @@ function WordTokenInner({
         {text}
       </ContextMenuTrigger>
       <ContextMenuContent
-        className={view === "cambridge" ? "w-72" : "w-56"}
+        className={view === "lookup" ? "w-[22rem]" : "w-56"}
         anchor={bootAnchor ?? undefined}
         container={portalContainer}
         onClick={stopRowClick}
         onPointerDown={stopRowClick}
       >
-        {view === "cambridge" ? (
-          <CambridgePanel
+        {view === "lookup" ? (
+          <FreeDictionaryPanel
             lemma={lemma}
-            entry={cambridge}
-            loading={cambridgeLoading}
-            error={cambridgeError}
+            entry={dictEntry}
+            loading={dictLoading}
+            error={dictError}
             onBack={() => {
-              cambridgeReq.current += 1;
+              dictReq.current += 1;
               setView("menu");
-              setCambridgeLoading(false);
+              setDictLoading(false);
             }}
           />
         ) : (
@@ -517,9 +597,9 @@ function WordTokenInner({
             <ContextMenuSeparator />
 
             <ContextMenuGroup>
-              <ContextMenuLabel>Dictionary</ContextMenuLabel>
-              <ContextMenuItem closeOnClick={false} onClick={openCambridge}>
-                Cambridge
+              <ContextMenuLabel>Lookup</ContextMenuLabel>
+              <ContextMenuItem closeOnClick={false} onClick={openLookup}>
+                FreeDictionary
               </ContextMenuItem>
             </ContextMenuGroup>
 

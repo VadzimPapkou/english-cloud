@@ -98,7 +98,7 @@ export async function pushCardToAnki(
   // Queue flush passes item.deck; live creates must pass browser ankiDeck().
   const deck = (payload.deck || ankiDeck()).trim() || ankiDeck();
   const model = payload.model || ankiModelName();
-  const tags = payload.tags || ["english-vocab", "cambridge"];
+  const tags = payload.tags || ["english-vocab"];
 
   const ensured = await ensureAnkiModel(deck);
   if (!ensured.ok) return ensured;
@@ -168,9 +168,9 @@ export async function pushCardToAnki(
 export async function pushOrQueueCard(
   payload: CardPayload,
 ): Promise<PushResult> {
-  // Never trust payload.deck from /api/cards/create — that is server ANKI_DECK
-  // (English::Cloud). Live creates always use the browser setting.
-  const deck = ankiDeck().trim() || ankiDeck();
+  // Prefer deck from /api/cards/create (user DB). Fall back to local mirror.
+  const deck =
+    (payload.deck || "").trim() || ankiDeck().trim() || ankiDeck();
   const ping = await pingAnkiConnect();
   if (ping.ok) {
     const pushed = await pushCardToAnki({ ...payload, deck });
@@ -196,7 +196,7 @@ export async function pushOrQueueCard(
     model: payload.model || ankiModelName(),
     fields: payload.fields,
     media: payload.media || [],
-    tags: payload.tags || ["english-vocab", "cambridge"],
+    tags: payload.tags || ["english-vocab"],
   });
   return { ok: true, noteId: null, queued: true, queueId: item.id, deck };
 }

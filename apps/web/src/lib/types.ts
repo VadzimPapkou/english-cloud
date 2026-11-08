@@ -1,9 +1,13 @@
 import type { CefrLevel } from "./cefr";
+import type { DictionarySource } from "./dictionary-source";
+import type { SenseLabel } from "./sense-format";
 
 export type UserRow = {
   id: number;
   username: string;
   base_level: CefrLevel;
+  anki_deck: string | null;
+  anki_dictionary_source: DictionarySource;
   created_at: string;
 };
 
@@ -30,21 +34,34 @@ export type CambridgeSense = {
   pos: string;
   definition: string;
   examples: string[];
+  /** Primary field label when present (anatomy, law, …). */
+  domain?: string;
+  /** Parsed + API labels: grammar / register / domain / qualifier. */
+  labels?: SenseLabel[];
+  /** Nesting depth from FreeDictionary subsenses (0 = top). */
+  depth?: number;
 };
 
-export type CambridgeLookup = {
+/** Shared sense shape for Cambridge / FreeDictionary enrichment. */
+export type DictionarySense = CambridgeSense;
+
+export type DictionaryLookup = {
   ok: true;
   lemma: string;
   phonetic_us: string;
   audio_us_url: string;
   audio_us_base64: string;
-  senses: CambridgeSense[];
+  senses: DictionarySense[];
   translations_ru: string[];
   definitions: string;
   examples: string;
   translation: string;
-  source: "cambridge";
+  source: DictionarySource;
+  attribution?: string | null;
 };
+
+/** @deprecated Prefer DictionaryLookup */
+export type CambridgeLookup = DictionaryLookup & { source: "cambridge" };
 
 export type SyncEvent = {
   id: number;

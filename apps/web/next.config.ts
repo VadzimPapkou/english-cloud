@@ -7,10 +7,17 @@ const nextConfig: NextConfig = {
   // Docker image only — Vercel uses its own Next.js output
   ...(process.env.DOCKER === "1" ? { output: "standalone" as const } : {}),
   serverExternalPackages: ["pg", "bcryptjs", "wreq-js"],
-  // Include vocab CSV in serverless traces (admin seed on Vercel).
+  // Include vocab CSV + SQL migrations in serverless traces.
+  // scripts/sql is needed app-wide: getUser auto-heals missing columns via migrate.
   outputFileTracingRoot: repoRoot,
   outputFileTracingIncludes: {
-    "/api/admin/seed-words": ["./data/words/cefr-lemmas.csv"],
+    "/*": ["./scripts/sql/**/*"],
+    "/api/*": ["./scripts/sql/**/*"],
+    "/api/admin/seed-words": [
+      "./data/words/cefr-lemmas.csv",
+      "./scripts/sql/**/*",
+    ],
+    "/api/admin/migrate": ["./scripts/sql/**/*"],
   },
   experimental: {
     serverActions: { bodySizeLimit: "512mb" },

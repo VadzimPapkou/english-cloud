@@ -9,12 +9,12 @@ import {
   useState,
   useTransition,
 } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
+import { History, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
-import { ContinueWatching } from "@/components/continue-watching";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -175,6 +175,7 @@ export function AnimeCatalog() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [hasHistory, setHasHistory] = useState(false);
   const [, startTransition] = useTransition();
   const abortRef = useRef<AbortController | null>(null);
   const requestId = useRef(0);
@@ -195,6 +196,20 @@ export function AnimeCatalog() {
         }
       })
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/anime/progress")
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !data.ok) return;
+        setHasHistory(Array.isArray(data.items) && data.items.length > 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const activeFilterCount = useMemo(() => {
@@ -311,14 +326,26 @@ export function AnimeCatalog() {
             Browse AniList — streams from built-in providers.
           </p>
         </div>
-        {pageInfo && pageInfo.total <= 1000 ? (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {pageInfo.total.toLocaleString()} titles
-          </p>
-        ) : null}
+        <div className="flex items-center gap-3">
+          {pageInfo && pageInfo.total <= 1000 ? (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {pageInfo.total.toLocaleString()} titles
+            </p>
+          ) : null}
+          {hasHistory ? (
+            <Link
+              href="/anime/history"
+              className={cn(
+                buttonVariants({ variant: "secondary", size: "lg" }),
+                "h-9 rounded-full px-4",
+              )}
+            >
+              <History className="size-4" />
+              Watch history
+            </Link>
+          ) : null}
+        </div>
       </div>
-
-      <ContinueWatching />
 
       <form
         onSubmit={onSearch}

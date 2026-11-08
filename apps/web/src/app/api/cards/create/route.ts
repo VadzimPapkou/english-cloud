@@ -4,10 +4,14 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
 import { createCardPayload } from "@/lib/anki";
+import {
+  resolveAnkiDeck,
+  resolveDictionarySource,
+} from "@/lib/db/users";
 import { setWordStatus } from "@/lib/db/words";
 
 export const runtime = "nodejs";
-/** Cambridge + Groq enrich can be slow on cold starts. */
+/** Dictionary + Groq enrich can be slow on cold starts. */
 export const maxDuration = 120;
 
 const AUDIO_EXTS = new Set(["wav", "mp3", "ogg", "m4a", "webm"]);
@@ -21,6 +25,9 @@ export async function POST(req: Request) {
   if (!lemma) {
     return NextResponse.json({ ok: false, error: "lemma required" }, { status: 400 });
   }
+
+  const deck = resolveAnkiDeck(user);
+  const dictionarySource = resolveDictionarySource(user);
 
   let contextAudioPath: string | undefined;
   const b64 = body.contextAudioBase64
@@ -57,6 +64,8 @@ export async function POST(req: Request) {
       lemma,
       context,
       user: user.username,
+      deck,
+      dictionarySource,
       contextAudioPath,
     });
 
@@ -82,6 +91,7 @@ export async function POST(req: Request) {
       context_translation?: string | null;
       ai_error?: string | null;
       context_audio?: string | null;
+      source?: string;
     };
 
     // Learning in app DB; note id is set by the browser after AnkiConnect write.
@@ -97,15 +107,17 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       lemma: data?.lemma || lemma.toLowerCase(),
-      // Deck is chosen in the browser (localStorage) — do not send server ANKI_DECK.
+      deck,
+      dictionarySource,
       model: data?.model,
       fields: data?.fields || {},
       media: data?.media || [],
-      tags: data?.tags || ["english-vocab", "cambridge"],
+      tags: data?.tags || ["english-vocab", dictionarySource],
       status: "learning",
       contextAudio: data?.context_audio || null,
       contextTranslation,
       translationWarning,
+      source: data?.source || dictionarySource,
     });
   } finally {
     if (contextAudioPath) {

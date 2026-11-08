@@ -155,7 +155,44 @@ const CSS = `
   background: #fff; color: #292524; cursor: pointer;
 }
 .translation { margin-top: 0.5rem; font-weight: 500; }
+.sense-list { margin: 0; }
+.sense-group + .sense-group { margin-top: 0.85rem; }
+.pos-tag {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8rem; font-style: italic; font-weight: 500;
+  color: #78716c; margin: 0 0 0.35rem;
+}
+.sense-list ol { margin: 0; padding-left: 1.35rem; }
+.sense-list li { margin: 0.4rem 0; }
+.sense-list li + li { margin-top: 0.55rem; }
+.sense-label {
+  display: inline-block; font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.72em; font-weight: 650; letter-spacing: 0.02em;
+  text-transform: lowercase; border-radius: 0.3rem; padding: 0.05em 0.4em;
+  margin-right: 0.3em; vertical-align: 0.05em;
+}
+.sense-label-domain { color: #a16207; background: #fef3c7; }
+.sense-label-grammar { color: #57534e; background: #e7e5e4; }
+.sense-label-register { color: #6b21a8; background: #f3e8ff; }
+.sense-label-qualifier {
+  color: #78716c; background: transparent; font-style: italic; font-weight: 500;
+  border: 1px solid #d6d3d1;
+}
+.sense-nested { margin-left: 0.75rem; }
 .nightMode .card, .night_mode .card { color: #f5f5f4; background: #1c1917; }
+.nightMode .pos-tag, .night_mode .pos-tag { color: #a8a29e; }
+.nightMode .sense-label-domain, .night_mode .sense-label-domain {
+  color: #fbbf24; background: #422006;
+}
+.nightMode .sense-label-grammar, .night_mode .sense-label-grammar {
+  color: #d6d3d1; background: #292524;
+}
+.nightMode .sense-label-register, .night_mode .sense-label-register {
+  color: #e9d5ff; background: #3b0764;
+}
+.nightMode .sense-label-qualifier, .night_mode .sense-label-qualifier {
+  color: #a8a29e; border-color: #44403c;
+}
 `.trim();
 
 /** Ensure deck + note type exist in the local Anki collection. */

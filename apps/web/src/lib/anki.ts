@@ -2,6 +2,7 @@ import { ankiConnectUrl, ankiDeck } from "./env";
 
 export { createCardPayload } from "@/lib/anki/create-payload";
 export { lookupCambridge } from "@/lib/cambridge";
+export { lookupFreeDictionary } from "@/lib/freedictionary";
 
 export async function invokeAnki<T = unknown>(
   action: string,

@@ -13,6 +13,13 @@ import {
   setAnkiDeck,
 } from "@/lib/anki/connect";
 import { ensureAnkiModel } from "@/lib/anki/model";
+import {
+  DEFAULT_DICTIONARY_SOURCE,
+  dictionarySourceLabel,
+  isDictionarySource,
+  type DictionarySource,
+} from "@/lib/dictionary-source";
+import { cn } from "@/lib/utils";
 
 function buildAnkiConnectConfig(origin: string) {
   const origins = ["http://localhost"];
@@ -29,16 +36,55 @@ ${origins.map((o) => `        "${o}"`).join(",\n")}
 }`;
 }
 
+type SettingsResponse = {
+  ok?: boolean;
+  error?: string;
+  deck?: string;
+  dictionarySource?: string;
+};
+
 export function AnkiConnectTab() {
   const { online, version, error, queueCount, flushing, ping, flush } =
     useAnkiBridge();
   const [copied, setCopied] = useState(false);
   const [siteOrigin, setSiteOrigin] = useState("http://localhost:3000");
   const [deck, setDeck] = useState(defaultAnkiDeck());
+  const [dictionarySource, setDictionarySource] = useState<DictionarySource>(
+    DEFAULT_DICTIONARY_SOURCE,
+  );
+  const [loadingSettings, setLoadingSettings] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setSiteOrigin(window.location.origin);
-    setDeck(ankiDeck());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/anki/settings");
+        const data = (await res.json()) as SettingsResponse;
+        if (cancelled) return;
+        if (!res.ok || !data?.ok) {
+          setDeck(ankiDeck());
+          return;
+        }
+        const nextDeck = (data.deck || "").trim() || defaultAnkiDeck();
+        setAnkiDeck(nextDeck);
+        setDeck(nextDeck);
+        if (isDictionarySource(data.dictionarySource)) {
+          setDictionarySource(data.dictionarySource);
+        }
+      } catch {
+        if (!cancelled) setDeck(ankiDeck());
+      } finally {
+        if (!cancelled) setLoadingSettings(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const configJson = useMemo(
@@ -46,17 +92,48 @@ export function AnkiConnectTab() {
     [siteOrigin],
   );
 
-  async function saveDeck() {
-    const next = setAnkiDeck(deck);
-    setDeck(next);
-    if (online) {
-      const ensured = await ensureAnkiModel(next);
-      if (!ensured.ok) {
-        toast.error(ensured.error || "failed to create deck in Anki");
+  async function saveSettings(patch: {
+    deck?: string;
+    dictionarySource?: DictionarySource;
+  }) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/anki/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as SettingsResponse;
+      if (!res.ok || !data?.ok) {
+        toast.error(data?.error || "failed to save Anki settings");
         return;
       }
+      const nextDeck = (data.deck || "").trim() || defaultAnkiDeck();
+      setAnkiDeck(nextDeck);
+      setDeck(nextDeck);
+      if (isDictionarySource(data.dictionarySource)) {
+        setDictionarySource(data.dictionarySource);
+      }
+      if (patch.deck !== undefined && online) {
+        const ensured = await ensureAnkiModel(nextDeck);
+        if (!ensured.ok) {
+          toast.error(ensured.error || "failed to create deck in Anki");
+          return;
+        }
+      }
+      if (patch.dictionarySource !== undefined) {
+        toast.success(
+          `Card template: ${dictionarySourceLabel(patch.dictionarySource)}`,
+        );
+      } else {
+        toast.success(`Deck set to ${nextDeck}`);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
     }
-    toast.success(`Deck set to ${next}`);
   }
 
   async function copyConfig() {
@@ -106,21 +183,66 @@ export function AnkiConnectTab() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  void saveDeck();
+                  void saveSettings({ deck });
                 }
               }}
               placeholder={defaultAnkiDeck()}
               className="font-mono text-sm"
               autoComplete="off"
+              disabled={loadingSettings || saving}
             />
             <Button
               type="button"
               variant="outline"
               className="shrink-0 rounded-full px-4"
-              onClick={() => void saveDeck()}
+              onClick={() => void saveSettings({ deck })}
+              disabled={loadingSettings || saving}
             >
               Save
             </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Stored in your account (synced across devices).
+          </p>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-1.5">
+          <Label>Card dictionary</Label>
+          <p className="text-xs text-muted-foreground">
+            Template source for Create card. Lookup in the word menu always uses
+            FreeDictionary (cached).
+          </p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {(
+              [
+                "freedictionary",
+                "cambridge",
+              ] as const satisfies readonly DictionarySource[]
+            ).map((source) => {
+              const selected = dictionarySource === source;
+              return (
+                <button
+                  key={source}
+                  type="button"
+                  disabled={loadingSettings || saving}
+                  onClick={() => {
+                    if (selected) return;
+                    setDictionarySource(source);
+                    void saveSettings({ dictionarySource: source });
+                  }}
+                  className={cn(
+                    "rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                    "ring-1 ring-border/60 hover:bg-background/70",
+                    "disabled:pointer-events-none disabled:opacity-50",
+                    selected
+                      ? "bg-background text-foreground ring-foreground/25"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {dictionarySourceLabel(source)}
+                </button>
+              );
+            })}
           </div>
         </div>
 

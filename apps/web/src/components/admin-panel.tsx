@@ -1,14 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Database, Loader2, RefreshCw } from "lucide-react";
+import { Database, Loader2, RefreshCw, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
-type Status = {
+type SeedStatus = {
   words: number;
   canSeed: boolean;
+};
+
+type MigrateStatus = {
+  pending: string[];
+  applied: string[];
 };
 
 async function readJson(res: Response) {
@@ -22,7 +27,9 @@ async function readJson(res: Response) {
       canSeed?: boolean;
       seeded?: boolean;
       total?: number;
-      skipped?: string | null;
+      skipped?: string[] | string | null;
+      pending?: string[];
+      applied?: string[];
     };
   } catch {
     return null;
@@ -30,23 +37,41 @@ async function readJson(res: Response) {
 }
 
 export function AdminPanel({ canSeed }: { canSeed: boolean }) {
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<SeedStatus | null>(null);
+  const [migrate, setMigrate] = useState<MigrateStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [migrating, setMigrating] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoadingStatus(true);
     try {
-      const res = await fetch("/api/admin/seed-words");
-      const data = await readJson(res);
-      if (!res.ok || !data?.ok) {
-        toast.error(data?.error || `status failed (${res.status})`);
-        return;
+      const [seedRes, migrateRes] = await Promise.all([
+        fetch("/api/admin/seed-words"),
+        fetch("/api/admin/migrate"),
+      ]);
+      const seedData = await readJson(seedRes);
+      const migrateData = await readJson(migrateRes);
+
+      if (!seedRes.ok || !seedData?.ok) {
+        toast.error(seedData?.error || `status failed (${seedRes.status})`);
+      } else {
+        setStatus({
+          words: seedData.words ?? 0,
+          canSeed: seedData.canSeed ?? canSeed,
+        });
       }
-      setStatus({
-        words: data.words ?? 0,
-        canSeed: data.canSeed ?? canSeed,
-      });
+
+      if (!migrateRes.ok || !migrateData?.ok) {
+        toast.error(
+          migrateData?.error || `migrate status failed (${migrateRes.status})`,
+        );
+      } else {
+        setMigrate({
+          pending: migrateData.pending ?? [],
+          applied: migrateData.applied ?? [],
+        });
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -57,6 +82,30 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  async function runMigrate() {
+    if (migrating) return;
+    setMigrating(true);
+    try {
+      const res = await fetch("/api/admin/migrate", { method: "POST" });
+      const data = await readJson(res);
+      if (!res.ok || !data?.ok) {
+        toast.error(data?.error || `migrate failed (${res.status})`);
+        return;
+      }
+      const applied = data.applied ?? [];
+      if (applied.length) {
+        toast.success(`Applied ${applied.length}: ${applied.join(", ")}`);
+      } else {
+        toast.message("Schema already up to date");
+      }
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMigrating(false);
+    }
+  }
 
   async function runSeed(replace: boolean) {
     if (seeding) return;
@@ -75,7 +124,11 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
       if (data.seeded) {
         toast.success(`Seeded ${data.total ?? 0} words`);
       } else {
-        toast.message(data.skipped || "Seed skipped");
+        toast.message(
+          typeof data.skipped === "string"
+            ? data.skipped
+            : "Seed skipped",
+        );
       }
       await refresh();
     } catch (err) {
@@ -86,18 +139,19 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
   }
 
   const words = status?.words;
-  const seedEnabled = (status?.canSeed ?? canSeed) && !seeding;
+  const seedEnabled = (status?.canSeed ?? canSeed) && !seeding && !migrating;
+  const pending = migrate?.pending ?? [];
+  const busy = loadingStatus || seeding || migrating;
 
   return (
     <div className="mt-4 flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <Label>Vocabulary</Label>
+            <Label>Schema</Label>
             <p className="text-sm text-muted-foreground">
-              Seed inserts missing lemmas only (
-              <code>ON CONFLICT DO NOTHING</code>). Replace wipes the table
-              first.
+              Apply pending SQL from <code>scripts/sql</code> to this database
+              (Neon/prod included). Safe to re-run.
             </p>
           </div>
           <Button
@@ -105,14 +159,53 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
             variant="ghost"
             size="icon"
             className="shrink-0 rounded-full"
-            disabled={loadingStatus || seeding}
+            disabled={busy}
             onClick={() => void refresh()}
-            aria-label="Refresh word count"
+            aria-label="Refresh status"
           >
             <RefreshCw
               className={loadingStatus ? "size-4 animate-spin" : "size-4"}
             />
           </Button>
+        </div>
+
+        <p className="text-sm tabular-nums text-foreground">
+          {loadingStatus && migrate === null
+            ? "Checking migrations…"
+            : pending.length
+              ? `${pending.length} pending: ${pending.join(", ")}`
+              : `Up to date · ${migrate?.applied.length ?? 0} applied`}
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            className="rounded-full"
+            disabled={busy}
+            onClick={() => void runMigrate()}
+          >
+            {migrating ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Workflow className="size-4" />
+            )}
+            {migrating
+              ? "Migrating…"
+              : pending.length
+                ? "Run migrate"
+                : "Re-check migrate"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+        <div className="flex flex-col gap-1">
+          <Label>Vocabulary</Label>
+          <p className="text-sm text-muted-foreground">
+            Seed inserts missing lemmas only (
+            <code>ON CONFLICT DO NOTHING</code>). Replace wipes the table
+            first.
+          </p>
         </div>
 
         <p className="text-sm tabular-nums text-foreground">
