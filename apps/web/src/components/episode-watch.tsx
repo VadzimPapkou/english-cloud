@@ -1,14 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EpisodePlayer } from "@/components/episode-player";
 import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
-import type { EpisodeWithCache } from "@/lib/anime/episodes";
 import { cn } from "@/lib/utils";
 
 type CacheItem = {
@@ -36,17 +33,9 @@ type Props = {
   episode: string;
   title: string;
   mode: "sub" | "dub";
-  episodes: EpisodeWithCache[];
 };
 
-export function EpisodeWatch({
-  seasonId,
-  episode,
-  title,
-  mode,
-  episodes,
-}: Props) {
-  const router = useRouter();
+export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
   const {
     cues,
     lookup,
@@ -184,108 +173,64 @@ export function EpisodeWatch({
     };
   }, [start]);
 
-  function goEpisode(epNumber: string) {
-    const params = new URLSearchParams({ mode, title });
-    router.push(
-      `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(epNumber)}?${params}`,
+  // Persist continue-watching position (fire-and-forget).
+  useEffect(() => {
+    void fetch("/api/anime/progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sourceId: seasonId,
+        title,
+        episode,
+        mode,
+      }),
+    }).catch(() => {});
+  }, [seasonId, title, episode, mode]);
+
+  if (phase === "error") {
+    return (
+      <VideoLoadingFrame
+        title={episodeTitle}
+        status="error"
+        error={error}
+        onRetry={() => void start()}
+      />
     );
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <Breadcrumbs
-        items={[
-          { label: "Anime", href: "/anime" },
-          { label: `${title} · E${episode}` },
-        ]}
-      />
-
-      {phase === "error" ? (
-        <VideoLoadingFrame
-          title={episodeTitle}
-          status="error"
-          error={error}
-          onRetry={() => void start()}
-        />
-      ) : (
-        <div className="relative">
-          {phase === "ready" && videoUrl ? (
-            <div
-              className={cn(!mediaReady && "invisible")}
-              aria-hidden={!mediaReady}
-            >
-              <EpisodePlayer
-                key={videoUrl}
-                src={videoUrl}
-                title={displayTitle ?? episodeTitle}
-                cues={cues}
-                lookup={lookup}
-                makeActions={makeActions}
-                emptyTranscriptMessage={
-                  subtitleNotice
-                    ? "No English subtitles for this episode. You can still watch the video."
-                    : undefined
-                }
-                revealed={mediaReady}
-                onMediaReady={() => setMediaReady(true)}
-              />
-            </div>
-          ) : null}
-          {!mediaReady ? (
-            <div
-              className={cn(
-                phase === "ready" && videoUrl ? "absolute inset-0" : undefined,
-              )}
-            >
-              <EpisodePlayerSkeleton />
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      {episodes.length > 0 ? (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Episodes</span>
-            </div>
-            <div className="episode-picker">
-              <div className="episode-picker__grid">
-                {episodes.map((ep) => {
-                  const cached = mode === "dub" ? ep.cache.dub : ep.cache.sub;
-                  const ready = cached?.status === "ready";
-                  const active = ep.number === episode;
-                  return (
-                    <button
-                      key={ep.number}
-                      type="button"
-                      onClick={() => goEpisode(ep.number)}
-                      disabled={active}
-                      className={cn(
-                        "episode-picker__item flex items-center justify-center rounded-lg text-sm tabular-nums transition-colors",
-                        active
-                          ? "bg-yt-red text-white"
-                          : "bg-secondary/80 hover:bg-secondary",
-                        !active &&
-                          ready &&
-                          "ring-1 ring-inset ring-emerald-500/50",
-                      )}
-                    >
-                      {ep.number}
-                      {!active && ready ? (
-                        <span
-                          className="absolute top-1 right-1 size-1.5 rounded-full bg-emerald-500/80"
-                          aria-hidden
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+    <div className="relative">
+      {phase === "ready" && videoUrl ? (
+        <div
+          className={cn(!mediaReady && "invisible")}
+          aria-hidden={!mediaReady}
+        >
+          <EpisodePlayer
+            key={videoUrl}
+            src={videoUrl}
+            title={displayTitle ?? episodeTitle}
+            cues={cues}
+            lookup={lookup}
+            makeActions={makeActions}
+            emptyTranscriptMessage={
+              subtitleNotice
+                ? "No English subtitles for this episode. You can still watch the video."
+                : undefined
+            }
+            revealed={mediaReady}
+            onMediaReady={() => setMediaReady(true)}
+          />
         </div>
       ) : null}
-    </section>
+      {!mediaReady ? (
+        <div
+          className={cn(
+            phase === "ready" && videoUrl ? "absolute inset-0" : undefined,
+          )}
+        >
+          <EpisodePlayerSkeleton />
+        </div>
+      ) : null}
+    </div>
   );
 }

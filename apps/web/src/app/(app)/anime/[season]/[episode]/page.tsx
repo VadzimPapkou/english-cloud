@@ -1,5 +1,4 @@
 import { EpisodeWatch } from "@/components/episode-watch";
-import { listEpisodesWithCache } from "@/lib/anime/episodes";
 import { fallbackAnimeTitle } from "@/lib/anime/title";
 
 type Props = {
@@ -18,21 +17,12 @@ export default async function AnimeEpisodePage({
   const title = sp.title?.trim() || fallbackAnimeTitle(seasonId);
   const mode = sp.mode === "sub" ? "sub" : "dub";
 
-  let episodes: Awaited<ReturnType<typeof listEpisodesWithCache>> = [];
-  try {
-    episodes = await listEpisodesWithCache(seasonId);
-  } catch {
-    episodes = [];
-  }
-
   return (
     <EpisodeWatch
-      key={`${seasonId}:${ep}:${mode}`}
       seasonId={seasonId}
       episode={ep}
       title={title}
       mode={mode}
-      episodes={episodes}
     />
   );
 }

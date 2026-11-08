@@ -118,22 +118,17 @@ export function WatchPageSkeleton() {
   return (
     <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
       <CrumbSkeleton />
-      <EpisodePlayerSkeleton />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_var(--yt-secondary)] xl:gap-6">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-3 w-20" />
-          </div>
-          <div className="episode-picker">
-            <div className="episode-picker__grid overflow-hidden">
-              {Array.from({ length: 12 }, (_, i) => (
-                <Skeleton key={i} className="episode-picker__item rounded-lg" />
-              ))}
-            </div>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Skeleton className="h-3 w-16" />
+        <div className="episode-picker">
+          <div className="episode-picker__grid overflow-hidden">
+            {Array.from({ length: 12 }, (_, i) => (
+              <Skeleton key={i} className="episode-picker__item rounded-lg" />
+            ))}
           </div>
         </div>
       </div>
+      <EpisodePlayerSkeleton />
     </section>
   );
 }

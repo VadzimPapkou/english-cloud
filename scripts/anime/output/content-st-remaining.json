@@ -1,0 +1,366 @@
+[
+  {
+    "rank": 2,
+    "id": "anikoto",
+    "title": "Anikoto",
+    "home": "https://anikototv.to/home",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 3,
+    "id": "animepahe",
+    "title": "animepahe",
+    "home": "https://animepahe.pw/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 11,
+    "id": "anisnatch",
+    "title": "AniSnatch",
+    "home": "https://anisnatch.to/home",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 12,
+    "id": "animenexus",
+    "title": "Anime Nexus",
+    "home": "https://anime.nexus/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 13,
+    "id": "123animes",
+    "title": "aniwaves.ru",
+    "home": "https://aniwaves.ru/home",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 19,
+    "id": "anifyto",
+    "title": "Anify",
+    "home": "https://anify.to/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 20,
+    "id": "animedefenders",
+    "title": "Mmani.com",
+    "home": "https://mmani.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 21,
+    "id": "uniquestream",
+    "title": "AnimeStream",
+    "home": "https://anime.uniquestream.net/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 30,
+    "id": "lunaranime",
+    "title": "Lunar",
+    "home": "https://lunarx.to/anime",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 36,
+    "id": "anichan",
+    "title": "AniChan",
+    "home": "https://anichan.to/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 38,
+    "id": "anihosts",
+    "title": "AniHosts",
+    "home": "https://anihosts.xyz/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 43,
+    "id": "kisskhanime",
+    "title": "Kisskh",
+    "home": "https://kisskh.co/Explore?type=3&sub=1&country=3",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 45,
+    "id": "mgread",
+    "title": "Mgread - Anime",
+    "home": "https://mgread.io/genre/anime/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 49,
+    "id": "fireanime",
+    "title": "FireAnime",
+    "home": "https://fireani.me/",
+    "status": "error"
+  },
+  {
+    "rank": 50,
+    "id": "animeloads",
+    "title": "Anime-Loads",
+    "home": "https://www.anime-loads.org/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 51,
+    "id": "WCO",
+    "title": "WCO",
+    "home": "https://www.wcostream.tv/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 53,
+    "id": "kimoitv",
+    "title": "KimoiTV",
+    "home": "https://kimoitv.com/list/Anime.html",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 54,
+    "id": "otakustreamers",
+    "title": "Otaku-Streamers",
+    "home": "https://otaku-streamers.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 55,
+    "id": "zenkai",
+    "title": "Zenkai",
+    "home": "https://zenkai.to/home",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 57,
+    "id": "anikura",
+    "title": "Anikura",
+    "home": "https://anikura.club/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 58,
+    "id": "meguanime",
+    "title": "MeguAnimes",
+    "home": "https://meguanime.com/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 60,
+    "id": "otakutsu",
+    "title": "Otakutsu",
+    "home": "https://otakutsu.cc/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 61,
+    "id": "anicore",
+    "title": "Anikage",
+    "home": "https://anikage.cc/home",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 62,
+    "id": "justanime",
+    "title": "JustAnime",
+    "home": "https://www.justanime.to/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 64,
+    "id": "animeyubi",
+    "title": "Animeyubi",
+    "home": "https://animeyubi.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 67,
+    "id": "last1234",
+    "title": "AniLast",
+    "home": "https://anilast.xyz/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 68,
+    "id": "animelover",
+    "title": "AnimeLover",
+    "home": "https://animelover.site/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 69,
+    "id": "yumezone",
+    "title": "YumeZone",
+    "home": "https://yumezone.live/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 71,
+    "id": "kaorii",
+    "title": "Kaori",
+    "home": "https://kaorii.app/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 73,
+    "id": "animekizz",
+    "title": "AnimeKizz",
+    "home": "https://animekizz.live/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 75,
+    "id": "tsukuyomi",
+    "title": "Tsukuyomi",
+    "home": "https://tsukuyomi.tv/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 76,
+    "id": "watchanimez",
+    "title": "WatchAnimeX",
+    "home": "https://watchanimez.me/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 77,
+    "id": "pimpanime",
+    "title": "PimpAnime",
+    "home": "https://pimpanime.nl/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 78,
+    "id": "megaplaysu",
+    "title": "megaplay.su",
+    "home": "https://aniwatchtv.com.ro/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 81,
+    "id": "yomito",
+    "title": "Yomi",
+    "home": "https://yomi.to/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 82,
+    "id": "hopmarks",
+    "title": "Hopcorn",
+    "home": "https://hopmarks.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 84,
+    "id": "sankanime",
+    "title": "Sankanime",
+    "home": "https://sankanime.web.id/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 87,
+    "id": "aniblue",
+    "title": "AniBlue",
+    "home": "https://aniblue.site/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 88,
+    "id": "nestzone",
+    "title": "NestZone",
+    "home": "https://nestzone.site/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 89,
+    "id": "aniclipse",
+    "title": "AniClipse",
+    "home": "https://aniclipse.com/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 90,
+    "id": "onianime",
+    "title": "Onianime",
+    "home": "https://onianime.eu/home",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 91,
+    "id": "kaizokusite",
+    "title": "Itasha",
+    "home": "https://itasha.live/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 93,
+    "id": "kawaiianime",
+    "title": "Kawaii Anime",
+    "home": "https://kawaii-anime.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 95,
+    "id": "anigum",
+    "title": "StreamX",
+    "home": "https://streamex.sh/anime",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 96,
+    "id": "aniwaveclones",
+    "title": "aniwavecomse",
+    "home": "https://aniwave.com.se/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 97,
+    "id": "ramenflix",
+    "title": "RamenFlix",
+    "home": "https://ramenflix.com/home",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 101,
+    "id": "enmalol",
+    "title": "Enma",
+    "home": "https://www.enma.lol/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 102,
+    "id": "animedunya",
+    "title": "Anime-Dunya",
+    "home": "https://anime-dunya.com/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 103,
+    "id": "kayoanimetv",
+    "title": "Kayoanimetv",
+    "home": "https://animixplay.fun/",
+    "status": "no-watch-link"
+  },
+  {
+    "rank": 104,
+    "id": "animeworldin",
+    "title": "AnimeWorld",
+    "home": "https://watchanimeworld.one/",
+    "status": "uncertain-no-media"
+  },
+  {
+    "rank": 105,
+    "id": "animedekho",
+    "title": "AnimeDekho",
+    "home": "https://animedekho.app/home/",
+    "status": "error"
+  },
+  {
+    "rank": 106,
+    "id": "animedubpro",
+    "title": "AnimeDUB",
+    "home": "https://animedub.app/home",
+    "status": "no-watch-link"
+  }
+]

@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
+import { ContinueWatching } from "@/components/continue-watching";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -316,6 +317,8 @@ export function AnimeCatalog() {
           </p>
         ) : null}
       </div>
+
+      <ContinueWatching />
 
       <form
         onSubmit={onSearch}
