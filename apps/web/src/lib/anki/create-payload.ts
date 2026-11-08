@@ -87,9 +87,10 @@ function safeContextName(lemma: string, ext: string) {
 async function fetchEntry(
   lemma: string,
   source: DictionarySource,
+  ignoredTags?: readonly string[],
 ): Promise<DictEntry> {
   if (source === "cambridge") return fetchCambridgeEntry(lemma);
-  return fetchFreeDictionaryEntry(lemma);
+  return fetchFreeDictionaryEntry(lemma, { ignoredTags });
 }
 
 async function enrich(
@@ -98,6 +99,7 @@ async function enrich(
     context?: string;
     skipAi?: boolean;
     dictionarySource: DictionarySource;
+    fdIgnoredTags?: readonly string[];
   },
 ): Promise<{
   entry: DictEntry;
@@ -109,7 +111,11 @@ async function enrich(
   aiError: string | null;
   contextTranslation: string;
 }> {
-  const entry = await fetchEntry(lemma, opts.dictionarySource);
+  const entry = await fetchEntry(
+    lemma,
+    opts.dictionarySource,
+    opts.fdIgnoredTags,
+  );
   const definitions = formatDefinitions(entry.senses);
   const examples = formatExamples(entry.senses, entry.corpus_examples);
   const baseTranslation = formatTranslations(entry.translations_ru);
@@ -162,6 +168,7 @@ export async function createCardPayload(opts: {
   user?: string;
   deck: string;
   dictionarySource: DictionarySource;
+  fdIgnoredTags?: readonly string[];
   contextAudioPath?: string;
   skipAi?: boolean;
 }): Promise<
@@ -177,6 +184,7 @@ export async function createCardPayload(opts: {
       context: opts.context || "",
       skipAi: opts.skipAi,
       dictionarySource,
+      fdIgnoredTags: opts.fdIgnoredTags,
     });
     const { entry } = enriched;
 

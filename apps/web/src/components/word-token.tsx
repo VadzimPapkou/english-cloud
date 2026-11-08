@@ -19,6 +19,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHold } from "@/components/playback-hold";
 import { useHighlightFocus } from "@/components/highlight-focus";
 import { cefrLevelColor } from "@/lib/cefr";
@@ -30,6 +31,10 @@ import type {
   DictionarySense,
   LookupResult,
 } from "@/lib/types";
+
+const LOOKUP_POPUP_WIDTH = "w-[min(30rem,calc(100vw-1.25rem))]";
+const LOOKUP_BODY_CLASS =
+  "h-[min(22rem,50vh)] overflow-y-auto px-1.5 py-1.5";
 
 export type WordActions = {
   onCreateCard: () => void;
@@ -61,10 +66,18 @@ const dictCache = new Map<string, Extract<DictCacheEntry, { ok: true }>>();
 const dictInflight = new Map<string, Promise<DictCacheEntry>>();
 
 /** Bump when lookup payload/UI shape changes so in-tab cache does not stick. */
-const DICT_CACHE_VERSION = 3;
+const DICT_CACHE_VERSION = 5;
+
+function fdIgnoredTagsRev(): string {
+  try {
+    return localStorage.getItem("fd-ignored-tags-rev") || "0";
+  } catch {
+    return "0";
+  }
+}
 
 function dictKey(lemma: string) {
-  return `v${DICT_CACHE_VERSION}:${lemma.trim().toLowerCase()}`;
+  return `v${DICT_CACHE_VERSION}:${fdIgnoredTagsRev()}:${lemma.trim().toLowerCase()}`;
 }
 
 function loadFreeDictionary(lemma: string): Promise<DictCacheEntry> {
@@ -161,9 +174,9 @@ function SenseTags({ labels }: { labels: SenseLabel[] }) {
       {labels.map((label, i) => (
         <span key={`${label.kind}-${label.text}`}>
           {i > 0 ? (
-            <span className="text-[10px] text-muted-foreground/40"> · </span>
+            <span className="text-[11px] text-muted-foreground/40"> · </span>
           ) : null}
-          <span className="text-[10px] tracking-wide text-muted-foreground/75 lowercase">
+          <span className="text-[11px] tracking-wide text-muted-foreground/75 lowercase">
             {label.text}
           </span>
         </span>
@@ -172,37 +185,64 @@ function SenseTags({ labels }: { labels: SenseLabel[] }) {
   );
 }
 
+/** Vertical stem under the gloss, branching into each example. */
+function SenseExamples({ examples }: { examples: string[] }) {
+  const items = examples.slice(0, 2);
+  if (!items.length) return null;
+  return (
+    <ul className="relative mt-1 ml-[0.55rem] list-none p-0">
+      {items.map((eg, i) => {
+        const last = i === items.length - 1;
+        return (
+          <li key={eg} className="relative py-[3px] pl-3.5">
+            {/* stem: full height, clipped on the last item at the branch */}
+            <span
+              aria-hidden
+              className={cn(
+                "absolute top-0 left-0 w-px bg-foreground/25",
+                last ? "h-[0.78em]" : "bottom-0",
+              )}
+            />
+            <span
+              aria-hidden
+              className="absolute top-[0.78em] left-0 h-px w-3 bg-foreground/25"
+            />
+            <p className="text-[13.5px] leading-snug text-muted-foreground">
+              {eg}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function DefinitionList({ senses }: { senses: DictionarySense[] }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       {groupSensesByPos(senses).map((group, gi) => (
         <section
           key={`${group.pos || "def"}-${gi}`}
           className={cn("min-w-0", gi > 0 && "pt-1")}
         >
           {group.pos ? (
-            <div className="mb-1.5 text-[12px] text-muted-foreground italic">
+            <div className="mb-1.5 text-[13px] text-muted-foreground italic">
               {group.pos}
             </div>
           ) : null}
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
             {group.items.map((sense, i) => {
               const { labels, text, crossRef } = senseDisplay(sense);
-              const depth = Math.min(sense.depth ?? 0, 2);
               const n = i + 1;
               return (
                 <li
                   key={`${sense.pos}-${n}-${text.slice(0, 24)}`}
-                  className={cn(
-                    "min-w-0",
-                    depth === 1 && "ml-2",
-                    depth >= 2 && "ml-4",
-                  )}
+                  className="min-w-0"
                 >
                   <SenseTags labels={labels} />
                   <p
                     className={cn(
-                      "text-[13px] leading-snug",
+                      "text-[14.5px] leading-snug",
                       crossRef
                         ? "text-muted-foreground italic"
                         : "text-foreground",
@@ -213,18 +253,7 @@ function DefinitionList({ senses }: { senses: DictionarySense[] }) {
                     </span>
                     {text}
                   </p>
-                  {sense.examples.length > 0 ? (
-                    <ul className="mt-1 list-inside list-disc space-y-0.5 marker:text-muted-foreground/45">
-                      {sense.examples.slice(0, 2).map((eg) => (
-                        <li
-                          key={eg}
-                          className="text-[12px] leading-snug text-muted-foreground"
-                        >
-                          {eg}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                  <SenseExamples examples={sense.examples} />
                 </li>
               );
             })}
@@ -232,6 +261,39 @@ function DefinitionList({ senses }: { senses: DictionarySense[] }) {
         </section>
       ))}
     </div>
+  );
+}
+
+function LookupSkeleton() {
+  return (
+    <>
+      <div className="flex items-center gap-1.5 px-1.5 py-1">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="ml-auto size-6 shrink-0 rounded-md" />
+      </div>
+      <ContextMenuSeparator />
+      <div className={LOOKUP_BODY_CLASS}>
+        <div className="flex flex-col gap-4">
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-4 w-[92%]" />
+            <div className="ml-1 space-y-2 border-l border-border/50 pl-3.5">
+              <Skeleton className="h-3.5 w-[88%]" />
+              <Skeleton className="h-3.5 w-[72%]" />
+            </div>
+            <Skeleton className="mt-1 h-4 w-[85%]" />
+            <div className="ml-1 space-y-2 border-l border-border/50 pl-3.5">
+              <Skeleton className="h-3.5 w-[80%]" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-14" />
+            <Skeleton className="h-4 w-[78%]" />
+            <Skeleton className="h-4 w-[90%]" />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -282,34 +344,30 @@ function FreeDictionaryPanel({
         Back
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuLabel className="font-mono text-[10px] tracking-wide uppercase">
+      <ContextMenuLabel className="font-mono text-[11px] tracking-wide uppercase">
         {entry?.lemma || lemma}
         <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
           · FreeDictionary
         </span>
       </ContextMenuLabel>
 
-      {loading ? (
-        <div className="px-1.5 py-2 text-xs text-muted-foreground">
-          Looking up…
-        </div>
+      {loading && !entry ? <LookupSkeleton /> : null}
+
+      {error && !loading ? (
+        <div className="px-1.5 py-2 text-sm text-destructive">{error}</div>
       ) : null}
 
-      {error ? (
-        <div className="px-1.5 py-2 text-xs text-destructive">{error}</div>
-      ) : null}
-
-      {entry ? (
+      {entry && !loading ? (
         <>
           <div className="flex items-center gap-1.5 px-1.5 py-1">
-            <span className="min-w-0 flex-1 truncate font-mono text-sm text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate font-mono text-[15px] text-muted-foreground">
               {entry.phonetic_us || "—"}
             </span>
             {hasAudio ? (
               <button
                 type="button"
                 className={cn(
-                  "inline-flex size-6 shrink-0 items-center justify-center rounded-md",
+                  "inline-flex size-7 shrink-0 items-center justify-center rounded-md",
                   "text-foreground outline-hidden hover:bg-accent",
                 )}
                 aria-label="Play pronunciation"
@@ -326,7 +384,7 @@ function FreeDictionaryPanel({
 
           <ContextMenuSeparator />
 
-          <div className="max-h-[min(22rem,50vh)] overflow-y-auto px-1.5 py-1.5">
+          <div className={LOOKUP_BODY_CLASS}>
             <DefinitionList senses={entry.senses} />
           </div>
 
@@ -334,10 +392,8 @@ function FreeDictionaryPanel({
             <>
               <ContextMenuSeparator />
               {showRu ? (
-                <div className="flex flex-col gap-0.5 px-1.5 py-1 text-sm leading-snug">
-                  {entry.translations_ru.map((t) => (
-                    <div key={t}>{t}</div>
-                  ))}
+                <div className="px-1.5 py-1 text-[15px] leading-snug">
+                  {entry.translations_ru.join(", ")}
                 </div>
               ) : (
                 <ContextMenuItem
@@ -467,12 +523,9 @@ function WordTokenInner({
   const openAtPointer = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    // Second click of a double-click: close word menu, cue row seeks.
-    if (e.detail > 1) {
-      setOpen(false);
-      releaseHold();
-      return;
-    }
+    // Ignore the second click of a double-click — keep the menu open and
+    // never let the cue row / overlay seek underneath.
+    if (e.detail > 1) return;
     setPortalContainer(portalContainerFor(e.currentTarget as HTMLElement));
     setBootAnchor(pointerAnchor(e.clientX, e.clientY));
     setMenuReady(true);
@@ -491,6 +544,7 @@ function WordTokenInner({
         className={tokenClass}
         {...interactiveProps}
         onClick={openAtPointer}
+        onDoubleClick={stopRowClick}
         onPointerDown={stopRowClick}
         onPointerUp={stopRowClick}
         onPointerEnter={() => beginHold()}
@@ -510,13 +564,15 @@ function WordTokenInner({
       onOpenChange={(next) => {
         setOpen(next);
         if (next) beginHold();
-        else {
-          releaseHold();
-          resetLookup();
-        }
+        else releaseHold();
       }}
       onOpenChangeComplete={(next) => {
-        if (!next) setBootAnchor(null);
+        if (!next) {
+          // Keep lookup content during close animation — resetting view
+          // here would flash the parent menu as the popup fades out.
+          setBootAnchor(null);
+          resetLookup();
+        }
       }}
     >
       <ContextMenuTrigger
@@ -524,6 +580,7 @@ function WordTokenInner({
         className={tokenClass}
         {...interactiveProps}
         onClick={openAtPointer}
+        onDoubleClick={stopRowClick}
         onPointerDown={stopRowClick}
         onPointerUp={stopRowClick}
         onContextMenu={openAtPointer}
@@ -535,10 +592,14 @@ function WordTokenInner({
         {text}
       </ContextMenuTrigger>
       <ContextMenuContent
-        className={view === "lookup" ? "w-[22rem]" : "w-56"}
+        // Remount on view change so lookup opens at full width with the
+        // same enter animation as the parent menu, instead of morphing.
+        key={view}
+        className={view === "lookup" ? LOOKUP_POPUP_WIDTH : "w-56"}
         anchor={bootAnchor ?? undefined}
         container={portalContainer}
         onClick={stopRowClick}
+        onDoubleClick={stopRowClick}
         onPointerDown={stopRowClick}
       >
         {view === "lookup" ? (

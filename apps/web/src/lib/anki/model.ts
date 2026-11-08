@@ -178,7 +178,6 @@ const CSS = `
   color: #78716c; background: transparent; font-style: italic; font-weight: 500;
   border: 1px solid #d6d3d1;
 }
-.sense-nested { margin-left: 0.75rem; }
 .nightMode .card, .night_mode .card { color: #f5f5f4; background: #1c1917; }
 .nightMode .pos-tag, .night_mode .pos-tag { color: #a8a29e; }
 .nightMode .sense-label-domain, .night_mode .sense-label-domain {

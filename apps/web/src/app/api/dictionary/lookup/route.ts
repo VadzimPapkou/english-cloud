@@ -17,7 +17,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await lookupFreeDictionary(lemma);
+  const result = await lookupFreeDictionary(lemma, {
+    ignoredTags: user.fd_ignored_tags,
+  });
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.error },

@@ -21,6 +21,9 @@ function titleForPath(pathname: string): string {
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     return `Profile · ${APP_TITLE}`;
   }
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return `Settings · ${APP_TITLE}`;
+  }
   return APP_TITLE;
 }
 

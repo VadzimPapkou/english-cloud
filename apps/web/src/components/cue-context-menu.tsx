@@ -66,7 +66,19 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
         ref={ref}
         className={className}
         onContextMenu={openAtPointer}
-        onDoubleClick={onSeek}
+        onDoubleClick={(e) => {
+          // React portals bubble through the React tree, not the DOM — a dblclick
+          // inside the word menu still reaches this row unless we ignore it here.
+          if (
+            e.target instanceof Element &&
+            e.target.closest(
+              ".subtitle-word, [data-slot='context-menu-content']",
+            )
+          ) {
+            return;
+          }
+          onSeek();
+        }}
       >
         {children}
         {menuReady ? (
@@ -82,6 +94,7 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
               className="w-48"
               anchor={bootAnchor ?? undefined}
               onClick={stopInteractive}
+              onDoubleClick={stopInteractive}
               onPointerDown={stopInteractive}
             >
               <ContextMenuGroup>

@@ -220,6 +220,15 @@ export function SubtitleOverlay({
             onClick={stopPlayerGesture}
             onDoubleClick={(e) => {
               stopPlayerGesture(e);
+              // Portal menus bubble in React — ignore dblclicks from word UI.
+              if (
+                e.target instanceof Element &&
+                e.target.closest(
+                  ".subtitle-word, [data-slot='context-menu-content']",
+                )
+              ) {
+                return;
+              }
               void store.seek(Math.max(0, cue.startSec + 0.01));
               void store.play();
             }}

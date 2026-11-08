@@ -66,6 +66,7 @@ export async function POST(req: Request) {
       user: user.username,
       deck,
       dictionarySource,
+      fdIgnoredTags: user.fd_ignored_tags,
       contextAudioPath,
     });
 

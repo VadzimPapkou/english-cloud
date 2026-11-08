@@ -13,10 +13,20 @@ import {
   setDictionaryCache,
 } from "@/lib/db/dictionary-cache";
 import {
+  DEFAULT_FD_IGNORED_TAGS,
+  normalizeFdIgnoredTags,
+  senseTagsIgnored,
+} from "@/lib/fd-ignored-tags";
+import {
   extractLeadingLabels,
   mergeSenseLabels,
 } from "@/lib/sense-format";
 import type { DictionaryLookup, DictionarySense } from "@/lib/types";
+
+export type FreeDictionaryParseOptions = {
+  /** Sense / translation tags to drop (default: manglish, india, obsolete). */
+  ignoredTags?: readonly string[];
+};
 
 const FD_ORIGIN = "https://freedictionaryapi.com";
 const CACHE_SOURCE = "freedictionary";
@@ -85,19 +95,35 @@ function preferUsIpa(prons: FdPronunciation[]): string {
   return text.startsWith("/") ? text : `/${text}/`;
 }
 
+function senseIgnoredByTags(
+  sense: FdSense,
+  ignored: ReadonlySet<string>,
+): boolean {
+  if (senseTagsIgnored(sense.tags, ignored)) return true;
+  const raw = (sense.definition || "").replace(/\s+/g, " ").trim();
+  if (!raw) return false;
+  const extracted = extractLeadingLabels(raw);
+  return senseTagsIgnored(
+    extracted.labels.map((l) => l.text),
+    ignored,
+  );
+}
+
 function flattenSenses(
   senses: FdSense[] | undefined,
   pos: string,
   out: DictionarySense[],
   maxSenses: number,
   maxExamplesEach: number,
+  ignored: ReadonlySet<string>,
   depth = 0,
 ) {
   if (!senses?.length || out.length >= maxSenses) return;
   for (const sense of senses) {
     if (out.length >= maxSenses) return;
+    const skip = senseIgnoredByTags(sense, ignored);
     const raw = (sense.definition || "").replace(/\s+/g, " ").trim();
-    if (raw) {
+    if (raw && !skip) {
       const extracted = extractLeadingLabels(raw);
       const labels = mergeSenseLabels(extracted.labels, sense.tags);
       const domain = labels.find((l) => l.kind === "domain")?.text;
@@ -120,7 +146,8 @@ function flattenSenses(
       out,
       maxSenses,
       maxExamplesEach,
-      depth + 1,
+      ignored,
+      skip ? depth : depth + 1,
     );
   }
 }
@@ -129,28 +156,37 @@ function collectRu(
   senses: FdSense[] | undefined,
   out: string[],
   maxN: number,
+  ignored: ReadonlySet<string>,
 ) {
   if (!senses?.length || out.length >= maxN) return;
   for (const sense of senses) {
     if (out.length >= maxN) return;
-    for (const t of sense.translations || []) {
-      if (out.length >= maxN) return;
-      if ((t.language?.code || "").toLowerCase() !== "ru") continue;
-      const word = (t.word || "").replace(/\s+/g, " ").trim();
-      if (word && !out.includes(word)) out.push(word);
+    if (!senseIgnoredByTags(sense, ignored)) {
+      for (const t of sense.translations || []) {
+        if (out.length >= maxN) return;
+        if ((t.language?.code || "").toLowerCase() !== "ru") continue;
+        const word = (t.word || "").replace(/\s+/g, " ").trim();
+        if (word && !out.includes(word)) out.push(word);
+      }
     }
-    collectRu(sense.subsenses, out, maxN);
+    collectRu(sense.subsenses, out, maxN, ignored);
   }
 }
 
 export function parseFreeDictionaryPayload(
   lemma: string,
   payload: FdResponse,
+  opts?: FreeDictionaryParseOptions,
 ): FreeDictionaryEntry {
   const entries = payload.entries || [];
   if (!entries.length) {
     throw new FreeDictionaryError(`no FreeDictionary entry for '${lemma}'`);
   }
+
+  const ignoredList = normalizeFdIgnoredTags(
+    opts?.ignoredTags ?? DEFAULT_FD_IGNORED_TAGS,
+  );
+  const ignored = new Set(ignoredList);
 
   const senses: DictionarySense[] = [];
   const translations: string[] = [];
@@ -159,8 +195,8 @@ export function parseFreeDictionaryPayload(
   for (const entry of entries) {
     if (!phonetic) phonetic = preferUsIpa(entry.pronunciations || []);
     const pos = (entry.partOfSpeech || "").trim().toLowerCase();
-    flattenSenses(entry.senses, pos, senses, 14, 3);
-    collectRu(entry.senses, translations, 8);
+    flattenSenses(entry.senses, pos, senses, 14, 3, ignored);
+    collectRu(entry.senses, translations, 8, ignored);
   }
 
   if (!senses.length) {
@@ -218,28 +254,30 @@ async function fetchRemote(lemma: string): Promise<FdResponse> {
 
 export async function fetchFreeDictionaryEntry(
   lemmaRaw: string,
+  opts?: FreeDictionaryParseOptions,
 ): Promise<FreeDictionaryEntry> {
   const lemma = lemmaRaw.trim().toLowerCase();
   if (!lemma) throw new FreeDictionaryError("empty lemma");
 
   const cached = await getDictionaryCache(CACHE_SOURCE, lemma);
   if (cached && typeof cached === "object") {
-    return parseFreeDictionaryPayload(lemma, cached as FdResponse);
+    return parseFreeDictionaryPayload(lemma, cached as FdResponse, opts);
   }
 
   const payload = await fetchRemote(lemma);
   await setDictionaryCache(CACHE_SOURCE, lemma, payload);
-  return parseFreeDictionaryPayload(lemma, payload);
+  return parseFreeDictionaryPayload(lemma, payload, opts);
 }
 
 export async function lookupFreeDictionary(
   lemma: string,
+  opts?: FreeDictionaryParseOptions,
 ): Promise<
   | { ok: true; data: DictionaryLookup }
   | { ok: false; error: string }
 > {
   try {
-    const entry = await fetchFreeDictionaryEntry(lemma);
+    const entry = await fetchFreeDictionaryEntry(lemma, opts);
     const data: DictionaryLookup = {
       ok: true,
       lemma: entry.lemma,

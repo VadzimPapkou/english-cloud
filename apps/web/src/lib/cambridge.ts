@@ -235,7 +235,6 @@ export function formatDefinitions(senses: Sense[]): string {
     defs: Array<{
       labels: Array<{ kind: string; text: string }>;
       text: string;
-      depth: number;
     }>;
   }[] = [];
   for (const s of senses) {
@@ -249,7 +248,7 @@ export function formatDefinitions(senses: Sense[]): string {
           ? [{ kind: "domain", text: s.domain.trim() }]
           : [];
     const last = groups[groups.length - 1];
-    const item = { labels, text, depth: s.depth ?? 0 };
+    const item = { labels, text };
     if (last && last.tag === tag) last.defs.push(item);
     else groups.push({ tag, defs: [item] });
   }
@@ -259,8 +258,8 @@ export function formatDefinitions(senses: Sense[]): string {
     if (tag) parts.push(`<div class="pos-tag">${esc(tag)}</div>`);
     parts.push("<ol>");
     for (const d of defs) {
-      const depthClass =
-        d.depth > 0 ? ` class="sense-nested sense-depth-${Math.min(d.depth, 3)}"` : "";
+      // Flat numbered list: Wiktionary subsenses stay in order but without
+      // indent — nesting + sequential 1,2,3 looked like a formatting bug.
       const chips = d.labels
         .map(
           (l) =>
@@ -268,7 +267,7 @@ export function formatDefinitions(senses: Sense[]): string {
         )
         .join(" ");
       const head = chips ? `${chips} ` : "";
-      parts.push(`<li${depthClass}>${head}${esc(d.text)}</li>`);
+      parts.push(`<li>${head}${esc(d.text)}</li>`);
     }
     parts.push("</ol>", "</div>");
   }

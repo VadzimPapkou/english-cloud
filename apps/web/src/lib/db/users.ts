@@ -7,6 +7,7 @@ import {
   isDictionarySource,
   type DictionarySource,
 } from "../dictionary-source";
+import { normalizeFdIgnoredTags } from "../fd-ignored-tags";
 import type { UserRow } from "../types";
 
 function mapUserRow(row: Record<string, unknown>): UserRow {
@@ -19,11 +20,12 @@ function mapUserRow(row: Record<string, unknown>): UserRow {
     anki_dictionary_source: isDictionarySource(source)
       ? source
       : DEFAULT_DICTIONARY_SOURCE,
+    fd_ignored_tags: normalizeFdIgnoredTags(row.fd_ignored_tags),
     created_at: row.created_at as string,
   };
 }
 
-const USER_SELECT = `id, username, base_level, anki_deck, anki_dictionary_source, created_at::text`;
+const USER_SELECT = `id, username, base_level, anki_deck, anki_dictionary_source, fd_ignored_tags, created_at::text`;
 
 export async function findUserByUsername(
   username: string,
@@ -105,6 +107,25 @@ export async function updateUserAnkiSettings(
        WHERE id = $1
        RETURNING ${USER_SELECT}`,
       params,
+    );
+    const row = updated.rows[0];
+    if (!row) return null;
+    return mapUserRow(row);
+  });
+}
+
+export async function updateUserFdIgnoredTags(
+  userId: number,
+  tags: string[],
+): Promise<UserRow | null> {
+  const normalized = normalizeFdIgnoredTags(tags);
+  return withSchemaRetry(async () => {
+    const updated = await getPool().query(
+      `UPDATE users
+       SET fd_ignored_tags = $2::text[]
+       WHERE id = $1
+       RETURNING ${USER_SELECT}`,
+      [userId, normalized],
     );
     const row = updated.rows[0];
     if (!row) return null;

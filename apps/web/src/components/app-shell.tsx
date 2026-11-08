@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Settings } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,8 @@ export function AppShell({
   const initial = user.username.slice(0, 1).toUpperCase();
   const profileActive =
     pathname === "/profile" || pathname.startsWith("/profile/");
+  const settingsActive =
+    pathname === "/settings" || pathname.startsWith("/settings/");
 
   return (
     <div className="flex min-h-full w-full flex-col">
@@ -78,7 +81,7 @@ export function AppShell({
           </SegmentedControl>
         </nav>
 
-        <div className="justify-self-end">
+        <div className="flex items-center gap-1 justify-self-end">
           <Link
             href="/profile"
             className={cn(
@@ -95,6 +98,20 @@ export function AppShell({
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#065fd4] text-xs font-medium text-white">
               {initial}
             </span>
+          </Link>
+          <Link
+            href="/settings"
+            className={cn(
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-full outline-none transition-colors",
+              "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              "focus-visible:ring-3 focus-visible:ring-ring/50",
+              settingsActive && "bg-secondary text-foreground",
+            )}
+            title="Settings"
+            aria-label="Settings"
+            aria-current={settingsActive ? "page" : undefined}
+          >
+            <Settings className="size-4" aria-hidden />
           </Link>
         </div>
       </header>

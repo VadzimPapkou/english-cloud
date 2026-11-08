@@ -8,6 +8,8 @@ export type UserRow = {
   base_level: CefrLevel;
   anki_deck: string | null;
   anki_dictionary_source: DictionarySource;
+  /** FreeDictionary sense/translation tags to hide in lookup + cards. */
+  fd_ignored_tags: string[];
   created_at: string;
 };
 
