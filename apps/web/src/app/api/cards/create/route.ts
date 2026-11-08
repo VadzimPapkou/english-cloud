@@ -7,6 +7,8 @@ import { createCardPayload } from "@/lib/anki";
 import { setWordStatus } from "@/lib/db/words";
 
 export const runtime = "nodejs";
+/** Cambridge + Groq enrich can be slow on cold starts. */
+export const maxDuration = 120;
 
 const AUDIO_EXTS = new Set(["wav", "mp3", "ogg", "m4a", "webm"]);
 

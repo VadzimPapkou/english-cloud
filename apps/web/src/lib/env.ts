@@ -25,10 +25,6 @@ export function projectRoot() {
   return process.env.PROJECT_ROOT || path.resolve(process.cwd(), "../..");
 }
 
-export function ankiScriptsDir() {
-  return path.join(projectRoot(), "scripts/anki");
-}
-
 export function ankiDeck() {
   return process.env.ANKI_DECK || "English::Cloud";
 }

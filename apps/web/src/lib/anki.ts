@@ -1,6 +1,7 @@
-import { spawn } from "child_process";
-import path from "path";
-import { ankiConnectUrl, ankiDeck, projectRoot } from "./env";
+import { ankiConnectUrl, ankiDeck } from "./env";
+
+export { createCardPayload } from "@/lib/anki/create-payload";
+export { lookupCambridge } from "@/lib/cambridge";
 
 export async function invokeAnki<T = unknown>(
   action: string,
@@ -30,88 +31,6 @@ export async function pingAnki() {
   const res = await invokeAnki<number>("version", {}, 3000);
   if (!res.ok) return { ok: false as const, error: res.error };
   return { ok: true as const, version: res.result };
-}
-
-function runPython(script: string, args: string[], timeoutMs = 90000) {
-  const root = projectRoot();
-  const scriptPath = path.join(root, "scripts/anki", script);
-  return new Promise<{ ok: boolean; data?: unknown; error?: string; raw: string }>((resolve) => {
-    const child = spawn("python3", [scriptPath, ...args], {
-      cwd: root,
-      env: {
-        ...process.env,
-        ANKI_CONNECT_URL: ankiConnectUrl(),
-        ANKI_DECK: ankiDeck(),
-        ...(process.env.GROQ_API_KEY
-          ? { GROQ_API_KEY: process.env.GROQ_API_KEY }
-          : {}),
-        ...(process.env.GROQ_MODEL ? { GROQ_MODEL: process.env.GROQ_MODEL } : {}),
-      },
-    });
-    let stdout = "";
-    let stderr = "";
-    const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      resolve({ ok: false, error: `timeout ${timeoutMs}ms`, raw: stdout + stderr });
-    }, timeoutMs);
-    child.stdout.on("data", (d) => (stdout += d.toString()));
-    child.stderr.on("data", (d) => (stderr += d.toString()));
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      const raw = (stdout || stderr).trim();
-      try {
-        const data = JSON.parse(stdout.trim());
-        if (data?.ok === false) {
-          resolve({ ok: false, error: data.error || "script failed", data, raw });
-        } else {
-          resolve({ ok: code === 0, data, error: code === 0 ? undefined : data?.error || stderr, raw });
-        }
-      } catch {
-        resolve({
-          ok: false,
-          error: stderr.trim() || raw || `exit ${code}`,
-          raw,
-        });
-      }
-    });
-  });
-}
-
-/** Enrich lemma via Cambridge + Groq; no Anki write (browser AnkiConnect). */
-export function createCardPayload(opts: {
-  lemma: string;
-  context?: string;
-  user?: string;
-  contextAudioPath?: string;
-}) {
-  const args = [
-    "--lemma",
-    opts.lemma,
-    "--user",
-    opts.user || "admin",
-    "--payload-only",
-  ];
-  if (opts.context) args.push("--context", opts.context);
-  if (opts.contextAudioPath) {
-    args.push("--context-audio", opts.contextAudioPath);
-  }
-  // Cambridge fetch + Groq glosses can exceed a minute on cold starts.
-  return runPython("create_empty_note.py", args, 120000);
-}
-
-/** @deprecated use createCardPayload — kept for local CLI/scripts */
-export function createEmptyCard(opts: {
-  lemma: string;
-  context?: string;
-  user?: string;
-  contextAudioPath?: string;
-}) {
-  const args = ["--lemma", opts.lemma, "--user", opts.user || "admin"];
-  if (opts.context) args.push("--context", opts.context);
-  if (opts.contextAudioPath) {
-    args.push("--context-audio", opts.contextAudioPath);
-  }
-  return runPython("create_empty_note.py", args, 120000);
 }
 
 /** Delete vocab note(s) for a lemma. Prefer noteId; fall back to deck+Word search. */
@@ -144,8 +63,4 @@ export async function deleteCard(opts: {
   const del = await invokeAnki("deleteNotes", { notes });
   if (!del.ok) return { ok: false, error: del.error };
   return { ok: true, deleted: notes, noteId: notes[0] ?? null };
-}
-
-export function lookupCambridge(lemma: string) {
-  return runPython("lookup_cambridge.py", ["--lemma", lemma, "--no-audio"], 60000);
 }
