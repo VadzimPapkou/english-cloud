@@ -1,17 +1,21 @@
 import fs from "fs";
 import path from "path";
 import { Client } from "pg";
-import { seedWords } from "./seed-words";
 
 export function sqlMigrationsDir(): string {
-  const fromEnv = process.env.PROJECT_ROOT
-    ? path.resolve(process.env.PROJECT_ROOT, "scripts/sql")
-    : null;
-  const fromCwd = path.resolve(process.cwd(), "../../scripts/sql");
-  const fromCwdAlt = path.resolve(process.cwd(), "scripts/sql");
-  const fromFile = path.resolve(__dirname, "../../../../scripts/sql");
-  for (const dir of [fromEnv, fromCwd, fromCwdAlt, fromFile]) {
-    if (dir && fs.existsSync(dir)) return dir;
+  const candidates = [
+    process.env.PROJECT_ROOT
+      ? path.join(
+          /* turbopackIgnore: true */ process.env.PROJECT_ROOT,
+          "scripts",
+          "sql",
+        )
+      : null,
+    path.join(process.cwd(), "scripts", "sql"),
+    path.join(process.cwd(), "..", "..", "scripts", "sql"),
+  ].filter(Boolean) as string[];
+  for (const dir of candidates) {
+    if (fs.existsSync(/* turbopackIgnore: true */ dir)) return dir;
   }
   throw new Error("scripts/sql not found");
 }
@@ -40,7 +44,7 @@ export async function runMigrations(
     "postgres://english:english@127.0.0.1:5432/english";
   const dir = sqlMigrationsDir();
   const files = fs
-    .readdirSync(dir)
+    .readdirSync(/* turbopackIgnore: true */ dir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
 
@@ -69,7 +73,8 @@ export async function runMigrations(
         skipped.push(file);
         continue;
       }
-      const sql = fs.readFileSync(path.join(dir, file), "utf8");
+      const sqlPath = path.join(/* turbopackIgnore: true */ dir, file);
+      const sql = fs.readFileSync(/* turbopackIgnore: true */ sqlPath, "utf8");
       await client.query("BEGIN");
       try {
         await client.query(sql);
@@ -90,6 +95,8 @@ export async function runMigrations(
     let seedSkipped: string | null = null;
 
     if (opts.seedIfEmpty) {
+      // Lazy: avoid pulling CSV fs into ensure-schema → auth → layout.
+      const { seedWords } = await import("./seed-words");
       const result = await seedWords({ client, ifEmpty: true });
       seeded = result.seeded;
       seedTotal = result.total;

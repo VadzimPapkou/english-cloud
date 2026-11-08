@@ -2,8 +2,21 @@
  * Benchmark Anki card enrichment stages (dict / audio / full payload).
  * Usage: cd apps/web && npx tsx --env-file=.env scripts/bench-card-create.ts
  */
-import { createCardPayload } from "../src/lib/anki/create-payload";
+import {
+  createCardPayload,
+  type CardPayloadTimings,
+} from "../src/lib/anki/create-payload";
 import type { DictionarySource } from "../src/lib/dictionary-source";
+
+type BenchRow = {
+  lemma: string;
+  source: DictionarySource;
+  mediaCount: number;
+  mediaBytes: number;
+  translationLen: number;
+  timings: CardPayloadTimings;
+  wall_ms: number;
+};
 
 const CASES: Array<{
   lemma: string;
@@ -38,7 +51,7 @@ const CASES: Array<{
 ];
 
 async function main() {
-  const rows = [];
+  const rows: BenchRow[] = [];
   for (const c of CASES) {
     const t0 = performance.now();
     const result = await createCardPayload({

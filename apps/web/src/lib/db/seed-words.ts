@@ -36,22 +36,26 @@ export type SeedWordsOptions = {
   databaseUrl?: string;
 };
 
-function projectRoot(): string {
-  const candidates = [
-    process.env.PROJECT_ROOT ? path.resolve(process.env.PROJECT_ROOT) : null,
-    path.resolve(process.cwd(), "../.."),
-    path.resolve(process.cwd()),
-    path.resolve(__dirname, "../../../../../"),
-  ].filter(Boolean) as string[];
-  for (const dir of candidates) {
-    if (fs.existsSync(path.join(dir, "data/words/cefr-lemmas.csv"))) return dir;
-    if (fs.existsSync(path.join(dir, "data/words"))) return dir;
-  }
-  return candidates[0] ?? path.resolve(process.cwd(), "../..");
-}
-
 export function defaultCsvPath(): string {
-  return path.join(projectRoot(), "data/words/cefr-lemmas.csv");
+  const candidates = [
+    process.env.PROJECT_ROOT
+      ? path.join(
+          /* turbopackIgnore: true */ process.env.PROJECT_ROOT,
+          "data",
+          "words",
+          "cefr-lemmas.csv",
+        )
+      : null,
+    path.join(process.cwd(), "data", "words", "cefr-lemmas.csv"),
+    path.join(process.cwd(), "..", "..", "data", "words", "cefr-lemmas.csv"),
+  ].filter(Boolean) as string[];
+  for (const csv of candidates) {
+    if (fs.existsSync(/* turbopackIgnore: true */ csv)) return csv;
+  }
+  return (
+    candidates[0] ??
+    path.join(process.cwd(), "..", "..", "data", "words", "cefr-lemmas.csv")
+  );
 }
 
 function parseArgs(argv: string[]): SeedWordsOptions {
@@ -147,13 +151,15 @@ export async function seedWords(opts: SeedWordsOptions = {}): Promise<{
   const force =
     process.env.SEED_WORDS === "1" || process.env.SEED_WORDS === "true";
 
-  if (!fs.existsSync(csv)) {
+  if (!fs.existsSync(/* turbopackIgnore: true */ csv)) {
     throw new Error(
       `CSV not found: ${csv}\nRun: python3 scripts/vocab-db/build_vocab_csv.py`,
     );
   }
 
-  const rows = parseCsv(fs.readFileSync(csv, "utf8"));
+  const rows = parseCsv(
+    fs.readFileSync(/* turbopackIgnore: true */ csv, "utf8"),
+  );
   if (rows.length === 0) throw new Error(`no rows parsed from ${csv}`);
 
   const ownsClient = !opts.client;
