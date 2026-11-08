@@ -3,8 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAnkiBridgeOptional } from "@/components/anki-bridge-provider";
+import { composeContext } from "@/lib/anki/translation";
 import { deleteCardFromAnki, pushOrQueueCard } from "@/lib/anki/push";
-import { extractContextClip } from "@/lib/context-clip";
+import {
+  blobToBase64,
+  contextAudioFilename,
+} from "@/lib/context-clip";
+import {
+  clearContextClipPrefetch,
+  prefetchContextClip,
+} from "@/lib/context-clip-prefetch";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
@@ -159,6 +167,13 @@ export function useVideoSession() {
 
   const makeActions = useCallback(
     (lemma: string, cue: CueContext): WordActions => ({
+      onPrefetchClip: () => {
+        void prefetchContextClip(
+          videoUrlRef.current,
+          cue.startSec,
+          cue.endSec,
+        );
+      },
       onCreateCard: async () => {
         const previous = lookupRef.current[lemma];
         // Creating a card always means the word is in learning — flip ASAP.
@@ -170,38 +185,35 @@ export function useVideoSession() {
           void postStatus(lemma, "learning");
         }
         const context = cue.text;
-        let contextAudioBase64: string | undefined;
-        let contextAudioExt: string | undefined;
         const src = videoUrlRef.current;
         const pending = toast.loading(`Creating card for “${lemma}”…`);
-        if (src) {
-          try {
-            const clip = await extractContextClip(
-              src,
-              cue.startSec,
-              cue.endSec,
-            );
-            contextAudioBase64 = clip.base64;
-            contextAudioExt = clip.ext;
-          } catch (err) {
+
+        // Prefer clip started when the menu opened; enrich runs in parallel.
+        const clipPromise = prefetchContextClip(
+          src,
+          cue.startSec,
+          cue.endSec,
+        );
+
+        const createPromise = fetch("/api/cards/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lemma, context }),
+        }).then(async (res) => ({ res, data: await res.json() }));
+
+        try {
+          const [clipResult, created] = await Promise.all([
+            clipPromise,
+            createPromise,
+          ]);
+
+          if (clipResult.ok === false && clipResult.error) {
             toast.message("Context audio skipped", {
-              description:
-                err instanceof Error ? err.message : String(err),
+              description: clipResult.error,
             });
           }
-        }
-        try {
-          const res = await fetch("/api/cards/create", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              lemma,
-              context,
-              contextAudioBase64,
-              contextAudioExt,
-            }),
-          });
-          const data = await res.json();
+
+          const { res, data } = created;
           if (!res.ok || !data.ok) {
             toast.error(data.error || "create card failed", { id: pending });
             applyLocalStatus(lemma, "learning", "learning", {
@@ -210,13 +222,37 @@ export function useVideoSession() {
             return;
           }
 
+          const fields: Record<string, string> = { ...(data.fields || {}) };
+          const media: Array<{ filename: string; data: string; role: string }> =
+            [...(data.media || [])];
+          let hasContextClip = false;
+
+          if (clipResult.ok) {
+            try {
+              const filename = contextAudioFilename(lemma, clipResult.clip.ext);
+              const b64 = await blobToBase64(clipResult.clip.blob);
+              media.push({
+                filename,
+                data: b64,
+                role: "context",
+              });
+              fields.Context = composeContext(context, filename);
+              hasContextClip = true;
+            } catch (err) {
+              toast.message("Context audio skipped", {
+                description:
+                  err instanceof Error ? err.message : String(err),
+              });
+            }
+          }
+
           // Deck comes from user DB via /api/cards/create (mirrored in browser).
           const pushed = await pushOrQueueCard({
             lemma: data.lemma || lemma,
             deck: data.deck,
             model: data.model,
-            fields: data.fields || {},
-            media: data.media || [],
+            fields,
+            media,
             tags: data.tags,
           });
           await anki?.refreshQueue();
@@ -250,7 +286,7 @@ export function useVideoSession() {
             });
             toast.success(`Card added to “${pushed.deck}”`, {
               id: pending,
-              description: data.contextAudio
+              description: hasContextClip
                 ? `“${lemma}” · with clip`
                 : `“${lemma}”`,
             });
@@ -268,12 +304,10 @@ export function useVideoSession() {
       onDeleteCard: async () => {
         const previous = lookupRef.current[lemma];
         const noteId = previous?.anki_note_id ?? null;
-        applyLocalStatus(
-          lemma,
-          previous?.status ?? "learning",
-          previous?.highlight ?? "learning",
-          { anki_note_id: null, anki_interval: null },
-        );
+        applyLocalStatus(lemma, null, "unknown", {
+          anki_note_id: null,
+          anki_interval: null,
+        });
 
         const ankiDel = await deleteCardFromAnki({ lemma, noteId });
         await anki?.refreshQueue();
@@ -298,6 +332,15 @@ export function useVideoSession() {
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
+          applyLocalStatus(
+            lemma,
+            previous?.status ?? "learning",
+            previous?.highlight ?? "learning",
+            {
+              anki_note_id: previous?.anki_note_id ?? null,
+              anki_interval: previous?.anki_interval ?? null,
+            },
+          );
           toast.error(data.error || "failed to clear note link");
           return;
         }
@@ -414,6 +457,7 @@ export function useVideoSession() {
       }
       videoUrlRef.current = opts.videoSrc;
       ownsVideoUrlRef.current = takeOwnership;
+      clearContextClipPrefetch();
 
       setVideoUrl(opts.videoSrc);
       setCues(nextCues);
@@ -429,6 +473,7 @@ export function useVideoSession() {
     }
     videoUrlRef.current = null;
     ownsVideoUrlRef.current = false;
+    clearContextClipPrefetch();
     setVideoUrl(null);
     setCues([]);
     setDisplayTitle(null);

@@ -14,7 +14,6 @@ Cloud MVP for English vocab learning: Postgres vocab DB, Next.js **/videos** + *
 
 ```bash
 cp .env.example .env
-# set GROQ_API_KEY in .env (AI RU glosses on card create)
 docker compose up --build
 ```
 

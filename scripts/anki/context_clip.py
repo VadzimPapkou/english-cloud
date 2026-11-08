@@ -315,8 +315,8 @@ def extract_mp3(
     start: float,
     end: float,
     out: Path,
-    pad_before: float = 0.3,
-    pad_after: float = 0.3,
+    pad_before: float = 0.2,
+    pad_after: float = 0.2,
 ) -> Path:
     if not shutil_which("ffmpeg"):
         raise RuntimeError("ffmpeg not found on PATH")
@@ -429,8 +429,8 @@ def main() -> None:
         help="VTT search dir (repeatable). Defaults cover dub-sdh + opensubtitles.",
     )
     ap.add_argument("--select-nth", type=int, default=1)
-    ap.add_argument("--pad-before", type=float, default=0.3)
-    ap.add_argument("--pad-after", type=float, default=0.3)
+    ap.add_argument("--pad-before", type=float, default=0.2)
+    ap.add_argument("--pad-after", type=float, default=0.2)
     args = ap.parse_args()
 
     vtt_dirs = list(args.vtt_dirs) if args.vtt_dirs else list(DEFAULT_VTT_DIRS)

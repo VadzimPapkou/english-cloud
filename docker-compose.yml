@@ -28,8 +28,6 @@ services:
       NEXT_PUBLIC_ANKI_DECK: ${ANKI_DECK:-English::Cloud}
       ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
       NEXT_PUBLIC_ANKI_MODEL_NAME: ${ANKI_MODEL_NAME:-English Vocab Enrich}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       PROJECT_ROOT: /app
       ANIME_CACHE_TTL_HOURS: ${ANIME_CACHE_TTL_HOURS:-2}
       ANIME_STREAM_PROVIDERS: ${ANIME_STREAM_PROVIDERS:-}

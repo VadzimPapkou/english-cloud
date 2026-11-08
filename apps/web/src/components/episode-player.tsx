@@ -682,9 +682,7 @@ function EpisodePlayerInner({
               <SubtitleOverlay
                 cues={timedCues}
                 lookup={lookup}
-                makeActions={(lemma, cue) =>
-                  makeActions(lemma, cues[cue.index] ?? cue)
-                }
+                makeActions={makeActions}
                 visible={subtitlesOn}
               />
               <SubtitlesControlButton
@@ -715,9 +713,7 @@ function EpisodePlayerInner({
             <CueSidebar
               cues={timedCues}
               lookup={lookup}
-              makeActions={(lemma, cue) =>
-                makeActions(lemma, cues[cue.index] ?? cue)
-              }
+              makeActions={makeActions}
               emptyMessage={emptyTranscriptMessage}
             />
           </div>

@@ -38,6 +38,8 @@ const LOOKUP_BODY_CLASS =
 
 export type WordActions = {
   onCreateCard: () => void;
+  /** Warm context audio while the menu is open (cue-scoped). */
+  onPrefetchClip?: () => void;
   onDeleteCard: () => void;
   onIgnore: () => void;
   onMarkLearning: () => void;
@@ -520,6 +522,12 @@ function WordTokenInner({
     e.stopPropagation();
   };
 
+  const prefetchClip = () => {
+    // Only when Create card is available — delete path needs no audio.
+    if (info?.anki_note_id) return;
+    actions.onPrefetchClip?.();
+  };
+
   const openAtPointer = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -531,6 +539,7 @@ function WordTokenInner({
     setMenuReady(true);
     setOpen(true);
     beginHold();
+    prefetchClip();
   };
 
   // videojs tap gestures ignore [data-interactive] targets
@@ -563,8 +572,12 @@ function WordTokenInner({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) beginHold();
-        else releaseHold();
+        if (next) {
+          beginHold();
+          prefetchClip();
+        } else {
+          releaseHold();
+        }
       }}
       onOpenChangeComplete={(next) => {
         if (!next) {

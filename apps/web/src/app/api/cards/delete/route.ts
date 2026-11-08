@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
-import { clearAnkiNote } from "@/lib/db/words";
+import { clearWordStatus } from "@/lib/db/words";
 
 export const runtime = "nodejs";
 
-/** Clear the Anki note link in Postgres. Browser deletes the note via AnkiConnect. */
+/** Drop word status + Anki note link. Browser deletes the note via AnkiConnect. */
 export async function POST(req: Request) {
   const user = await requireUser();
   if (!user) return unauthorized();
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "lemma required" }, { status: 400 });
   }
 
-  await clearAnkiNote(user.id, lemma);
+  await clearWordStatus(user.id, lemma);
 
   return NextResponse.json({
     ok: true,

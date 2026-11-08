@@ -13,6 +13,11 @@ import {
   setDictionaryCache,
 } from "@/lib/db/dictionary-cache";
 import {
+  memoryCacheGet,
+  memoryCacheKey,
+  memoryCacheSet,
+} from "@/lib/dict-memory-cache";
+import {
   DEFAULT_FD_IGNORED_TAGS,
   normalizeFdIgnoredTags,
   senseTagsIgnored,
@@ -259,14 +264,25 @@ export async function fetchFreeDictionaryEntry(
   const lemma = lemmaRaw.trim().toLowerCase();
   if (!lemma) throw new FreeDictionaryError("empty lemma");
 
+  const ignoreKey = normalizeFdIgnoredTags(
+    opts?.ignoredTags ?? DEFAULT_FD_IGNORED_TAGS,
+  ).join(",");
+  const memKey = memoryCacheKey(`${CACHE_SOURCE}:${ignoreKey}`, lemma);
+  const memHit = memoryCacheGet<FreeDictionaryEntry>(memKey);
+  if (memHit) return memHit;
+
   const cached = await getDictionaryCache(CACHE_SOURCE, lemma);
   if (cached && typeof cached === "object") {
-    return parseFreeDictionaryPayload(lemma, cached as FdResponse, opts);
+    const entry = parseFreeDictionaryPayload(lemma, cached as FdResponse, opts);
+    memoryCacheSet(memKey, entry);
+    return entry;
   }
 
   const payload = await fetchRemote(lemma);
   await setDictionaryCache(CACHE_SOURCE, lemma, payload);
-  return parseFreeDictionaryPayload(lemma, payload, opts);
+  const entry = parseFreeDictionaryPayload(lemma, payload, opts);
+  memoryCacheSet(memKey, entry);
+  return entry;
 }
 
 export async function lookupFreeDictionary(

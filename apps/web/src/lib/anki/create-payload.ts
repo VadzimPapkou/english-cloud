@@ -1,9 +1,7 @@
 /**
- * Enrich lemma via Cambridge or FreeDictionary (+ optional Groq) for AnkiConnect.
+ * Enrich lemma via Cambridge or FreeDictionary for AnkiConnect.
  */
 
-import fs from "fs/promises";
-import path from "path";
 import {
   CambridgeError,
   downloadAudio,
@@ -19,11 +17,7 @@ import {
   fetchFreeDictionaryEntry,
   type FreeDictionaryEntry,
 } from "@/lib/freedictionary";
-import { GroqError, translateSentence, translateSenses } from "@/lib/groq";
-import {
-  composeContext,
-  mergeTranslationWithAi,
-} from "@/lib/anki/translation";
+import { composeContext } from "@/lib/anki/translation";
 
 export type CardMediaFile = {
   filename: string;
@@ -49,11 +43,16 @@ export type CardPayloadResult = {
   definitions: string;
   examples: string;
   translation: string;
-  translation_ai: string[] | null;
-  context_translation: string | null;
-  ai_error: string | null;
   context_audio: string | null;
-  source: DictionarySource | `${DictionarySource}+groq`;
+  source: DictionarySource;
+};
+
+export type CardPayloadTimings = {
+  enrich_ms: number;
+  dict_ms: number;
+  audio_download_ms: number;
+  context_audio_read_ms: number;
+  total_ms: number;
 };
 
 type DictEntry = CambridgeEntry | FreeDictionaryEntry;
@@ -93,75 +92,6 @@ async function fetchEntry(
   return fetchFreeDictionaryEntry(lemma, { ignoredTags });
 }
 
-async function enrich(
-  lemma: string,
-  opts: {
-    context?: string;
-    skipAi?: boolean;
-    dictionarySource: DictionarySource;
-    fdIgnoredTags?: readonly string[];
-  },
-): Promise<{
-  entry: DictEntry;
-  definitions: string;
-  examples: string;
-  translation: string;
-  baseTranslation: string;
-  aiGlosses: string[];
-  aiError: string | null;
-  contextTranslation: string;
-}> {
-  const entry = await fetchEntry(
-    lemma,
-    opts.dictionarySource,
-    opts.fdIgnoredTags,
-  );
-  const definitions = formatDefinitions(entry.senses);
-  const examples = formatExamples(entry.senses, entry.corpus_examples);
-  const baseTranslation = formatTranslations(entry.translations_ru);
-
-  let aiGlosses: string[] = [];
-  let aiError: string | null = null;
-  let contextTranslation = "";
-
-  if (!opts.skipAi) {
-    try {
-      aiGlosses = await translateSenses(lemma, entry.senses, {
-        context: opts.context || "",
-      });
-    } catch (e) {
-      if (e instanceof GroqError) aiError = e.message;
-      else throw e;
-    }
-    if ((opts.context || "").trim()) {
-      try {
-        contextTranslation = await translateSentence(opts.context || "");
-      } catch (e) {
-        if (e instanceof GroqError) {
-          aiError = aiError ? `${aiError}; sentence: ${e.message}` : e.message;
-        } else {
-          throw e;
-        }
-      }
-    }
-  }
-
-  const translation = aiGlosses.length
-    ? mergeTranslationWithAi(baseTranslation, aiGlosses)
-    : baseTranslation;
-
-  return {
-    entry,
-    definitions,
-    examples,
-    translation,
-    baseTranslation,
-    aiGlosses,
-    aiError,
-    contextTranslation,
-  };
-}
-
 export async function createCardPayload(opts: {
   lemma: string;
   context?: string;
@@ -169,28 +99,48 @@ export async function createCardPayload(opts: {
   deck: string;
   dictionarySource: DictionarySource;
   fdIgnoredTags?: readonly string[];
-  contextAudioPath?: string;
-  skipAi?: boolean;
+  /** Optional context clip bytes (from multipart or legacy base64). */
+  contextAudio?: { buffer: Buffer; ext: string };
 }): Promise<
-  | { ok: true; data: CardPayloadResult; raw: string }
+  | {
+      ok: true;
+      data: CardPayloadResult;
+      raw: string;
+      timings: CardPayloadTimings;
+    }
   | { ok: false; error: string; raw: string }
 > {
+  const totalStart = performance.now();
+  const timings: CardPayloadTimings = {
+    enrich_ms: 0,
+    dict_ms: 0,
+    audio_download_ms: 0,
+    context_audio_read_ms: 0,
+    total_ms: 0,
+  };
   try {
     const lemma = opts.lemma.trim().toLowerCase();
     if (!lemma) throw new Error("lemma is required");
 
     const dictionarySource = opts.dictionarySource;
-    const enriched = await enrich(lemma, {
-      context: opts.context || "",
-      skipAi: opts.skipAi,
+    const enrichStart = performance.now();
+    const dictStart = performance.now();
+    const entry = await fetchEntry(
+      lemma,
       dictionarySource,
-      fdIgnoredTags: opts.fdIgnoredTags,
-    });
-    const { entry } = enriched;
+      opts.fdIgnoredTags,
+    );
+    timings.dict_ms = Math.round(performance.now() - dictStart);
+
+    const definitions = formatDefinitions(entry.senses);
+    const examples = formatExamples(entry.senses, entry.corpus_examples);
+    const translation = formatTranslations(entry.translations_ru);
+    timings.enrich_ms = Math.round(performance.now() - enrichStart);
 
     const media: CardMediaFile[] = [];
     let usFilename = "";
     if (entry.audio_us_url) {
+      const audioStart = performance.now();
       try {
         const usAudio = await downloadAudio(entry.audio_us_url);
         usFilename = safeMediaName(lemma, dictionarySource);
@@ -202,24 +152,20 @@ export async function createCardPayload(opts: {
       } catch {
         usFilename = "";
       }
+      timings.audio_download_ms = Math.round(performance.now() - audioStart);
     }
 
     let contextFilename: string | null = null;
-    if (opts.contextAudioPath) {
-      const audioPath = opts.contextAudioPath;
-      let buf: Buffer;
-      try {
-        buf = await fs.readFile(audioPath);
-      } catch {
-        throw new Error(`context audio not found: ${audioPath}`);
-      }
-      const ext = path.extname(audioPath).toLowerCase() || ".wav";
+    if (opts.contextAudio?.buffer?.length) {
+      const ctxStart = performance.now();
+      const ext = opts.contextAudio.ext.replace(/^\./, "") || "webm";
       contextFilename = safeContextName(lemma, ext);
       media.push({
         filename: contextFilename,
-        data: buf.toString("base64"),
+        data: opts.contextAudio.buffer.toString("base64"),
         role: "context",
       });
+      timings.context_audio_read_ms = Math.round(performance.now() - ctxStart);
     }
 
     const contextHtml =
@@ -231,20 +177,19 @@ export async function createCardPayload(opts: {
       Word: lemma,
       Phonetic: entry.phonetic_us,
       Sound: usFilename ? `[sound:${usFilename}]` : "",
-      Definitions: enriched.definitions,
-      Examples: enriched.examples,
-      Translation: enriched.translation,
+      Definitions: definitions,
+      Examples: examples,
+      Translation: translation,
       Context: contextHtml,
-      ContextTranslation: enriched.contextTranslation,
+      ContextTranslation: "",
       Image: "",
       Origin: "",
     };
 
     const tagSource =
       dictionarySource === "cambridge" ? "cambridge" : "freedictionary";
-    const usedAi = Boolean(
-      enriched.aiGlosses.length || enriched.contextTranslation,
-    );
+
+    timings.total_ms = Math.round(performance.now() - totalStart);
 
     const data: CardPayloadResult = {
       ok: true,
@@ -261,17 +206,14 @@ export async function createCardPayload(opts: {
       status: "learning",
       phonetic: entry.phonetic_us,
       audio_url: entry.audio_us_url,
-      definitions: enriched.definitions,
-      examples: enriched.examples,
-      translation: enriched.translation,
-      translation_ai: enriched.aiGlosses.length ? enriched.aiGlosses : null,
-      context_translation: enriched.contextTranslation || null,
-      ai_error: enriched.aiError,
+      definitions,
+      examples,
+      translation,
       context_audio: contextFilename,
-      source: usedAi ? `${dictionarySource}+groq` : dictionarySource,
+      source: dictionarySource,
     };
 
-    return { ok: true, data, raw: JSON.stringify(data) };
+    return { ok: true, data, raw: JSON.stringify(data), timings };
   } catch (e) {
     const error =
       e instanceof CambridgeError ||

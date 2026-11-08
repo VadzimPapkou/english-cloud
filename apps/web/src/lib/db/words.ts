@@ -67,16 +67,6 @@ export async function setWordStatus(
   );
 }
 
-/** Clear Anki note link (COALESCE in setWordStatus cannot null it out). */
-export async function clearAnkiNote(userId: number, lemma: string) {
-  await getPool().query(
-    `UPDATE user_words
-     SET anki_note_id = NULL, anki_interval = NULL, updated_at = NOW()
-     WHERE user_id = $1 AND lemma = $2`,
-    [userId, lemma.toLowerCase()],
-  );
-}
-
 /** Remove user status so highlight falls back to unknown / auto-familiar. */
 export async function clearWordStatus(userId: number, lemma: string) {
   await getPool().query(

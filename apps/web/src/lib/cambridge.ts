@@ -4,6 +4,15 @@
  * (no python3 in the serverless runtime).
  */
 
+import {
+  getDictionaryCache,
+  setDictionaryCache,
+} from "@/lib/db/dictionary-cache";
+import {
+  memoryCacheGet,
+  memoryCacheKey,
+  memoryCacheSet,
+} from "@/lib/dict-memory-cache";
 import type { CambridgeLookup, CambridgeSense } from "@/lib/types";
 
 const CAMBRIDGE_ORIGIN = "https://dictionary.cambridge.org";
@@ -333,9 +342,23 @@ export function formatTranslations(translations: string[]): string {
   return `<ul class="translation-list">${cleaned.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
 }
 
+const CAMBRIDGE_CACHE_SOURCE = "cambridge";
+
 export async function fetchEntry(lemmaRaw: string): Promise<CambridgeEntry> {
   const lemma = lemmaRaw.trim().toLowerCase();
   if (!lemma) throw new CambridgeError("empty lemma");
+
+  const memKey = memoryCacheKey(CAMBRIDGE_CACHE_SOURCE, lemma);
+  const memHit = memoryCacheGet<CambridgeEntry>(memKey);
+  if (memHit) return memHit;
+
+  const cached = await getDictionaryCache(CAMBRIDGE_CACHE_SOURCE, lemma);
+  if (cached && typeof cached === "object") {
+    const entry = cached as CambridgeEntry;
+    memoryCacheSet(memKey, entry);
+    return entry;
+  }
+
   const slug = encodeURIComponent(lemma);
   const enHtml = await httpGet(
     `${CAMBRIDGE_ORIGIN}/dictionary/english/${slug}`,
@@ -362,7 +385,7 @@ export async function fetchEntry(lemmaRaw: string): Promise<CambridgeEntry> {
     translations = [];
   }
 
-  return {
+  const entry: CambridgeEntry = {
     lemma,
     phonetic_us: phonetic,
     audio_us_url: audioUrl,
@@ -370,6 +393,9 @@ export async function fetchEntry(lemmaRaw: string): Promise<CambridgeEntry> {
     translations_ru: translations,
     corpus_examples: corpusExamples,
   };
+  memoryCacheSet(memKey, entry);
+  await setDictionaryCache(CAMBRIDGE_CACHE_SOURCE, lemma, entry);
+  return entry;
 }
 
 export async function lookupCambridge(
