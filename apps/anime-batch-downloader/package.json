@@ -1,0 +1,15 @@
+{
+  "name": "anime-batch-downloader",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AniList → HiAnime download (sub/dub) → content.st upload (video + English softsubs)",
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "pipeline": "node src/cli.mjs",
+    "account": "node src/cli.mjs --account"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,678 @@
+[
+  {
+    "anilistId": 172463,
+    "title": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+    "romaji": "Jujutsu Kaisen: Shimetsu Kaiyuu - Zenpen",
+    "episodes": 12,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "jujutsu-kaisen-the-culling-game-part-1-809",
+      "title": "Jujutsu Kaisen 3rd Season: The Culling Game Part 1",
+      "score": 1,
+      "against": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+      "exact": true,
+      "query": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "jujutsu-kaisen-the-culling-game-part-1-809",
+        "title": "Jujutsu Kaisen 3rd Season: The Culling Game Part 1",
+        "score": 1,
+        "against": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+        "exact": true,
+        "query": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+        "index": 1
+      },
+      {
+        "id": "jujutsu-kaisen-season-2-415",
+        "title": "Jujutsu Kaisen 2nd Season",
+        "score": 0.475,
+        "against": "Jujutsu Kaisen 3rd Season",
+        "exact": false,
+        "query": "JUJUTSU KAISEN Season 3: The Culling Game Part 1",
+        "index": 2
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/172463-jujutsu-kaisen-3-culling-game-1",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 147105,
+    "title": "Witch Hat Atelier",
+    "romaji": "Tongari Boushi no Atelier",
+    "episodes": 13,
+    "format": "ONA",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "witch-hat-atelier-90",
+      "title": "Witch Hat Atelier",
+      "score": 1,
+      "against": "Witch Hat Atelier",
+      "exact": true,
+      "query": "Witch Hat Atelier",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "witch-hat-atelier-90",
+        "title": "Witch Hat Atelier",
+        "score": 1,
+        "against": "Witch Hat Atelier",
+        "exact": true,
+        "query": "Witch Hat Atelier",
+        "index": 1
+      },
+      {
+        "id": "atelier-escha-logy-alchemists-of-the-dusk-sky-4211",
+        "title": "Escha & Logy no Atelier: Tasogare no Sora no Renkinjutsushi",
+        "score": 0.21111111111111108,
+        "against": "Tongari Boushi no Atelier",
+        "exact": false,
+        "query": "Atelier spiczastych kapeluszy",
+        "index": 4
+      },
+      {
+        "id": "the-unaware-atelier-meister-348",
+        "title": "The Unaware Atelier Master",
+        "score": 0.19,
+        "against": "Witch Hat Atelier",
+        "exact": false,
+        "query": "Atelier spiczastych kapeluszy",
+        "index": 2
+      },
+      {
+        "id": "atelier-ryza-ever-darkness-the-secret-hideout-the-animation-4237",
+        "title": "Atelier Ryza: Ever Darkness & the Secret Hideout The Animation",
+        "score": 0.10555555555555554,
+        "against": "Witch Hat Atelier",
+        "exact": false,
+        "query": "Atelier spiczastych kapeluszy",
+        "index": 3
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/147105-witch-hat-atelier",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 182255,
+    "title": "Frieren: Beyond Journey’s End Season 2",
+    "romaji": "Sousou no Frieren 2nd Season",
+    "episodes": 10,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "frieren-beyond-journeys-end-season-2-808",
+      "title": "Frieren: Beyond Journey's End Season 2",
+      "score": 1,
+      "against": "Frieren: Beyond Journey’s End Season 2",
+      "exact": true,
+      "query": "Frieren: Beyond Journey's End Season 2",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "frieren-beyond-journeys-end-season-2-808",
+        "title": "Frieren: Beyond Journey's End Season 2",
+        "score": 1,
+        "against": "Frieren: Beyond Journey’s End Season 2",
+        "exact": true,
+        "query": "Frieren: Beyond Journey's End Season 2",
+        "index": 1
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/182255-frieren-beyond-journey-s-end-2",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 166613,
+    "title": "Hell’s Paradise Season 2",
+    "romaji": "Jigokuraku 2nd Season",
+    "episodes": 12,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "hells-paradise-season-2-1658",
+      "title": "Hell's Paradise Season 2",
+      "score": 1,
+      "against": "Hell’s Paradise Season 2",
+      "exact": true,
+      "query": "Hell's Paradise Season 2",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "hells-paradise-season-2-1658",
+        "title": "Hell's Paradise Season 2",
+        "score": 1,
+        "against": "Hell’s Paradise Season 2",
+        "exact": true,
+        "query": "Hell's Paradise Season 2",
+        "index": 1
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/166613-hell-s-paradise-2",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 178789,
+    "title": "Mushoku Tensei: Jobless Reincarnation Season 3",
+    "romaji": "Mushoku Tensei III: Isekai Ittara Honki Dasu",
+    "episodes": 14,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "mushoku-tensei-jobless-reincarnation-season-3-6",
+      "title": "Mushoku Tensei: Jobless Reincarnation Season 3",
+      "score": 1,
+      "against": "Mushoku Tensei: Jobless Reincarnation Season 3",
+      "exact": true,
+      "query": "Mushoku Tensei: Jobless Reincarnation Season 3",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "mushoku-tensei-jobless-reincarnation-season-3-6",
+        "title": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "score": 1,
+        "against": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "exact": true,
+        "query": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "index": 1
+      },
+      {
+        "id": "mushoku-tensei-jobless-reincarnation-eris-the-goblin-slayer-1826",
+        "title": "Mushoku Tensei: Isekai Ittara Honki Dasu Special",
+        "score": 0.8142857142857142,
+        "against": "Mushoku Tensei III: Isekai Ittara Honki Dasu",
+        "exact": false,
+        "query": "Mushoku Tensei: Isekai Ittara Honki Dasu 3rd Season",
+        "index": 6
+      },
+      {
+        "id": "mushoku-tensei-jobless-reincarnation-452",
+        "title": "Mushoku Tensei: Jobless Reincarnation",
+        "score": 0.76,
+        "against": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "exact": false,
+        "query": "Mushoku Tensei: Isekai Ittara Honki Dasu 3rd Season",
+        "index": 5
+      },
+      {
+        "id": "mushoku-tensei-jobless-reincarnation-season-2-449",
+        "title": "Mushoku Tensei: Jobless Reincarnation Season 2",
+        "score": 0.6333333333333333,
+        "against": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "exact": false,
+        "query": "Mushoku Tensei: Isekai Ittara Honki Dasu 3rd Season",
+        "index": 1
+      },
+      {
+        "id": "mushoku-tensei-jobless-reincarnation-season-2-part-2-147",
+        "title": "Mushoku Tensei: Jobless Reincarnation Season 2 Part 2",
+        "score": 0.6333333333333333,
+        "against": "Mushoku Tensei: Jobless Reincarnation Season 3",
+        "exact": false,
+        "query": "Mushoku Tensei: Isekai Ittara Honki Dasu 3rd Season",
+        "index": 2
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/178789-mushoku-tensei-jobless-reincarnation-3",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 167152,
+    "title": "Sentenced to Be a Hero",
+    "romaji": "Yuusha Kei ni Shosu: Choubatsu Yuusha 9004-tai Keimu Kiroku",
+    "episodes": 12,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "sentenced-to-be-a-hero-689",
+      "title": "Sentenced to Be a Hero",
+      "score": 1,
+      "against": "Sentenced to Be a Hero",
+      "exact": true,
+      "query": "Sentenced to Be a Hero",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "sentenced-to-be-a-hero-689",
+        "title": "Sentenced to Be a Hero",
+        "score": 1,
+        "against": "Sentenced to Be a Hero",
+        "exact": true,
+        "query": "Sentenced to Be a Hero",
+        "index": 1
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/167152-sentenced-to-be-hero",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 189046,
+    "title": "Re:ZERO -Starting Life in Another World- Season 4",
+    "romaji": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+    "episodes": 19,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "rezero-starting-life-in-another-world-season-4-4587",
+      "title": "Re:ZERO -Starting Life in Another World- Season 4",
+      "score": 1,
+      "against": "Re:ZERO -Starting Life in Another World- Season 4",
+      "exact": true,
+      "query": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "rezero-starting-life-in-another-world-season-4-4587",
+        "title": "Re:ZERO -Starting Life in Another World- Season 4",
+        "score": 1,
+        "against": "Re:ZERO -Starting Life in Another World- Season 4",
+        "exact": true,
+        "query": "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season",
+        "index": 1
+      },
+      {
+        "id": "rezero-starting-life-in-another-world-1387",
+        "title": "Re:ZERO -Starting Life in Another World-",
+        "score": 0.8312499999999999,
+        "against": "Re:ZERO -Starting Life in Another World- Season 4",
+        "exact": false,
+        "query": "Re:ZERO รีเซทชีวิต ฝ่าวิกฤตต่างโลก ซีซั่น 4",
+        "index": 2
+      },
+      {
+        "id": "rezero-starting-life-in-another-world-season-2-858",
+        "title": "Re:ZERO -Starting Life in Another World- Season 2",
+        "score": 0.7388888888888888,
+        "against": "Re:ZERO -Starting Life in Another World- Season 4",
+        "exact": false,
+        "query": "Re:ZERO รีเซทชีวิต ฝ่าวิกฤตต่างโลก ซีซั่น 4",
+        "index": 3
+      },
+      {
+        "id": "rezero-starting-life-in-another-world-season-2-part-2-859",
+        "title": "Re:Zero - Starting Life in Another World 2nd Season (Part 2)",
+        "score": 0.7388888888888888,
+        "against": "Re:ZERO -Starting Life in Another World- Season 4",
+        "exact": false,
+        "query": "Re:ZERO รีเซทชีวิต ฝ่าวิกฤตต่างโลก ซีซั่น 4",
+        "index": 4
+      },
+      {
+        "id": "rezero-starting-life-in-another-world-season-3-2551",
+        "title": "Re:ZERO -Starting Life in Another World- Season 3",
+        "score": 0.7388888888888888,
+        "against": "Re:ZERO -Starting Life in Another World- Season 4",
+        "exact": false,
+        "query": "Re:ZERO รีเซทชีวิต ฝ่าวิกฤตต่างโลก ซีซั่น 4",
+        "index": 5
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/189046-re-zero-starting-life-in-another-world-4",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 182205,
+    "title": "That Time I Got Reincarnated as a Slime Season 4",
+    "romaji": "Tensei Shitara Slime Datta Ken 4th Season Part 1 & 2",
+    "episodes": 24,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "that-time-i-got-reincarnated-as-a-slime-season-4-2866",
+      "title": "That Time I Got Reincarnated as a Slime Season 4",
+      "score": 1,
+      "against": "That Time I Got Reincarnated as a Slime Season 4",
+      "exact": true,
+      "query": "That Time I Got Reincarnated as a Slime Season 4",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "that-time-i-got-reincarnated-as-a-slime-season-4-2866",
+        "title": "That Time I Got Reincarnated as a Slime Season 4",
+        "score": 1,
+        "against": "That Time I Got Reincarnated as a Slime Season 4",
+        "exact": true,
+        "query": "That Time I Got Reincarnated as a Slime Season 4",
+        "index": 1
+      },
+      {
+        "id": "teekyu-4-7163",
+        "title": "Teekyu 4",
+        "score": 0.515,
+        "against": "転スラ 4",
+        "exact": false,
+        "query": "Moi, quand je me réincarne en Slime Saison 4",
+        "index": 24
+      },
+      {
+        "id": "stratos-4-6415",
+        "title": "Stratos 4",
+        "score": 0.515,
+        "against": "転スラ 4",
+        "exact": false,
+        "query": "Moi, quand je me réincarne en Slime Saison 4",
+        "index": 27
+      },
+      {
+        "id": "persona-4-the-animation-4089",
+        "title": "Persona 4 the Animation",
+        "score": 0.35666666666666663,
+        "against": "転スラ 4",
+        "exact": false,
+        "query": "Moi, quand je me réincarne en Slime Saison 4",
+        "index": 11
+      },
+      {
+        "id": "broken-blade-4-4638",
+        "title": "Broken Blade 4",
+        "score": 0.35666666666666663,
+        "against": "転スラ 4",
+        "exact": false,
+        "query": "Moi, quand je me réincarne en Slime Saison 4",
+        "index": 17
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/182205-that-time-i-got-reincarnated-as-slime-4",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 195600,
+    "title": "Daemons of the Shadow Realm",
+    "romaji": "Yomi no Tsugai",
+    "episodes": 24,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "daemons-of-the-shadow-realm-3042",
+      "title": "Daemons of the Shadow Realm",
+      "score": 1,
+      "against": "Daemons of the Shadow Realm",
+      "exact": true,
+      "query": "Daemons of the Shadow Realm",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "daemons-of-the-shadow-realm-3042",
+        "title": "Daemons of the Shadow Realm",
+        "score": 1,
+        "against": "Daemons of the Shadow Realm",
+        "exact": true,
+        "query": "Daemons of the Shadow Realm",
+        "index": 1
+      },
+      {
+        "id": "art-of-fighting-9916",
+        "title": "Art of Fighting",
+        "score": 0.15833333333333333,
+        "against": "Daemons of the Shadow Realm",
+        "exact": false,
+        "query": "Espíritus del Inframundo",
+        "index": 24
+      },
+      {
+        "id": "baka-test-summon-the-beasts-1904",
+        "title": "Baka & Test - Summon the Beasts",
+        "score": 0.1357142857142857,
+        "against": "Pasangan dari Alam Baka",
+        "exact": false,
+        "query": "Pasangan dari Alam Baka",
+        "index": 1
+      },
+      {
+        "id": "daigo-of-fire-company-9054",
+        "title": "Daigo of Fire Company",
+        "score": 0.1357142857142857,
+        "against": "Daemons of the Shadow Realm",
+        "exact": false,
+        "query": "Pasangan dari Alam Baka",
+        "index": 11
+      },
+      {
+        "id": "raw-rerere-no-tensai-bakabon-9045",
+        "title": "[RAW] Rerere no Tensai Bakabon",
+        "score": 0.1357142857142857,
+        "against": "Yomi no Tsugai",
+        "exact": false,
+        "query": "Pasangan dari Alam Baka",
+        "index": 12
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/195600-daemons-of-shadow-realm",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  },
+  {
+    "anilistId": 196187,
+    "title": "Smoking Behind the Supermarket with You",
+    "romaji": "Super no Ura de Yani Suu Futari",
+    "episodes": 12,
+    "format": "TV",
+    "ok": true,
+    "reason": null,
+    "pick": {
+      "id": "smoking-behind-the-supermarket-with-you-111",
+      "title": "Smoking Behind the Supermarket with You",
+      "score": 1,
+      "against": "Smoking Behind the Supermarket with You",
+      "exact": true,
+      "query": "Smoking Behind the Supermarket with You",
+      "index": 1
+    },
+    "candidates": [
+      {
+        "id": "smoking-behind-the-supermarket-with-you-111",
+        "title": "Smoking Behind the Supermarket with You",
+        "score": 1,
+        "against": "Smoking Behind the Supermarket with You",
+        "exact": true,
+        "query": "Smoking Behind the Supermarket with You",
+        "index": 1
+      },
+      {
+        "id": "smoking-behind-the-supermarket-with-you-1-7211",
+        "title": "[Mini] Smoking Behind the Supermarket with You",
+        "score": 0.7916666666666666,
+        "against": "Smoking Behind the Supermarket with You",
+        "exact": false,
+        "query": "Smoking Behind the Supermarket with You",
+        "index": 2
+      },
+      {
+        "id": "raven-of-the-inner-palace-4546",
+        "title": "Raven of the Inner Palace",
+        "score": 0,
+        "against": null,
+        "exact": false,
+        "query": "Paląc z tobą na tyłach sklepu",
+        "index": 1
+      },
+      {
+        "id": "my-wechat-connects-to-the-dragon-palace-5924",
+        "title": "My WeChat Connects to the Dragon Palace",
+        "score": 0,
+        "against": null,
+        "exact": false,
+        "query": "Paląc z tobą na tyłach sklepu",
+        "index": 2
+      }
+    ],
+    "download": {
+      "dir": "/Users/vadim/projects/english-cloud/scripts/anime/output/ani-cli-downloads/196187-smoking-behind-supermarket-with-you",
+      "ok": true,
+      "via": "servers",
+      "episodes": [
+        {
+          "episode": "1",
+          "ok": true,
+          "server": "sub/HD-1",
+          "host": "fetch.nexabloom.top"
+        }
+      ],
+      "files": [
+        "ep01.en.vtt",
+        "ep01.mp4"
+      ],
+      "attempts": []
+    }
+  }
+]

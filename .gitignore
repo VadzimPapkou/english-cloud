@@ -13,4 +13,8 @@ tmp/anime-cache/
 apps/web/.next/
 apps/web/node_modules/
 scripts/anime/node_modules/
+scripts/anime/.tools/
+scripts/anime/output/ani-cli-downloads/
+apps/anime-batch-downloader/node_modules/
+apps/anime-batch-downloader/data/
 tmp

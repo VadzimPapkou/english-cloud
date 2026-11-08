@@ -7,7 +7,9 @@
   "scripts": {
     "fetch-dub-subs-anipm-backup": "node backup/fetch-anipm-subs.mjs",
     "find-content-st": "node find-content-st.mjs",
-    "scan-content-st": "node scan-content-st.mjs"
+    "scan-content-st": "node scan-content-st.mjs",
+    "download-anilist": "node download-anilist.mjs",
+    "ensure-curl-impersonate": "node download-anilist.mjs --ensure-curl"
   },
   "dependencies": {
     "playwright": "^1.56.1"
