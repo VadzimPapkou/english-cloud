@@ -38,6 +38,8 @@ const SHOW_TOGGLE_JS = `
     ctxBtn.hidden = true;
   }
   wire("show-translation", "translation");
+  wire("show-ru", "ru-translation");
+  wire("show-more-examples", "more-examples");
 })();
 </script>
 `.trim();
@@ -78,30 +80,29 @@ const BACK = `
     </div>
   </div>
   {{/Context}}
-  {{#ContextTranslation}}
-  <div class="section translation-block">
-    <button type="button" id="show-translation" class="show-btn">Show translation</button>
-    <div id="translation" class="body translation" hidden>{{ContextTranslation}}</div>
-  </div>
-  {{/ContextTranslation}}
   {{#Definitions}}
   <div class="section">
-    <div class="label">Definitions</div>
     <div class="body rich">{{Definitions}}</div>
   </div>
   {{/Definitions}}
+  {{#Translation}}
+  <div class="section translation-block">
+    <button type="button" id="show-ru" class="show-btn">Show Russian translation</button>
+    <div id="ru-translation" class="body translation" hidden>{{Translation}}</div>
+  </div>
+  {{/Translation}}
+  {{#ContextTranslation}}
+  <div class="section translation-block">
+    <button type="button" id="show-translation" class="show-btn">Show context translation</button>
+    <div id="translation" class="body translation" hidden>{{ContextTranslation}}</div>
+  </div>
+  {{/ContextTranslation}}
   {{#Examples}}
   <div class="section">
     <div class="label">Examples</div>
     <div class="body rich">{{Examples}}</div>
   </div>
   {{/Examples}}
-  {{#Translation}}
-  <div class="section">
-    <div class="label">Word glosses</div>
-    <div class="body rich">{{Translation}}</div>
-  </div>
-  {{/Translation}}
   {{#Image}}
   <div class="section">
     <div class="label">Image</div>
@@ -134,7 +135,7 @@ const CSS = `
 .context-block { margin: 0.75rem 0 1.25rem; }
 .context-audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.45rem; }
 .context-label { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-.context-text { color: #57534e; font-style: italic; }
+.context-text { color: #1c1917; font-style: italic; }
 .context-front .context-text { display: none; }
 .context-back .context-text,
 .context-front.is-revealed .context-text {
@@ -154,6 +155,9 @@ const CSS = `
   padding: 0.45rem 0.9rem; border: 1px solid #d6d3d1; border-radius: 0.5rem;
   background: #fff; color: #292524; cursor: pointer;
 }
+.show-btn:hover, .show-btn:focus {
+  background: #f5f5f4; border-color: #a8a29e; color: #292524;
+}
 .translation { margin-top: 0.5rem; font-weight: 500; }
 .sense-list { margin: 0; }
 .sense-group + .sense-group { margin-top: 0.85rem; }
@@ -165,32 +169,51 @@ const CSS = `
 .sense-list ol { margin: 0; padding-left: 1.35rem; }
 .sense-list li { margin: 0.4rem 0; }
 .sense-list li + li { margin-top: 0.55rem; }
-.sense-label {
-  display: inline-block; font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.72em; font-weight: 650; letter-spacing: 0.02em;
-  text-transform: lowercase; border-radius: 0.3rem; padding: 0.05em 0.4em;
-  margin-right: 0.3em; vertical-align: 0.05em;
+.sense-tags {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85em; font-style: italic; text-transform: lowercase;
+  color: #78716c;
 }
-.sense-label-domain { color: #a16207; background: #fef3c7; }
-.sense-label-grammar { color: #57534e; background: #e7e5e4; }
-.sense-label-register { color: #6b21a8; background: #f3e8ff; }
-.sense-label-qualifier {
-  color: #78716c; background: transparent; font-style: italic; font-weight: 500;
-  border: 1px solid #d6d3d1;
+.sense-examples {
+  list-style: disc; margin: 0.35rem 0 0; padding-left: 1.25rem;
+}
+.sense-examples li {
+  margin: 0.2rem 0; font-size: 0.88em; line-height: 1.35; color: #57534e;
+}
+/* Legacy chip markup from older notes — flatten to the same quiet style. */
+.sense-label,
+.sense-label-domain, .sense-label-grammar,
+.sense-label-register, .sense-label-qualifier {
+  display: inline; font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.7rem; font-weight: 400; font-style: normal;
+  letter-spacing: 0.04em; text-transform: lowercase;
+  color: #a8a29e; background: transparent; border: 0; border-radius: 0;
+  padding: 0; margin: 0;
 }
 .nightMode .card, .night_mode .card { color: #f5f5f4; background: #1c1917; }
+.nightMode .context-text, .night_mode .context-text { color: #fff; }
+.nightMode .context-back .context-text,
+.night_mode .context-back .context-text,
+.nightMode .context-front.is-revealed .context-text,
+.night_mode .context-front.is-revealed .context-text {
+  border-left-color: #44403c;
+}
+.nightMode .show-btn, .night_mode .show-btn {
+  background: #292524; color: #f5f5f4; border-color: #57534e;
+}
+.nightMode .show-btn:hover, .night_mode .show-btn:hover,
+.nightMode .show-btn:focus, .night_mode .show-btn:focus {
+  background: #44403c; color: #fafaf9; border-color: #a8a29e;
+}
 .nightMode .pos-tag, .night_mode .pos-tag { color: #a8a29e; }
-.nightMode .sense-label-domain, .night_mode .sense-label-domain {
-  color: #fbbf24; background: #422006;
-}
-.nightMode .sense-label-grammar, .night_mode .sense-label-grammar {
-  color: #d6d3d1; background: #292524;
-}
-.nightMode .sense-label-register, .night_mode .sense-label-register {
-  color: #e9d5ff; background: #3b0764;
-}
+.nightMode .sense-tags, .night_mode .sense-tags { color: #a8a29e; }
+.nightMode .sense-examples li, .night_mode .sense-examples li { color: #a8a29e; }
+.nightMode .sense-label, .night_mode .sense-label,
+.nightMode .sense-label-domain, .night_mode .sense-label-domain,
+.nightMode .sense-label-grammar, .night_mode .sense-label-grammar,
+.nightMode .sense-label-register, .night_mode .sense-label-register,
 .nightMode .sense-label-qualifier, .night_mode .sense-label-qualifier {
-  color: #a8a29e; border-color: #44403c;
+  color: #78716c; background: transparent; border: 0;
 }
 `.trim();
 

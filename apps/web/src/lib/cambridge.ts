@@ -237,13 +237,17 @@ function esc(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function formatDefinitions(senses: Sense[]): string {
+export function formatDefinitions(
+  senses: Sense[],
+  maxExamplesEach = 2,
+): string {
   if (!senses.length) return "";
   const groups: {
     tag: string;
     defs: Array<{
       labels: Array<{ kind: string; text: string }>;
       text: string;
+      examples: string[];
     }>;
   }[] = [];
   for (const s of senses) {
@@ -256,8 +260,12 @@ export function formatDefinitions(senses: Sense[]): string {
         : s.domain?.trim()
           ? [{ kind: "domain", text: s.domain.trim() }]
           : [];
+    const examples = (s.examples || [])
+      .map((eg) => eg.trim())
+      .filter(Boolean)
+      .slice(0, maxExamplesEach);
     const last = groups[groups.length - 1];
-    const item = { labels, text };
+    const item = { labels, text, examples };
     if (last && last.tag === tag) last.defs.push(item);
     else groups.push({ tag, defs: [item] });
   }
@@ -269,14 +277,18 @@ export function formatDefinitions(senses: Sense[]): string {
     for (const d of defs) {
       // Flat numbered list: Wiktionary subsenses stay in order but without
       // indent — nesting + sequential 1,2,3 looked like a formatting bug.
-      const chips = d.labels
-        .map(
-          (l) =>
-            `<span class="sense-label sense-label-${esc(l.kind)}">${esc(l.text)}</span>`,
-        )
-        .join(" ");
-      const head = chips ? `${chips} ` : "";
-      parts.push(`<li>${head}${esc(d.text)}</li>`);
+      // Tags after the gloss: "To give a name to. (ditransitive, …)"
+      const tagsHtml = d.labels.length
+        ? ` <span class="sense-tags">(${d.labels
+            .map((l) => esc(l.text))
+            .join(", ")})</span>`
+        : "";
+      const examplesHtml = d.examples.length
+        ? `<ul class="sense-examples">${d.examples
+            .map((eg) => `<li>${esc(eg)}</li>`)
+            .join("")}</ul>`
+        : "";
+      parts.push(`<li>${esc(d.text)}${tagsHtml}${examplesHtml}</li>`);
     }
     parts.push("</ol>", "</div>");
   }
@@ -338,8 +350,8 @@ export function formatExamples(
 export function formatTranslations(translations: string[]): string {
   const cleaned = translations.map((t) => t.trim()).filter(Boolean);
   if (!cleaned.length) return "";
-  if (cleaned.length === 1) return esc(cleaned[0]!);
-  return `<ul class="translation-list">${cleaned.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  // Match site lookup: plain comma-separated glosses (not a bullet list).
+  return esc(cleaned.join(", "));
 }
 
 const CAMBRIDGE_CACHE_SOURCE = "cambridge";

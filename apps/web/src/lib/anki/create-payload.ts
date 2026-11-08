@@ -133,7 +133,12 @@ export async function createCardPayload(opts: {
     timings.dict_ms = Math.round(performance.now() - dictStart);
 
     const definitions = formatDefinitions(entry.senses);
-    const examples = formatExamples(entry.senses, entry.corpus_examples);
+    // FreeDictionary: examples live under each sense (like site lookup).
+    // Cambridge: keep a separate corpus Examples block when present.
+    const examples =
+      dictionarySource === "freedictionary"
+        ? ""
+        : formatExamples([], entry.corpus_examples);
     const translation = formatTranslations(entry.translations_ru);
     timings.enrich_ms = Math.round(performance.now() - enrichStart);
 
