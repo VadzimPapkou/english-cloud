@@ -101,6 +101,20 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** First unknown lemma in cue order (left → right). */
+function findFirstUnknownLemma(
+  cueText: string,
+  lookup: Record<string, LookupResult>,
+): string | null {
+  for (const tok of tokenizeLine(cueText)) {
+    if (!(tok.isWord && tok.lemma)) continue;
+    if ((lookup[tok.lemma]?.highlight ?? "neutral") === "unknown") {
+      return tok.lemma;
+    }
+  }
+  return null;
+}
+
 /** Menus / popovers where Space must not toggle playback. */
 function isMenuKeyboardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -199,16 +213,24 @@ function MediaReadyController({
  */
 function PlayerPageHotkeys({
   cues,
+  lookup,
+  makeActions,
   onToggleSubtitles,
   onToggleMaskFamiliar,
 }: {
   cues: VttCue[];
+  lookup: Record<string, LookupResult>;
+  makeActions: (lemma: string, cue: CueContext) => WordActions;
   onToggleSubtitles: () => void;
   onToggleMaskFamiliar: () => void;
 }) {
   const store = usePlayer();
   const cuesRef = useRef(cues);
   cuesRef.current = cues;
+  const lookupRef = useRef(lookup);
+  lookupRef.current = lookup;
+  const makeActionsRef = useRef(makeActions);
+  makeActionsRef.current = makeActions;
   const toggleSubsRef = useRef(onToggleSubtitles);
   toggleSubsRef.current = onToggleSubtitles;
   const toggleMaskRef = useRef(onToggleMaskFamiliar);
@@ -218,6 +240,21 @@ function PlayerPageHotkeys({
     const seekToCue = (cue: VttCue) => {
       void store.seek(Math.max(0, cue.startSec + 0.01));
       void store.play();
+    };
+
+    const markFirstUnknown = (status: "known" | "ignored") => {
+      const list = cuesRef.current;
+      if (list.length === 0) return false;
+      // Same “current cue” as A/S/D / transcript highlight (last started).
+      const idx = findCueNavIndex(list, Number(store.currentTime ?? 0));
+      if (idx < 0) return false;
+      const cue = list[idx]!;
+      const lemma = findFirstUnknownLemma(cue.text, lookupRef.current);
+      if (!lemma) return false;
+      const actions = makeActionsRef.current(lemma, cue);
+      if (status === "known") actions.onMarkKnown();
+      else actions.onIgnore();
+      return true;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -279,6 +316,16 @@ function PlayerPageHotkeys({
       if (code === "KeyH") {
         e.preventDefault();
         toggleMaskRef.current();
+        return;
+      }
+
+      // K / I — first unknown word in the active cue → known / ignored.
+      if (code === "KeyK" || code === "KeyI") {
+        if (
+          markFirstUnknown(code === "KeyK" ? "known" : "ignored")
+        ) {
+          e.preventDefault();
+        }
         return;
       }
 
@@ -729,10 +776,12 @@ function EpisodePlayerInner({
         <MediaReadyController onMediaReady={onMediaReady} />
         {revealed ? (
           <>
-            {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask known letters. */}
+            {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask; K/I known/ignored. */}
             <Hotkey keys="Space" action="togglePaused" target="document" />
             <PlayerPageHotkeys
               cues={timedCues}
+              lookup={lookup}
+              makeActions={makeActions}
               onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
               onToggleMaskFamiliar={toggleMaskFamiliar}
             />

@@ -16,12 +16,50 @@ const GRAMMAR = new Set([
   "uncountable",
   "plural",
   "singular",
+  "in plural",
+  "plural only",
+  "plural normally",
   "comparable",
   "not comparable",
+  "no comparative",
+  "comparative",
+  "superlative",
+  "positive",
   "attributive",
   "predicative",
   "pronoun",
   "determiner",
+  "past",
+  "present",
+  "participle",
+  "gerund",
+  "infinitive",
+  "indicative",
+  "imperative",
+  "subjunctive",
+  "passive",
+  "first person",
+  "second person",
+  "third person",
+  "nominative",
+  "objective",
+  "possessive",
+  "personal",
+  "relative",
+  "demonstrative",
+  "interrogative",
+  "indefinite",
+  "definite",
+  "stative",
+  "copulative",
+  "catenative",
+  "form of",
+  "alt of",
+  "abbreviation",
+  "contraction",
+  "clipping",
+  "ellipsis",
+  "misspelling",
 ]);
 
 const REGISTER = new Set([
@@ -77,7 +115,7 @@ const SKIP_TAG = new Set([
 
 export function classifySenseLabel(raw: string): SenseLabelKind {
   const text = raw.replace(/\s+/g, " ").trim();
-  const key = text.toLowerCase();
+  const key = text.toLowerCase().replace(/-/g, " ");
   if (
     key.startsWith("of ") ||
     key.startsWith("especially ") ||
