@@ -128,7 +128,14 @@
     "goToCue": "Go to cue",
     "copy": "Copy",
     "copiedCue": "Copied cue",
-    "copyFailed": "Copy failed"
+    "copyFailed": "Copy failed",
+    "showTranslation": "Show translation",
+    "russianTranslation": "Russian translation",
+    "translating": "Translating…",
+    "translationFailed": "Translation failed",
+    "copyTranslation": "Copy translation",
+    "copiedTranslation": "Copied translation",
+    "back": "Back"
   },
   "anime": {
     "watchHistory": "Watch history",

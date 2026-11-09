@@ -78,6 +78,10 @@ const BACK = `
       <span class="context-label">In context</span>
       {{Context}}
     </div>
+    {{#ContextTranslation}}
+    <button type="button" id="show-translation" class="show-btn">Show Russian translation</button>
+    <div id="translation" class="body translation" hidden>{{ContextTranslation}}</div>
+    {{/ContextTranslation}}
   </div>
   {{/Context}}
   {{#Definitions}}
@@ -91,12 +95,6 @@ const BACK = `
     <div id="ru-translation" class="body translation" hidden>{{Translation}}</div>
   </div>
   {{/Translation}}
-  {{#ContextTranslation}}
-  <div class="section translation-block">
-    <button type="button" id="show-translation" class="show-btn">Show context translation</button>
-    <div id="translation" class="body translation" hidden>{{ContextTranslation}}</div>
-  </div>
-  {{/ContextTranslation}}
   {{#Examples}}
   <div class="section">
     <div class="label">Examples</div>
@@ -142,6 +140,8 @@ const CSS = `
   display: block; flex-basis: 100%; margin-top: 0.35rem;
   border-left: 2px solid #d6d3d1; padding-left: 0.75rem;
 }
+.context-back .show-btn { margin-top: 0.55rem; }
+.context-back .translation { margin-top: 0.45rem; }
 .hint { margin-top: 2rem; font-size: 0.85rem; color: #a8a29e; }
 .section { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #e7e5e4; }
 .label {

@@ -16,6 +16,7 @@ const AUDIO_EXTS = new Set(["wav", "mp3", "ogg", "m4a", "webm"]);
 async function parseCreateBody(req: Request): Promise<{
   lemma: string;
   context: string;
+  contextTranslation: string;
   contextAudio?: { buffer: Buffer; ext: string };
 }> {
   const contentType = req.headers.get("content-type") || "";
@@ -24,6 +25,7 @@ async function parseCreateBody(req: Request): Promise<{
     const form = await req.formData();
     const lemma = String(form.get("lemma") || "").trim();
     const context = String(form.get("context") || "");
+    const contextTranslation = String(form.get("contextTranslation") || "");
     const file = form.get("contextAudio");
     let contextAudio: { buffer: Buffer; ext: string } | undefined;
     if (file && typeof file !== "string" && "arrayBuffer" in file) {
@@ -49,12 +51,15 @@ async function parseCreateBody(req: Request): Promise<{
       const buffer = Buffer.from(await (file as File).arrayBuffer());
       if (buffer.length > 0) contextAudio = { buffer, ext };
     }
-    return { lemma, context, contextAudio };
+    return { lemma, context, contextTranslation, contextAudio };
   }
 
   const body = await req.json().catch(() => ({}));
   const lemma = String(body.lemma || "").trim();
   const context = body.context ? String(body.context) : "";
+  const contextTranslation = body.contextTranslation
+    ? String(body.contextTranslation)
+    : "";
   const b64 = body.contextAudioBase64
     ? String(body.contextAudioBase64).replace(/\s+/g, "")
     : "";
@@ -66,14 +71,15 @@ async function parseCreateBody(req: Request): Promise<{
     const ext = AUDIO_EXTS.has(rawExt) ? rawExt : "webm";
     contextAudio = { buffer: Buffer.from(b64, "base64"), ext };
   }
-  return { lemma, context, contextAudio };
+  return { lemma, context, contextTranslation, contextAudio };
 }
 
 export async function POST(req: Request) {
   const user = await requireUser();
   if (!user) return unauthorized();
 
-  const { lemma, context, contextAudio } = await parseCreateBody(req);
+  const { lemma, context, contextTranslation, contextAudio } =
+    await parseCreateBody(req);
   if (!lemma) {
     return NextResponse.json({ ok: false, error: "lemma required" }, { status: 400 });
   }
@@ -84,6 +90,7 @@ export async function POST(req: Request) {
   const result = await createCardPayload({
     lemma,
     context,
+    contextTranslation,
     user: user.username,
     deck,
     dictionarySource,

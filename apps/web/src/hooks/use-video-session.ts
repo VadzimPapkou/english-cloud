@@ -13,6 +13,7 @@ import {
   clearContextClipPrefetch,
   prefetchContextClip,
 } from "@/lib/context-clip-prefetch";
+import { getCachedCueTranslation } from "@/lib/cue-translation-cache";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult, UserWordStatus, WordHighlight } from "@/lib/types";
 import { parseSubtitleFile, type VttCue } from "@/lib/vtt";
@@ -186,6 +187,7 @@ export function useVideoSession() {
           void postStatus(lemma, "learning");
         }
         const context = cue.text;
+        const contextTranslation = getCachedCueTranslation(context);
         const src = videoUrlRef.current;
         const pending = toast.loading(`Creating card for “${lemma}”…`);
 
@@ -199,7 +201,11 @@ export function useVideoSession() {
         const createPromise = fetch("/api/cards/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lemma, context }),
+          body: JSON.stringify({
+            lemma,
+            context,
+            contextTranslation: contextTranslation || undefined,
+          }),
         }).then(async (res) => ({ res, data: await res.json() }));
 
         try {

@@ -60,6 +60,7 @@ _SHOW_TOGGLE_JS = """
     ctxBtn.hidden = true;
   }
   wire("show-translation", "translation");
+  wire("show-ru", "ru-translation");
   wire("show-more-examples", "more-examples");
 })();
 </script>
@@ -104,15 +105,12 @@ BACK = f"""
       <span class="context-label">In context</span>
       {{{{Context}}}}
     </div>
+    {{{{#ContextTranslation}}}}
+    <button type="button" id="show-translation" class="show-btn">Show Russian translation</button>
+    <div id="translation" class="body translation" hidden>{{{{ContextTranslation}}}}</div>
+    {{{{/ContextTranslation}}}}
   </div>
   {{{{/Context}}}}
-
-  {{{{#ContextTranslation}}}}
-  <div class="section translation-block">
-    <button type="button" id="show-translation" class="show-btn">Show translation</button>
-    <div id="translation" class="body translation" hidden>{{{{ContextTranslation}}}}</div>
-  </div>
-  {{{{/ContextTranslation}}}}
 
   {{{{#Definitions}}}}
   <div class="section">

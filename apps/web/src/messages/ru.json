@@ -128,7 +128,14 @@
     "goToCue": "К реплике",
     "copy": "Копировать",
     "copiedCue": "Реплика скопирована",
-    "copyFailed": "Не удалось скопировать"
+    "copyFailed": "Не удалось скопировать",
+    "showTranslation": "Показать перевод",
+    "russianTranslation": "Русский перевод",
+    "translating": "Перевод…",
+    "translationFailed": "Не удалось перевести",
+    "copyTranslation": "Копировать перевод",
+    "copiedTranslation": "Перевод скопирован",
+    "back": "Назад"
   },
   "anime": {
     "watchHistory": "История просмотра",

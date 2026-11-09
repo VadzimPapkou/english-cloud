@@ -48,6 +48,10 @@ import {
 } from "@/components/episode-settings-menu";
 import { EpisodeVolumeControl } from "@/components/episode-volume-control";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  CueTranslationsProvider,
+  useCueTranslations,
+} from "@/hooks/use-cue-translations";
 import type { LookupResult } from "@/lib/types";
 import {
   clearResumeTime,
@@ -320,12 +324,14 @@ function PlayerPageHotkeys({
   makeActions,
   onToggleSubtitles,
   onToggleMaskFamiliar,
+  onToggleCueTranslations,
 }: {
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
   onToggleSubtitles: () => void;
   onToggleMaskFamiliar: () => void;
+  onToggleCueTranslations: () => void;
 }) {
   const store = usePlayer();
   const cuesRef = useRef(cues);
@@ -338,6 +344,8 @@ function PlayerPageHotkeys({
   toggleSubsRef.current = onToggleSubtitles;
   const toggleMaskRef = useRef(onToggleMaskFamiliar);
   toggleMaskRef.current = onToggleMaskFamiliar;
+  const toggleCueRuRef = useRef(onToggleCueTranslations);
+  toggleCueRuRef.current = onToggleCueTranslations;
 
   useEffect(() => {
     const seekToCue = (cue: VttCue) => {
@@ -419,6 +427,13 @@ function PlayerPageHotkeys({
       if (code === "KeyH") {
         e.preventDefault();
         toggleMaskRef.current();
+        return;
+      }
+
+      // T — show/hide Russian cue translations above English overlay.
+      if (code === "KeyT") {
+        e.preventDefault();
+        toggleCueRuRef.current();
         return;
       }
 
@@ -769,6 +784,7 @@ function EpisodePlayerInner({
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
   const { toggleMaskFamiliar } = useFamiliarMask();
+  const { toggleOverlayRu } = useCueTranslations();
   const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<SubtitleOffsetMs>(
     () =>
       typeof window === "undefined" ? 0 : readStoredSubtitleOffset(title),
@@ -881,7 +897,7 @@ function EpisodePlayerInner({
         <PlaybackResumeController resumeKey={resumeKey} />
         {revealed ? (
           <>
-            {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask; K/I known/ignored. */}
+            {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask; T RU; K/I known/ignored. */}
             <Hotkey keys="Space" action="togglePaused" target="document" />
             <PlayerPageHotkeys
               cues={timedCues}
@@ -889,6 +905,7 @@ function EpisodePlayerInner({
               makeActions={makeActions}
               onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
               onToggleMaskFamiliar={toggleMaskFamiliar}
+              onToggleCueTranslations={toggleOverlayRu}
             />
           </>
         ) : null}
@@ -969,7 +986,9 @@ export function EpisodePlayer(props: Props) {
   return (
     <HighlightFocusProvider>
       <FamiliarMaskProvider>
-        <EpisodePlayerInner {...props} />
+        <CueTranslationsProvider cues={props.cues}>
+          <EpisodePlayerInner {...props} />
+        </CueTranslationsProvider>
       </FamiliarMaskProvider>
     </HighlightFocusProvider>
   );

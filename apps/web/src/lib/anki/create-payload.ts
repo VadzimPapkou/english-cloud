@@ -18,6 +18,7 @@ import {
   type FreeDictionaryEntry,
 } from "@/lib/freedictionary";
 import { composeContext } from "@/lib/anki/translation";
+import { translateToRussian } from "@/lib/translate";
 
 export type CardMediaFile = {
   filename: string;
@@ -95,6 +96,8 @@ async function fetchEntry(
 export async function createCardPayload(opts: {
   lemma: string;
   context?: string;
+  /** Prefetched EN→RU for the context line (optional). */
+  contextTranslation?: string;
   user?: string;
   deck: string;
   dictionarySource: DictionarySource;
@@ -178,6 +181,12 @@ export async function createCardPayload(opts: {
         ? composeContext(opts.context || "", contextFilename)
         : "";
 
+    let contextTranslation = (opts.contextTranslation || "").trim();
+    if (!contextTranslation && (opts.context || "").trim()) {
+      const translated = await translateToRussian(opts.context || "");
+      if (translated.ok) contextTranslation = translated.translation;
+    }
+
     const fields: Record<string, string> = {
       Word: lemma,
       Phonetic: entry.phonetic_us,
@@ -186,7 +195,7 @@ export async function createCardPayload(opts: {
       Examples: examples,
       Translation: translation,
       Context: contextHtml,
-      ContextTranslation: "",
+      ContextTranslation: contextTranslation,
       Image: "",
       Origin: "",
     };

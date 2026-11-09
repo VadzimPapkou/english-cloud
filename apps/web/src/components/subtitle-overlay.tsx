@@ -10,6 +10,7 @@ import {
 import { usePlayer } from "@videojs/react/video";
 import { useFamiliarMask } from "@/components/familiar-mask";
 import { usePlaybackHold } from "@/components/playback-hold";
+import { useCueTranslations } from "@/hooks/use-cue-translations";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
 import { getContainContentBox } from "@/lib/video-content-box";
@@ -111,6 +112,9 @@ export function SubtitleOverlay({
   );
   const cue = cueIndex == null ? null : (cues[cueIndex] ?? null);
   const { maskFamiliar } = useFamiliarMask();
+  const { getTranslation, showOverlayRu } = useCueTranslations();
+  const cueRu =
+    showOverlayRu && cue?.text ? getTranslation(cue.text) : undefined;
   const [cueHovered, setCueHovered] = useState(false);
   const hold = usePlaybackHold();
   const holding = useRef(false);
@@ -219,6 +223,11 @@ export function SubtitleOverlay({
     >
       {cue?.text ? (
         <div className="subtitle-cue-wrap">
+          {cueRu ? (
+            <p className="subtitle-cue-ru" aria-hidden={false}>
+              {cueRu}
+            </p>
+          ) : null}
           <p
             className="subtitle-cue"
             data-interactive=""
