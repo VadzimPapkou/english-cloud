@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AnkiConnectTab } from "@/components/anki-connect-tab";
 
-export const metadata: Metadata = { title: "Anki" };
+export async function generateMetadata() {
+  const t = await getTranslations("pages");
+  return { title: t("anki") };
+}
 
 export default function AnkiPage() {
   return (

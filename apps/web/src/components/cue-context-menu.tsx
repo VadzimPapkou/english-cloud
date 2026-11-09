@@ -7,6 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { useTranslations } from "next-intl";
 import { CopyIcon, PlayIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -25,15 +26,6 @@ function pointerAnchor(x: number, y: number) {
   };
 }
 
-async function copyText(value: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success("Copied cue");
-  } catch {
-    toast.error("Copy failed");
-  }
-}
-
 type Props = {
   text: string;
   className?: string;
@@ -43,6 +35,7 @@ type Props = {
 
 export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
   function CueContextMenu({ text, className, children, onSeek }, ref) {
+    const t = useTranslations("player");
     const [menuReady, setMenuReady] = useState(false);
     const [open, setOpen] = useState(false);
     const [bootAnchor, setBootAnchor] = useState<ReturnType<
@@ -51,6 +44,15 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
 
     const stopInteractive = (e: MouseEvent | PointerEvent) => {
       e.stopPropagation();
+    };
+
+    const copyText = async (value: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        toast.success(t("copiedCue"));
+      } catch {
+        toast.error(t("copyFailed"));
+      }
     };
 
     const openAtPointer = (e: MouseEvent) => {
@@ -100,13 +102,13 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
               <ContextMenuGroup>
                 <ContextMenuItem onClick={onSeek}>
                   <PlayIcon />
-                  Go to cue
+                  {t("goToCue")}
                 </ContextMenuItem>
                 <ContextMenuItem
                   onClick={() => void copyText(text.trim())}
                 >
                   <CopyIcon />
-                  Copy
+                  {t("copy")}
                 </ContextMenuItem>
               </ContextMenuGroup>
             </ContextMenuContent>

@@ -2,42 +2,58 @@
 
 import { useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 
-const APP_TITLE = "English Cloud";
+type PageKey =
+  | "login"
+  | "anki"
+  | "upload"
+  | "anime"
+  | "history"
+  | "profile"
+  | "settings"
+  | "admin";
 
-function titleForPath(pathname: string): string {
-  if (pathname === "/login" || pathname.startsWith("/login/")) {
-    return `Login · ${APP_TITLE}`;
+function pageKeyForPath(pathname: string): PageKey | null {
+  if (pathname === "/login" || pathname.startsWith("/login/")) return "login";
+  if (pathname === "/anki" || pathname.startsWith("/anki/")) return "anki";
+  if (pathname === "/upload" || pathname.startsWith("/upload/")) return "upload";
+  if (
+    pathname === "/anime/history" ||
+    pathname.startsWith("/anime/history/")
+  ) {
+    return "history";
   }
-  if (pathname === "/anki" || pathname.startsWith("/anki/")) {
-    return `Anki · ${APP_TITLE}`;
-  }
-  if (pathname === "/upload" || pathname.startsWith("/upload/")) {
-    return `Upload · ${APP_TITLE}`;
-  }
-  if (pathname === "/anime" || pathname.startsWith("/anime/")) {
-    return `Anime · ${APP_TITLE}`;
-  }
+  if (pathname === "/anime" || pathname.startsWith("/anime/")) return "anime";
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
-    return `Profile · ${APP_TITLE}`;
+    return "profile";
   }
   if (pathname === "/settings" || pathname.startsWith("/settings/")) {
-    return `Settings · ${APP_TITLE}`;
+    return "settings";
   }
-  return APP_TITLE;
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
+  return null;
 }
 
 /**
  * Next App Router can briefly clear <title> on soft navigations (esp. with
  * loading.tsx + a dynamic layout). The tab then falls back to the path
  * ("/anki"). Re-apply the route title as soon as the pathname commits.
+ *
+ * Depends on `locale` so switching UI language updates the tab title even
+ * when the path stays the same (e.g. settings → refresh).
  */
 export function DocumentTitle() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const tPages = useTranslations("pages");
+  const tMeta = useTranslations("meta");
+  const app = tMeta("appName");
 
   useLayoutEffect(() => {
-    document.title = titleForPath(pathname);
-  }, [pathname]);
+    const key = pageKeyForPath(pathname);
+    document.title = key ? `${tPages(key)} · ${app}` : app;
+  }, [pathname, locale, tPages, app]);
 
   return null;
 }

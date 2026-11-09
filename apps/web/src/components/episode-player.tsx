@@ -8,6 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import "@videojs/react/video/skin.css";
 import { Hotkey, Tooltip } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
@@ -281,31 +282,33 @@ function PlayerPageHotkeys({
 }
 
 function TranscriptLegend() {
+  const t = useTranslations("player");
+  const tStatus = useTranslations("status");
   const { showAllStatuses, setShowAllStatuses } = useHighlightFocus();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[11px] text-muted-foreground">
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-unknown" aria-hidden />
-        unknown
+        {tStatus("unknown")}
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-learning" aria-hidden />
-        learning
+        {tStatus("learning")}
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-known" aria-hidden />
-        known
+        {tStatus("known")}
       </span>
       <span className="inline-flex items-center gap-1">
         <span className="hl-swatch hl-swatch-ignored" aria-hidden />
-        ignored
+        {tStatus("ignored")}
       </span>
       <button
         type="button"
         className="ml-auto text-[11px] underline-offset-2 hover:text-foreground hover:underline"
         onClick={() => setShowAllStatuses(!showAllStatuses)}
       >
-        {showAllStatuses ? "Focus unknown" : "Show all statuses"}
+        {showAllStatuses ? t("focusUnknown") : t("showAllStatuses")}
       </button>
     </div>
   );
@@ -320,6 +323,7 @@ function SubtitlesControlButton({
   enabled: boolean;
   onToggle: () => void;
 }) {
+  const t = useTranslations("player");
   const [host, setHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -368,7 +372,7 @@ function SubtitlesControlButton({
 
   if (!host) return null;
 
-  const label = enabled ? "Hide subtitles" : "Show subtitles";
+  const label = enabled ? t("hideSubtitles") : t("showSubtitles");
 
   return createPortal(
     <Tooltip.Root side="top">
@@ -419,6 +423,7 @@ function CueSidebar({
   makeActions: (lemma: string, cue: CueContext) => WordActions;
   emptyMessage?: string;
 }) {
+  const t = useTranslations("player");
   const store = usePlayer();
   // Store currentTime ticks every animation frame while playing. Selecting the
   // raw time re-renders all cue rows (~hundreds of WordTokens) at display Hz
@@ -507,10 +512,7 @@ function CueSidebar({
           ))}
           {cues.length === 0 ? (
             <div className="flex flex-col gap-2 p-4 text-sm text-muted-foreground">
-              <p>
-                {emptyMessage ??
-                  "No English subtitles for this episode. You can still watch the video."}
-              </p>
+              <p>{emptyMessage ?? t("noSubtitles")}</p>
             </div>
           ) : null}
         </div>

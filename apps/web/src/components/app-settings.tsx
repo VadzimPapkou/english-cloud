@@ -2,8 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
+import {
+  normalizeAppLocale,
+  type AppLocale,
+} from "@/i18n/config";
 import {
   CEFR_LEVELS,
   cefrLevelColor,
@@ -14,6 +19,8 @@ import {
   FD_IGNORABLE_TAGS,
   normalizeFdIgnoredTags,
 } from "@/lib/fd-ignored-tags";
+import { translateIgnorableTag } from "@/lib/i18n/dictionary-labels";
+import { writeUiLocaleCookie } from "@/lib/ui-locale-cookie";
 import { cn } from "@/lib/utils";
 
 const LEVEL_SELECTED: Record<CefrLevel, string> = {
@@ -41,6 +48,7 @@ type SettingsPayload = {
   error?: string;
   baseLevel?: string;
   fdIgnoredTags?: string[];
+  uiLocale?: string;
 };
 
 async function readJson(res: Response): Promise<SettingsPayload | null> {
@@ -56,17 +64,23 @@ async function readJson(res: Response): Promise<SettingsPayload | null> {
 export function AppSettings({
   baseLevel: initialLevel,
   fdIgnoredTags: initialTags,
+  uiLocale: initialLocale,
 }: {
   baseLevel: CefrLevel;
   fdIgnoredTags: string[];
+  uiLocale: AppLocale;
 }) {
   const router = useRouter();
+  const t = useTranslations("settings");
+  const locale = normalizeAppLocale(useLocale());
   const [baseLevel, setBaseLevel] = useState<CefrLevel>(initialLevel);
   const [ignoredTags, setIgnoredTags] = useState<string[]>(() =>
     normalizeFdIgnoredTags(initialTags),
   );
+  const [uiLocale, setUiLocale] = useState<AppLocale>(initialLocale);
   const [savingLevel, setSavingLevel] = useState(false);
   const [savingTags, setSavingTags] = useState(false);
+  const [savingLocale, setSavingLocale] = useState(false);
 
   useEffect(() => {
     setBaseLevel(initialLevel);
@@ -75,6 +89,43 @@ export function AppSettings({
   useEffect(() => {
     setIgnoredTags(normalizeFdIgnoredTags(initialTags));
   }, [initialTags]);
+
+  useEffect(() => {
+    setUiLocale(initialLocale);
+  }, [initialLocale]);
+
+  async function saveLocale(next: AppLocale) {
+    if (next === uiLocale || savingLocale) return;
+    const previous = uiLocale;
+    setUiLocale(next);
+    setSavingLocale(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uiLocale: next }),
+      });
+      const data = await readJson(res);
+      if (!res.ok || !data?.ok) {
+        setUiLocale(previous);
+        toast.error(
+          data?.error || t("localeFailed", { status: res.status }),
+        );
+        return;
+      }
+      const saved = normalizeAppLocale(data.uiLocale ?? next);
+      setUiLocale(saved);
+      writeUiLocaleCookie(saved);
+      const language = saved === "ru" ? t("russian") : t("english");
+      toast.success(t("localeSaved", { language }));
+      router.refresh();
+    } catch (err) {
+      setUiLocale(previous);
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSavingLocale(false);
+    }
+  }
 
   async function saveLevel(next: CefrLevel) {
     if (next === baseLevel || savingLevel) return;
@@ -90,10 +141,12 @@ export function AppSettings({
       const data = await readJson(res);
       if (!res.ok || !data?.ok) {
         setBaseLevel(previous);
-        toast.error(data?.error || `failed to update level (${res.status})`);
+        toast.error(
+          data?.error || t("levelFailed", { status: res.status }),
+        );
         return;
       }
-      toast.success(`Base level set to ${next}`);
+      toast.success(t("levelSaved", { level: next }));
       router.refresh();
     } catch (err) {
       setBaseLevel(previous);
@@ -117,13 +170,15 @@ export function AppSettings({
       const data = await readJson(res);
       if (!res.ok || !data?.ok) {
         setIgnoredTags(previous);
-        toast.error(data?.error || `failed to update tags (${res.status})`);
+        toast.error(
+          data?.error || t("fdTagsFailed", { status: res.status }),
+        );
         return;
       }
       const saved = normalizeFdIgnoredTags(data.fdIgnoredTags ?? normalized);
       setIgnoredTags(saved);
       bumpFdLookupCache();
-      toast.success("FreeDictionary tag filters saved");
+      toast.success(t("fdTagsSaved"));
       router.refresh();
     } catch (err) {
       setIgnoredTags(previous);
@@ -149,18 +204,56 @@ export function AppSettings({
   }
 
   const ignoredSet = new Set(ignoredTags);
+  const locales: { value: AppLocale; label: string }[] = [
+    { value: "en", label: t("english") },
+    { value: "ru", label: t("russian") },
+  ];
 
   return (
     <div className="mt-4 flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">
-          <Label>Base language level</Label>
-          <p className="text-sm text-muted-foreground">
-            Words at or below this CEFR level are treated as familiar while
-            watching.
-          </p>
+          <Label>{t("uiLanguage")}</Label>
+          <p className="text-sm text-muted-foreground">{t("uiLanguageHint")}</p>
+        </div>
+        <div
+          className="grid grid-cols-2 gap-1 rounded-xl bg-background/70 p-1"
+          role="radiogroup"
+          aria-label={t("uiLanguageAria")}
+          aria-disabled={savingLocale}
+        >
+          {locales.map(({ value, label }) => {
+            const selected = value === uiLocale;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={savingLocale}
+                onClick={() => void saveLocale(value)}
+                className={cn(
+                  "h-10 rounded-lg text-sm font-semibold tracking-wide transition-colors",
+                  "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "disabled:pointer-events-none disabled:opacity-60",
+                  selected
+                    ? "bg-background text-foreground shadow-sm ring-1 ring-foreground/20"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+        <div className="flex flex-col gap-1">
+          <Label>{t("baseLevel")}</Label>
+          <p className="text-sm text-muted-foreground">{t("baseLevelHint")}</p>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <span>Current</span>
+            <span>{t("current")}</span>
             <span className={cefrLevelColor(baseLevel)?.badge ?? "cefr-badge"}>
               {baseLevel}
             </span>
@@ -169,7 +262,7 @@ export function AppSettings({
         <div
           className="grid grid-cols-3 gap-1 rounded-xl bg-background/70 p-1 sm:grid-cols-6"
           role="radiogroup"
-          aria-label="Base language level"
+          aria-label={t("baseLevelAria")}
           aria-disabled={savingLevel}
         >
           {CEFR_LEVELS.map((level) => {
@@ -200,24 +293,20 @@ export function AppSettings({
 
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">
-          <Label>FreeDictionary ignored tags</Label>
+          <Label>{t("fdIgnoredTags")}</Label>
           <p className="text-sm text-muted-foreground">
-            Hide senses and Russian translations marked with these Wiktionary
-            tags in word lookup and Anki cards.
+            {t("fdIgnoredTagsHint")}
           </p>
         </div>
         <div
           className="flex flex-wrap gap-2"
           role="group"
-          aria-label="Ignored FreeDictionary tags"
+          aria-label={t("fdIgnoredTagsAria")}
           aria-disabled={savingTags}
         >
           {FD_IGNORABLE_TAGS.map((tag) => {
             const selected = ignoredSet.has(tag);
-            const label =
-              tag === "uk" || tag === "us"
-                ? tag.toUpperCase()
-                : tag.replace(/\b\w/g, (c) => c.toUpperCase());
+            const label = translateIgnorableTag(tag, locale);
             return (
               <button
                 key={tag}
@@ -250,10 +339,10 @@ export function AppSettings({
               "disabled:pointer-events-none disabled:opacity-60",
             )}
           >
-            Reset to default
+            {t("resetDefault")}
           </button>
           <span className="text-xs text-muted-foreground">
-            Default: {DEFAULT_FD_IGNORED_TAGS.join(", ")}
+            {t("defaultTags", { tags: DEFAULT_FD_IGNORED_TAGS.join(", ") })}
           </span>
         </div>
       </div>

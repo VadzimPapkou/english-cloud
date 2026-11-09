@@ -1,5 +1,15 @@
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+function useLoadingLabel(
+  key: "loading" | "loadingCatalog" | "loadingEpisode" | "searching" = "loading",
+) {
+  const t = useTranslations("common");
+  return t(key);
+}
 
 function CrumbSkeleton({ className }: { className?: string }) {
   return (
@@ -12,8 +22,9 @@ function CrumbSkeleton({ className }: { className?: string }) {
 }
 
 export function VideosHubSkeleton() {
+  const label = useLoadingLabel();
   return (
-    <section className="flex flex-col gap-5" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-5" aria-busy aria-label={label}>
       <Skeleton className="mb-3 h-3.5 w-14" />
       <div className="flex flex-wrap gap-3">
         {[0, 1].map((i) => (
@@ -34,8 +45,9 @@ export function VideosHubSkeleton() {
 }
 
 export function AnimeSearchSkeleton() {
+  const label = useLoadingLabel();
   return (
-    <section className="flex flex-col gap-5" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-5" aria-busy aria-label={label}>
       <div className="space-y-2">
         <Skeleton className="h-6 w-20" />
         <Skeleton className="h-3.5 w-56" />
@@ -51,11 +63,12 @@ export function AnimeSearchSkeleton() {
 }
 
 export function AnimeCatalogGridSkeleton({ count = 12 }: { count?: number }) {
+  const label = useLoadingLabel("loadingCatalog");
   return (
     <ul
       className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6"
       aria-busy
-      aria-label="Loading catalog"
+      aria-label={label}
     >
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="flex flex-col gap-2">
@@ -70,6 +83,7 @@ export function AnimeCatalogGridSkeleton({ count = 12 }: { count?: number }) {
 
 /** Matches EpisodePlayer grid (video + transcript) while cues / media buffer. */
 export function EpisodePlayerSkeleton({ className }: { className?: string }) {
+  const label = useLoadingLabel("loadingEpisode");
   return (
     <div
       className={cn(
@@ -77,7 +91,7 @@ export function EpisodePlayerSkeleton({ className }: { className?: string }) {
         className,
       )}
       aria-busy
-      aria-label="Loading episode"
+      aria-label={label}
     >
       <Skeleton className="aspect-video w-full rounded-xl bg-muted/80" />
       <div className="min-w-0 space-y-2 px-0.5 xl:col-start-1 xl:row-start-2">
@@ -115,8 +129,9 @@ export function EpisodePlayerSkeleton({ className }: { className?: string }) {
 }
 
 export function WatchPageSkeleton() {
+  const label = useLoadingLabel();
   return (
-    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-4" aria-busy aria-label={label}>
       <CrumbSkeleton />
       <div className="flex min-w-0 flex-col gap-2">
         <Skeleton className="h-3 w-16" />
@@ -134,8 +149,9 @@ export function WatchPageSkeleton() {
 }
 
 export function UploadPageSkeleton() {
+  const label = useLoadingLabel();
   return (
-    <section className="flex flex-col gap-4" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-4" aria-busy aria-label={label}>
       <div className="flex w-full flex-col gap-8">
         <div className="flex max-w-xl flex-col gap-4">
           <div className="space-y-2">
@@ -173,8 +189,9 @@ export function UploadPageSkeleton() {
 }
 
 export function AnkiPageSkeleton() {
+  const label = useLoadingLabel();
   return (
-    <section className="flex flex-col gap-1" aria-busy aria-label="Loading">
+    <section className="flex flex-col gap-1" aria-busy aria-label={label}>
       <div className="mx-auto w-full max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
         <Skeleton className="h-6 w-48" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -200,11 +217,12 @@ export function AnkiPageSkeleton() {
 }
 
 export function ProfilePageSkeleton() {
+  const label = useLoadingLabel();
   return (
     <section
       className="mx-auto flex w-full max-w-lg flex-col gap-1"
       aria-busy
-      aria-label="Loading"
+      aria-label={label}
     >
       <div className="mt-4 flex flex-col gap-6">
         <div className="flex items-center gap-3 rounded-xl bg-secondary/60 p-5">
@@ -234,11 +252,12 @@ export function ProfilePageSkeleton() {
 }
 
 export function LoginSkeleton() {
+  const label = useLoadingLabel();
   return (
     <main
       className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-12"
       aria-busy
-      aria-label="Loading"
+      aria-label={label}
     >
       <Skeleton className="h-7 w-40" />
       <Skeleton className="mt-3 h-3.5 w-full max-w-xs" />
@@ -258,8 +277,9 @@ export function LoginSkeleton() {
 }
 
 export function AnimeSearchResultsSkeleton({ count = 5 }: { count?: number }) {
+  const label = useLoadingLabel("searching");
   return (
-    <ul className="flex max-w-xl flex-col gap-1" aria-busy aria-label="Searching">
+    <ul className="flex max-w-xl flex-col gap-1" aria-busy aria-label={label}>
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
           <Skeleton className="h-11 w-full rounded-xl" />

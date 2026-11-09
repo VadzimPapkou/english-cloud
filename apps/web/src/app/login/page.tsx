@@ -2,6 +2,7 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { LoginSkeleton } from "@/components/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,8 @@ import { Label } from "@/components/ui/label";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const t = useTranslations("login");
+  const tMeta = useTranslations("meta");
   const next = params.get("next") || "/anime";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +31,7 @@ function LoginForm() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setError(data.error || "login failed");
+        setError(data.error || t("failed"));
         return;
       }
       router.replace(next);
@@ -42,16 +45,14 @@ function LoginForm() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center px-5 py-12">
-      <p className="text-2xl font-medium tracking-tight">English Cloud</p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Sign in to watch, look up words, and send cards to Anki.
-      </p>
+      <p className="text-2xl font-medium tracking-tight">{tMeta("appName")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("tagline")}</p>
       <form
         onSubmit={onSubmit}
         className="mt-8 flex flex-col gap-4 rounded-xl bg-secondary/60 p-6"
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="username">{t("username")}</Label>
           <Input
             id="username"
             value={username}
@@ -60,7 +61,7 @@ function LoginForm() {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("password")}</Label>
           <Input
             id="password"
             type="password"
@@ -71,7 +72,7 @@ function LoginForm() {
         </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={busy} className="w-full rounded-full">
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? t("submitting") : t("submit")}
         </Button>
       </form>
     </main>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { LogOut, Settings, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { ProfileWordsTable } from "@/components/profile-words-table";
@@ -26,6 +27,7 @@ export function ProfileSettings({
   canAccessAdmin?: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations("profile");
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function logout() {
@@ -56,7 +58,7 @@ export function ProfileSettings({
             {user.username}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <span>Current level</span>
+            <span>{t("currentLevel")}</span>
             <span
               className={cefrLevelColor(user.base_level)?.badge ?? "cefr-badge"}
             >
@@ -72,7 +74,7 @@ export function ProfileSettings({
           )}
         >
           <Settings className="size-4" />
-          Settings
+          {t("settings")}
         </Link>
       </div>
 
@@ -81,10 +83,8 @@ export function ProfileSettings({
       {canAccessAdmin ? (
         <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
           <div className="flex flex-col gap-1">
-            <Label>Admin</Label>
-            <p className="text-sm text-muted-foreground">
-              Operator tools: vocabulary seed and related actions.
-            </p>
+            <Label>{t("admin")}</Label>
+            <p className="text-sm text-muted-foreground">{t("adminHint")}</p>
           </div>
           <Link
             href="/admin"
@@ -94,17 +94,14 @@ export function ProfileSettings({
             )}
           >
             <Shield className="size-4" />
-            Open admin
+            {t("openAdmin")}
           </Link>
         </div>
       ) : null}
 
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">
-          <Label>Account</Label>
-          <p className="text-sm text-muted-foreground">
-            Sign out on this device. You can sign back in anytime.
-          </p>
+          <Label>{t("signOut")}</Label>
         </div>
         <Button
           type="button"
@@ -114,7 +111,7 @@ export function ProfileSettings({
           onClick={() => void logout()}
         >
           <LogOut className="size-4" />
-          {loggingOut ? "Signing out…" : "Sign out"}
+          {loggingOut ? t("signingOut") : t("signOut")}
         </Button>
       </div>
     </div>

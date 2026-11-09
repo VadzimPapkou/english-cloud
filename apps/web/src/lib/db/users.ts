@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { normalizeAppLocale, type AppLocale } from "@/i18n/config";
 import { getPool } from "./pool";
 import { withSchemaRetry } from "./ensure-schema";
 import type { CefrLevel } from "../cefr";
@@ -21,11 +22,12 @@ function mapUserRow(row: Record<string, unknown>): UserRow {
       ? source
       : DEFAULT_DICTIONARY_SOURCE,
     fd_ignored_tags: normalizeFdIgnoredTags(row.fd_ignored_tags),
+    ui_locale: normalizeAppLocale(row.ui_locale),
     created_at: row.created_at as string,
   };
 }
 
-const USER_SELECT = `id, username, base_level, anki_deck, anki_dictionary_source, fd_ignored_tags, created_at::text`;
+const USER_SELECT = `id, username, base_level, anki_deck, anki_dictionary_source, fd_ignored_tags, ui_locale, created_at::text`;
 
 export async function findUserByUsername(
   username: string,
@@ -126,6 +128,24 @@ export async function updateUserFdIgnoredTags(
        WHERE id = $1
        RETURNING ${USER_SELECT}`,
       [userId, normalized],
+    );
+    const row = updated.rows[0];
+    if (!row) return null;
+    return mapUserRow(row);
+  });
+}
+
+export async function updateUserUiLocale(
+  userId: number,
+  locale: AppLocale,
+): Promise<UserRow | null> {
+  return withSchemaRetry(async () => {
+    const updated = await getPool().query(
+      `UPDATE users
+       SET ui_locale = $2
+       WHERE id = $1
+       RETURNING ${USER_SELECT}`,
+      [userId, locale],
     );
     const row = updated.rows[0];
     if (!row) return null;

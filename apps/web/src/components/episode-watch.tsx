@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { EpisodePlayer } from "@/components/episode-player";
 import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
@@ -36,6 +37,7 @@ type Props = {
 };
 
 export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
+  const t = useTranslations("player");
   const {
     cues,
     lookup,
@@ -94,7 +96,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
           subName = `${subData.item.label || "subs"}.vtt`;
           subtitleNotice = null;
         } else if (!subtitleNotice) {
-          subtitleNotice = "No English subtitles available for this episode";
+          subtitleNotice = t("noSubtitles");
         }
       } catch (err) {
         subtitleNotice =
@@ -106,7 +108,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
           subtitleNotice.length > 220
             ? `${subtitleNotice.slice(0, 217)}…`
             : subtitleNotice;
-        toast.message("Playing without subtitles", {
+        toast.message(t("playingWithoutSubs"), {
           description: short,
         });
       }
@@ -122,7 +124,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
       });
       setPhase("ready");
     },
-    [mode, openFromSources],
+    [mode, openFromSources, t],
   );
 
   const start = useCallback(async () => {
@@ -213,9 +215,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
             lookup={lookup}
             makeActions={makeActions}
             emptyTranscriptMessage={
-              subtitleNotice
-                ? "No English subtitles for this episode. You can still watch the video."
-                : undefined
+              subtitleNotice ? t("noSubtitles") : undefined
             }
             revealed={mediaReady}
             onMediaReady={() => setMediaReady(true)}

@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Info, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function UploadCard({
   onDelete: () => void;
   onThumb: (id: string, thumbDataUrl: string) => void;
 }) {
+  const t = useTranslations("upload");
   useEffect(() => {
     if (item.thumbDataUrl) return;
     let cancelled = false;
@@ -88,7 +90,7 @@ function UploadCard({
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "disabled:opacity-60",
           )}
-          aria-label={`Open ${item.title}`}
+          aria-label={`${t("open")} ${item.title}`}
         >
           {item.thumbDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -107,7 +109,7 @@ function UploadCard({
           variant="secondary"
           size="icon-sm"
           disabled={busy}
-          aria-label={`Delete ${item.title}`}
+          aria-label={`${t("delete")} ${item.title}`}
           className={cn(
             "absolute top-2 right-2 z-10 rounded-full bg-black/65 text-white shadow-sm",
             "hover:bg-black/80 hover:text-white",
@@ -143,6 +145,8 @@ function UploadCard({
 
 export function UploadVideo() {
   const router = useRouter();
+  const t = useTranslations("upload");
+  const tCommon = useTranslations("common");
   const [title, setTitle] = useState("S01E01");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [subFile, setSubFile] = useState<File | null>(null);
@@ -157,14 +161,12 @@ export function UploadVideo() {
       setItems(next);
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Could not read saved uploads (IndexedDB)",
+        err instanceof Error ? err.message : t("idbError"),
       );
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void refreshList();
@@ -181,7 +183,7 @@ export function UploadVideo() {
   async function onUpload(e: FormEvent) {
     e.preventDefault();
     if (!videoFile || !subFile) {
-      toast.error("Choose both a video file and a subtitle (.vtt/.srt)");
+      toast.error(`${t("pickVideo")} / ${t("pickSubs")}`);
       return;
     }
     const subName = subFile.name.toLowerCase();
@@ -237,7 +239,7 @@ export function UploadVideo() {
       await deleteUploadedVideo(id);
       if (getLocalMedia()?.id === id) clearLocalMedia();
       setItems((prev) => prev.filter((item) => item.id !== id));
-      toast.success("Deleted");
+      toast.success(t("delete"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -250,10 +252,9 @@ export function UploadVideo() {
       <div className="flex w-full flex-col gap-8">
         <div className="flex max-w-xl flex-col gap-4">
           <div>
-            <h1 className="text-xl font-medium tracking-tight">Upload</h1>
+            <h1 className="text-xl font-medium tracking-tight">{t("title")}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Save a local video with subtitles in this browser, then open it
-              anytime.
+              {t("subtitle")}
             </p>
           </div>
 
@@ -262,7 +263,7 @@ export function UploadVideo() {
             className="flex flex-col gap-3 rounded-2xl bg-secondary/40 p-4 sm:p-5"
           >
             <div className="flex flex-col gap-1.5 text-sm">
-              <Label htmlFor="upload-title">Title</Label>
+              <Label htmlFor="upload-title">{t("titleLabel")}</Label>
               <Input
                 id="upload-title"
                 value={title}
@@ -272,7 +273,7 @@ export function UploadVideo() {
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
               <div className="inline-flex items-center gap-1.5">
-                <Label htmlFor="upload-video">Video</Label>
+                <Label htmlFor="upload-video">{t("pickVideo")}</Label>
                 <FormatHint formats={VIDEO_FORMATS} />
               </div>
               <Input
@@ -285,7 +286,7 @@ export function UploadVideo() {
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
               <div className="inline-flex items-center gap-1.5">
-                <Label htmlFor="upload-subs">Subtitles</Label>
+                <Label htmlFor="upload-subs">{t("pickSubs")}</Label>
                 <FormatHint formats={SUB_FORMATS} />
               </div>
               <Input
@@ -301,14 +302,14 @@ export function UploadVideo() {
               disabled={opening}
               className="mt-1 h-10 self-start rounded-full px-5"
             >
-              {opening ? "Saving…" : "Save & open"}
+              {opening ? t("saving") : t("save")}
             </Button>
           </form>
         </div>
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-sm font-medium">Saved in this browser</h2>
+            <h2 className="text-sm font-medium">{t("saved")}</h2>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger
@@ -318,21 +319,19 @@ export function UploadVideo() {
                     "outline-none transition-colors hover:text-foreground",
                     "focus-visible:ring-3 focus-visible:ring-ring/50",
                   )}
-                  aria-label="About saved uploads"
+                  aria-label={t("saved")}
                 >
                   <Info className="size-3.5" />
                 </TooltipTrigger>
-                <TooltipContent side="top">
-                  Stays after refresh. Cleared if you wipe site data.
-                </TooltipContent>
+                <TooltipContent side="top">{t("subtitle")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>
 
           {loadingList ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">{tCommon("loading")}</p>
           ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No uploads yet.</p>
+            <p className="text-sm text-muted-foreground">{t("noUploads")}</p>
           ) : (
             <ul className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (

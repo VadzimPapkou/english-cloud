@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AnkiBridgeShell } from "@/components/anki-bridge-shell";
 import { AppShell } from "@/components/app-shell";
+import { SyncUiLocale } from "@/components/sync-ui-locale";
 import { requireUser } from "@/lib/auth";
 
 export default async function AppLayout({
@@ -13,6 +14,7 @@ export default async function AppLayout({
 
   return (
     <AnkiBridgeShell>
+      <SyncUiLocale locale={user.ui_locale} />
       <AppShell
         user={{
           id: user.id,

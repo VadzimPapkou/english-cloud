@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ type Props = {
 
 export function ContinueWatching({ className }: Props) {
   const router = useRouter();
+  const t = useTranslations("anime");
   const [items, setItems] = useState<ContinueWatchingItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -65,9 +67,7 @@ export function ContinueWatching({ className }: Props) {
   if (items.length === 0) {
     return (
       <div className={cn("rounded-xl bg-secondary/40 px-4 py-10 text-center", className)}>
-        <p className="text-sm text-muted-foreground">
-          No watch history yet — open an episode and it will show up here.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("noHistory")}</p>
       </div>
     );
   }
@@ -100,7 +100,7 @@ export function ContinueWatching({ className }: Props) {
                 />
               ) : null}
               <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1 py-0.5 text-[10px] font-medium text-white tabular-nums backdrop-blur-sm">
-                E{item.lastEpisode} · {item.lastMode}
+                {t("episode", { n: item.lastEpisode })} · {item.lastMode}
               </span>
             </div>
             <p className="line-clamp-2 px-0.5 text-[12px] font-medium leading-snug transition-colors group-hover:text-[#065fd4] dark:group-hover:text-[#3ea6ff]">

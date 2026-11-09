@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import {
   AudioTrackRadioGroup,
   Menu,
@@ -90,9 +91,12 @@ export function subtitleOffsetMsToSec(ms: SubtitleOffsetMs): number {
   return normalizeSubtitleOffsetMs(ms) / 1000;
 }
 
-export function formatSubtitleOffset(ms: number): string {
+export function formatSubtitleOffset(
+  ms: number,
+  offLabel = "Off",
+): string {
   const n = normalizeSubtitleOffsetMs(ms);
-  if (n === 0) return "Off";
+  if (n === 0) return offLabel;
   const sign = n > 0 ? "+" : "";
   return `${sign}${n}ms`;
 }
@@ -153,6 +157,7 @@ function BackChevron() {
 }
 
 function QualitySubmenu() {
+  const t = useTranslations("player");
   return (
     <Menu.Root>
       <QualityRadioGroup.Root>
@@ -161,7 +166,7 @@ function QualitySubmenu() {
             className="media-menu-trigger-item-icon"
             aria-hidden
           />
-          Quality
+          {t("quality")}
           <span className="media-menu-hint">
             <QualityRadioGroup.Value className="media-menu-hint-label" />
             <ForwardChevron />
@@ -170,7 +175,7 @@ function QualitySubmenu() {
         <Menu.Content className="media-menu-content">
           <Menu.Item className="media-menu-back-item">
             <BackChevron />
-            Quality
+            {t("quality")}
           </Menu.Item>
           <Menu.Separator className="media-menu-separator" />
           <QualityRadioGroup.Options
@@ -189,12 +194,13 @@ function QualitySubmenu() {
 }
 
 function AudioSubmenu() {
+  const t = useTranslations("player");
   return (
     <Menu.Root>
       <AudioTrackRadioGroup.Root>
         <Menu.Trigger className="media-menu-trigger-item">
           <Volume2 className="media-menu-trigger-item-icon" aria-hidden />
-          Audio
+          {t("audio")}
           <span className="media-menu-hint">
             <AudioTrackRadioGroup.Value className="media-menu-hint-label" />
             <ForwardChevron />
@@ -203,7 +209,7 @@ function AudioSubmenu() {
         <Menu.Content className="media-menu-content">
           <Menu.Item className="media-menu-back-item">
             <BackChevron />
-            Audio
+            {t("audio")}
           </Menu.Item>
           <Menu.Separator className="media-menu-separator" />
           <AudioTrackRadioGroup.Options
@@ -222,12 +228,13 @@ function AudioSubmenu() {
 }
 
 function SpeedSubmenu() {
+  const t = useTranslations("player");
   return (
     <Menu.Root>
       <PlaybackRateRadioGroup.Root>
         <Menu.Trigger className="media-menu-trigger-item">
           <CircleGauge className="media-menu-trigger-item-icon" aria-hidden />
-          Speed
+          {t("speed")}
           <span className="media-menu-hint">
             <PlaybackRateRadioGroup.Value className="media-menu-hint-label" />
             <ForwardChevron />
@@ -236,7 +243,7 @@ function SpeedSubmenu() {
         <Menu.Content className="media-menu-content">
           <Menu.Item className="media-menu-back-item">
             <BackChevron />
-            Speed
+            {t("speed")}
           </Menu.Item>
           <Menu.Separator className="media-menu-separator" />
           <PlaybackRateRadioGroup.Options
@@ -271,6 +278,7 @@ function SubtitleOffsetSubmenu({
   value: SubtitleOffsetMs;
   onChange: (next: SubtitleOffsetMs) => void;
 }) {
+  const t = useTranslations("player");
   const [draft, setDraft] = useState(() => String(value));
   const inputRef = useRef<HTMLInputElement>(null);
   const caretRef = useRef<number | null>(null);
@@ -380,10 +388,10 @@ function SubtitleOffsetSubmenu({
     <Menu.Root>
       <Menu.Trigger className="media-menu-trigger-item">
         <Timer className="media-menu-trigger-item-icon" aria-hidden />
-        Subtitle timing
+        {t("subtitleTiming")}
         <span className="media-menu-hint">
           <span className="media-menu-hint-label">
-            {formatSubtitleOffset(value)}
+            {formatSubtitleOffset(value, t("offsetOff"))}
           </span>
           <ForwardChevron />
         </span>
@@ -391,11 +399,13 @@ function SubtitleOffsetSubmenu({
       <Menu.Content className="media-menu-content">
         <Menu.Item className="media-menu-back-item">
           <BackChevron />
-          Subtitle timing
+          {t("subtitleTiming")}
         </Menu.Item>
         <Menu.Separator className="media-menu-separator" />
         <label className="episode-subtitle-offset-field">
-          <span className="episode-subtitle-offset-field-label">Offset</span>
+          <span className="episode-subtitle-offset-field-label">
+            {t("offset")}
+          </span>
           <input
             ref={inputRef}
             type="text"
@@ -404,7 +414,7 @@ function SubtitleOffsetSubmenu({
             spellCheck={false}
             className="episode-subtitle-offset-input"
             value={draft}
-            aria-label="Subtitle offset in milliseconds"
+            aria-label={t("offsetAria")}
             onChange={(e) => {
               // Paste / autofill can still land here when default isn't blocked.
               const next = e.target.value;
@@ -417,9 +427,7 @@ function SubtitleOffsetSubmenu({
             ms
           </span>
         </label>
-        <p className="episode-subtitle-offset-hint">
-          Positive delays captions
-        </p>
+        <p className="episode-subtitle-offset-hint">{t("offsetHint")}</p>
       </Menu.Content>
     </Menu.Root>
   );
@@ -438,6 +446,7 @@ export function EpisodeSettingsMenu({
   subtitleOffset: SubtitleOffsetMs;
   onSubtitleOffsetChange: (next: SubtitleOffsetMs) => void;
 }) {
+  const t = useTranslations("player");
   const [host, setHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -487,14 +496,14 @@ export function EpisodeSettingsMenu({
                 "media-button media-settings-menu-trigger",
                 "episode-settings-menu-trigger",
               )}
-              aria-label="Settings"
+              aria-label={t("settings")}
             >
               <Settings className="media-button-icon" aria-hidden />
             </Menu.Trigger>
           }
         />
         <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
-          <Tooltip.Label>Settings</Tooltip.Label>
+          <Tooltip.Label>{t("settings")}</Tooltip.Label>
         </Tooltip.Popup>
       </Tooltip.Root>
       <Menu.Popup

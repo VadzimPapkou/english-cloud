@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyLogin } from "@/lib/db/users";
 import { getSession } from "@/lib/session";
+import { uiLocaleCookieAttributes } from "@/lib/ui-locale-cookie";
 
 export const runtime = "nodejs";
 
@@ -26,5 +27,9 @@ export async function POST(req: Request) {
   session.userId = user.id;
   session.username = user.username;
   await session.save();
-  return NextResponse.json({ ok: true, user });
+
+  const res = NextResponse.json({ ok: true, user });
+  const cookie = uiLocaleCookieAttributes(user.ui_locale);
+  res.cookies.set(cookie.name, cookie.value, cookie.options);
+  return res;
 }

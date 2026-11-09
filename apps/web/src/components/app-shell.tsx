@@ -3,30 +3,34 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Settings } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/utils";
 
 type Me = { id: number; username: string; base_level: string };
 
-const NAV: { href: string; label: string; match: (path: string) => boolean }[] =
-  [
-    {
-      href: "/anime",
-      label: "Anime",
-      match: (path) => path === "/anime" || path.startsWith("/anime/"),
-    },
-    {
-      href: "/upload",
-      label: "Upload",
-      match: (path) => path === "/upload" || path.startsWith("/upload/"),
-    },
-    {
-      href: "/anki",
-      label: "Anki",
-      match: (path) => path === "/anki" || path.startsWith("/anki/"),
-    },
-  ];
+const NAV: {
+  href: string;
+  labelKey: "anime" | "upload" | "anki";
+  match: (path: string) => boolean;
+}[] = [
+  {
+    href: "/anime",
+    labelKey: "anime",
+    match: (path) => path === "/anime" || path.startsWith("/anime/"),
+  },
+  {
+    href: "/upload",
+    labelKey: "upload",
+    match: (path) => path === "/upload" || path.startsWith("/upload/"),
+  },
+  {
+    href: "/anki",
+    labelKey: "anki",
+    match: (path) => path === "/anki" || path.startsWith("/anki/"),
+  },
+];
 
 export function AppShell({
   user,
@@ -36,6 +40,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const t = useTranslations("nav");
+  const tMeta = useTranslations("meta");
   const initial = user.username.slice(0, 1).toUpperCase();
   const profileActive =
     pathname === "/profile" || pathname.startsWith("/profile/");
@@ -50,13 +56,13 @@ export function AppShell({
             href="/anime"
             className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
           >
-            English Cloud
+            {tMeta("appName")}
           </Link>
         </div>
 
-        <nav aria-label="Primary">
+        <nav aria-label={t("primary")}>
           <SegmentedControl role="tablist" className="justify-center">
-            {NAV.map(({ href, label, match }) => {
+            {NAV.map(({ href, labelKey, match }) => {
               const active = match(pathname);
               return (
                 <Link
@@ -74,7 +80,7 @@ export function AppShell({
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {label}
+                  {t(labelKey)}
                 </Link>
               );
             })}
@@ -88,8 +94,8 @@ export function AppShell({
               "flex h-10 shrink-0 items-center gap-2 rounded-full py-1 pl-3 pr-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
               profileActive && "bg-secondary",
             )}
-            title="Profile"
-            aria-label={`Profile, ${user.username}`}
+            title={t("profile")}
+            aria-label={t("profileAria", { username: user.username })}
             aria-current={profileActive ? "page" : undefined}
           >
             <span className="hidden whitespace-nowrap text-sm font-medium text-foreground sm:inline">
@@ -107,8 +113,8 @@ export function AppShell({
               "focus-visible:ring-3 focus-visible:ring-ring/50",
               settingsActive && "bg-secondary text-foreground",
             )}
-            title="Settings"
-            aria-label="Settings"
+            title={t("settings")}
+            aria-label={t("settings")}
             aria-current={settingsActive ? "page" : undefined}
           >
             <Settings className="size-4" aria-hidden />

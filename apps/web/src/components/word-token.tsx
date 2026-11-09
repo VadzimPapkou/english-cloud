@@ -8,6 +8,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronLeftIcon, Volume2Icon } from "lucide-react";
 import {
   ContextMenu,
@@ -22,9 +23,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHold } from "@/components/playback-hold";
 import { useHighlightFocus } from "@/components/highlight-focus";
+import { normalizeAppLocale, type AppLocale } from "@/i18n/config";
 import { cefrLevelColor } from "@/lib/cefr";
+import {
+  translatePos,
+  translateSenseTag,
+} from "@/lib/i18n/dictionary-labels";
 import { senseDisplay, type SenseLabel } from "@/lib/sense-format";
-import { statusBadgeClass, statusDisplayLabel } from "@/lib/word-status";
+import { statusBadgeClass } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
 import type {
   DictionaryLookup,
@@ -135,27 +141,10 @@ function portalContainerFor(el: Element | null): HTMLElement | undefined {
   return undefined;
 }
 
-function posLabel(pos: string) {
-  const aliases: Record<string, string> = {
-    v: "verb",
-    n: "noun",
-    adj: "adjective",
-    adv: "adverb",
-    prep: "preposition",
-    conj: "conjunction",
-    pron: "pronoun",
-    excl: "exclamation",
-    exclam: "exclamation",
-  };
-  const key = pos.trim().toLowerCase().replace(/\.$/, "");
-  if (!key) return "";
-  return aliases[key] || key;
-}
-
-function groupSensesByPos(senses: DictionarySense[]) {
+function groupSensesByPos(senses: DictionarySense[], locale: AppLocale) {
   const groups: { pos: string; items: DictionarySense[] }[] = [];
   for (const sense of senses) {
-    const pos = posLabel(sense.pos);
+    const pos = translatePos(sense.pos, locale);
     const last = groups[groups.length - 1];
     if (last && last.pos === pos) last.items.push(sense);
     else groups.push({ pos, items: [sense] });
@@ -164,7 +153,13 @@ function groupSensesByPos(senses: DictionarySense[]) {
 }
 
 /** Cambridge-like guidewords: quiet, one line, scroll without scrollbar. */
-function SenseTags({ labels }: { labels: SenseLabel[] }) {
+function SenseTags({
+  labels,
+  locale,
+}: {
+  labels: SenseLabel[];
+  locale: AppLocale;
+}) {
   if (!labels.length) return null;
   return (
     <div
@@ -179,7 +174,7 @@ function SenseTags({ labels }: { labels: SenseLabel[] }) {
             <span className="text-[11px] text-muted-foreground/40"> · </span>
           ) : null}
           <span className="text-[11px] tracking-wide text-muted-foreground/75 lowercase">
-            {label.text}
+            {translateSenseTag(label.text, locale)}
           </span>
         </span>
       ))}
@@ -219,10 +214,16 @@ function SenseExamples({ examples }: { examples: string[] }) {
   );
 }
 
-function DefinitionList({ senses }: { senses: DictionarySense[] }) {
+function DefinitionList({
+  senses,
+  locale,
+}: {
+  senses: DictionarySense[];
+  locale: AppLocale;
+}) {
   return (
     <div className="flex flex-col gap-3.5">
-      {groupSensesByPos(senses).map((group, gi) => (
+      {groupSensesByPos(senses, locale).map((group, gi) => (
         <section
           key={`${group.pos || "def"}-${gi}`}
           className={cn("min-w-0", gi > 0 && "pt-1")}
@@ -241,7 +242,7 @@ function DefinitionList({ senses }: { senses: DictionarySense[] }) {
                   key={`${sense.pos}-${n}-${text.slice(0, 24)}`}
                   className="min-w-0"
                 >
-                  <SenseTags labels={labels} />
+                  <SenseTags labels={labels} locale={locale} />
                   <p
                     className={cn(
                       "text-[14.5px] leading-snug",
@@ -312,6 +313,8 @@ function FreeDictionaryPanel({
   error: string | null;
   onBack: () => void;
 }) {
+  const t = useTranslations("wordMenu");
+  const locale = normalizeAppLocale(useLocale());
   const [showRu, setShowRu] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -339,24 +342,27 @@ function FreeDictionaryPanel({
     void audio.play().catch(() => {});
   };
 
+  const errorText =
+    error === "FreeDictionary lookup failed" ? t("lookupFailed") : error;
+
   return (
     <ContextMenuGroup>
       <ContextMenuItem closeOnClick={false} onClick={onBack}>
         <ChevronLeftIcon />
-        Back
+        {t("back")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuLabel className="font-mono text-[11px] tracking-wide uppercase">
         {entry?.lemma || lemma}
         <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
-          · FreeDictionary
+          · {t("freeDictionary")}
         </span>
       </ContextMenuLabel>
 
       {loading && !entry ? <LookupSkeleton /> : null}
 
-      {error && !loading ? (
-        <div className="px-1.5 py-2 text-sm text-destructive">{error}</div>
+      {errorText && !loading ? (
+        <div className="px-1.5 py-2 text-sm text-destructive">{errorText}</div>
       ) : null}
 
       {entry && !loading ? (
@@ -372,7 +378,7 @@ function FreeDictionaryPanel({
                   "inline-flex size-7 shrink-0 items-center justify-center rounded-md",
                   "text-foreground outline-hidden hover:bg-accent",
                 )}
-                aria-label="Play pronunciation"
+                aria-label={t("playPronunciation")}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -387,7 +393,7 @@ function FreeDictionaryPanel({
           <ContextMenuSeparator />
 
           <div className={LOOKUP_BODY_CLASS}>
-            <DefinitionList senses={entry.senses} />
+            <DefinitionList senses={entry.senses} locale={locale} />
           </div>
 
           {entry.translations_ru.length > 0 ? (
@@ -402,7 +408,7 @@ function FreeDictionaryPanel({
                   closeOnClick={false}
                   onClick={() => setShowRu(true)}
                 >
-                  Show Russian translation
+                  {t("showRussian")}
                 </ContextMenuItem>
               )}
             </>
@@ -421,9 +427,18 @@ function WordTokenInner({
   pauseOnHover = false,
   className,
 }: Props) {
+  const t = useTranslations("wordMenu");
+  const tStatus = useTranslations("status");
   const { classFor } = useHighlightFocus();
   const highlight = info?.highlight ?? "neutral";
-  const statusLabel = statusDisplayLabel(info?.status);
+  const statusLabel =
+    info?.status === "learning"
+      ? tStatus("learning")
+      : info?.status === "known"
+        ? tStatus("known")
+        : info?.status === "ignored"
+          ? tStatus("ignored")
+          : null;
 
   const hold = usePlaybackHold();
   const holding = useRef(false);
@@ -653,17 +668,17 @@ function WordTokenInner({
             <ContextMenuSeparator />
 
             <ContextMenuGroup>
-              <ContextMenuLabel>Anki</ContextMenuLabel>
+              <ContextMenuLabel>{t("anki")}</ContextMenuLabel>
               {info?.anki_note_id ? (
                 <ContextMenuItem
                   variant="destructive"
                   onClick={actions.onDeleteCard}
                 >
-                  Delete card
+                  {t("deleteCard")}
                 </ContextMenuItem>
               ) : (
                 <ContextMenuItem onClick={actions.onCreateCard}>
-                  Create card
+                  {t("createCard")}
                 </ContextMenuItem>
               )}
             </ContextMenuGroup>
@@ -671,16 +686,16 @@ function WordTokenInner({
             <ContextMenuSeparator />
 
             <ContextMenuGroup>
-              <ContextMenuLabel>Lookup</ContextMenuLabel>
+              <ContextMenuLabel>{t("lookup")}</ContextMenuLabel>
               <ContextMenuItem closeOnClick={false} onClick={openLookup}>
-                FreeDictionary
+                {t("freeDictionary")}
               </ContextMenuItem>
             </ContextMenuGroup>
 
             <ContextMenuSeparator />
 
             <ContextMenuGroup>
-              <ContextMenuLabel>Status</ContextMenuLabel>
+              <ContextMenuLabel>{t("status")}</ContextMenuLabel>
               <ContextMenuCheckboxItem
                 closeOnClick
                 checked={info?.status === "learning"}
@@ -689,7 +704,7 @@ function WordTokenInner({
                   else actions.onClearStatus();
                 }}
               >
-                Learning
+                {tStatus("learning")}
               </ContextMenuCheckboxItem>
               <ContextMenuCheckboxItem
                 closeOnClick
@@ -699,7 +714,7 @@ function WordTokenInner({
                   else actions.onClearStatus();
                 }}
               >
-                Known
+                {tStatus("known")}
               </ContextMenuCheckboxItem>
               <ContextMenuCheckboxItem
                 closeOnClick
@@ -709,7 +724,7 @@ function WordTokenInner({
                   else actions.onClearStatus();
                 }}
               >
-                Ignored
+                {tStatus("ignored")}
               </ContextMenuCheckboxItem>
             </ContextMenuGroup>
           </>

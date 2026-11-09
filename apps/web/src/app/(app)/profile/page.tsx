@@ -1,9 +1,12 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ProfileSettings } from "@/components/profile-settings";
 import { requireUserWithPermissions } from "@/lib/auth";
 import { Permission } from "@/lib/permissions";
 
-export const metadata: Metadata = { title: "Profile" };
+export async function generateMetadata() {
+  const t = await getTranslations("pages");
+  return { title: t("profile") };
+}
 
 export default async function ProfilePage() {
   const user = await requireUserWithPermissions();

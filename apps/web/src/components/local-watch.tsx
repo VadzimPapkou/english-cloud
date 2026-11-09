@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EpisodePlayer } from "@/components/episode-player";
 import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
@@ -16,6 +17,7 @@ type Props = {
 
 export function LocalWatch({ slug }: Props) {
   const router = useRouter();
+  const tNav = useTranslations("nav");
   const {
     cues,
     lookup,
@@ -71,7 +73,7 @@ export function LocalWatch({ slug }: Props) {
     <section className="flex flex-col gap-4">
       <Breadcrumbs
         items={[
-          { label: "Upload", href: "/upload" },
+          { label: tNav("upload"), href: "/upload" },
           { label: title },
         ]}
       />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Database, Loader2, RefreshCw, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ async function readJson(res: Response) {
 }
 
 export function AdminPanel({ canSeed }: { canSeed: boolean }) {
+  const t = useTranslations("admin");
   const [status, setStatus] = useState<SeedStatus | null>(null);
   const [migrate, setMigrate] = useState<MigrateStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -95,9 +97,14 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
       }
       const applied = data.applied ?? [];
       if (applied.length) {
-        toast.success(`Applied ${applied.length}: ${applied.join(", ")}`);
+        toast.success(
+          t("appliedToast", {
+            count: applied.length,
+            files: applied.join(", "),
+          }),
+        );
       } else {
-        toast.message("Schema already up to date");
+        toast.message(t("upToDate"));
       }
       await refresh();
     } catch (err) {
@@ -122,12 +129,10 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
         return;
       }
       if (data.seeded) {
-        toast.success(`Seeded ${data.total ?? 0} words`);
+        toast.success(t("wordCount", { count: data.total ?? 0 }));
       } else {
         toast.message(
-          typeof data.skipped === "string"
-            ? data.skipped
-            : "Seed skipped",
+          typeof data.skipped === "string" ? data.skipped : t("seedSkipped"),
         );
       }
       await refresh();
@@ -148,11 +153,8 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <Label>Schema</Label>
-            <p className="text-sm text-muted-foreground">
-              Apply pending SQL from <code>scripts/sql</code> to this database
-              (Neon/prod included). Safe to re-run.
-            </p>
+            <Label>{t("migrations")}</Label>
+            <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
           </div>
           <Button
             type="button"
@@ -161,7 +163,7 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
             className="shrink-0 rounded-full"
             disabled={busy}
             onClick={() => void refresh()}
-            aria-label="Refresh status"
+            aria-label={t("refresh")}
           >
             <RefreshCw
               className={loadingStatus ? "size-4 animate-spin" : "size-4"}
@@ -171,10 +173,10 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
 
         <p className="text-sm tabular-nums text-foreground">
           {loadingStatus && migrate === null
-            ? "Checking migrations…"
+            ? t("checking")
             : pending.length
-              ? `${pending.length} pending: ${pending.join(", ")}`
-              : `Up to date · ${migrate?.applied.length ?? 0} applied`}
+              ? t("pending", { count: pending.length })
+              : t("applied", { count: migrate?.applied.length ?? 0 })}
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -190,28 +192,23 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
               <Workflow className="size-4" />
             )}
             {migrating
-              ? "Migrating…"
+              ? t("migrating")
               : pending.length
-                ? "Run migrate"
-                : "Re-check migrate"}
+                ? t("runMigrate")
+                : t("recheck")}
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
         <div className="flex flex-col gap-1">
-          <Label>Vocabulary</Label>
-          <p className="text-sm text-muted-foreground">
-            Seed inserts missing lemmas only (
-            <code>ON CONFLICT DO NOTHING</code>). Replace wipes the table
-            first.
-          </p>
+          <Label>{t("vocabulary")}</Label>
         </div>
 
         <p className="text-sm tabular-nums text-foreground">
           {loadingStatus && status === null
-            ? "Counting…"
-            : `${words ?? "—"} words in database`}
+            ? t("counting")
+            : t("wordCount", { count: words ?? 0 })}
         </p>
 
         {canSeed || status?.canSeed ? (
@@ -227,7 +224,7 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
               ) : (
                 <Database className="size-4" />
               )}
-              {seeding ? "Seeding…" : "Seed"}
+              {seeding ? t("seeding") : t("seed")}
             </Button>
             <Button
               type="button"
@@ -235,25 +232,16 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
               className="rounded-full"
               disabled={!seedEnabled}
               onClick={() => {
-                if (
-                  !window.confirm(
-                    "Replace all rows in words with the CSV? This cannot be undone.",
-                  )
-                ) {
+                if (!window.confirm(t("replaceConfirm"))) {
                   return;
                 }
                 void runSeed(true);
               }}
             >
-              Replace all
+              {t("replaceAll")}
             </Button>
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            You can open admin, but need the <code>words.seed</code> permission
-            to run seed.
-          </p>
-        )}
+        ) : null}
       </div>
     </div>
   );

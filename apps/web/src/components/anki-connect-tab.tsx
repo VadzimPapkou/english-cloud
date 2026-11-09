@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAnkiBridge } from "@/components/anki-bridge-provider";
@@ -44,6 +45,7 @@ type SettingsResponse = {
 };
 
 export function AnkiConnectTab() {
+  const t = useTranslations("ankiPage");
   const { online, version, error, queueCount, flushing, ping, flush } =
     useAnkiBridge();
   const [copied, setCopied] = useState(false);
@@ -106,7 +108,7 @@ export function AnkiConnectTab() {
       });
       const data = (await res.json()) as SettingsResponse;
       if (!res.ok || !data?.ok) {
-        toast.error(data?.error || "failed to save Anki settings");
+        toast.error(data?.error || t("saveFailed"));
         return;
       }
       const nextDeck = (data.deck || "").trim() || defaultAnkiDeck();
@@ -118,17 +120,11 @@ export function AnkiConnectTab() {
       if (patch.deck !== undefined && online) {
         const ensured = await ensureAnkiModel(nextDeck);
         if (!ensured.ok) {
-          toast.error(ensured.error || "failed to create deck in Anki");
+          toast.error(ensured.error || t("saveFailed"));
           return;
         }
       }
-      if (patch.dictionarySource !== undefined) {
-        toast.success(
-          `Card template: ${dictionarySourceLabel(patch.dictionarySource)}`,
-        );
-      } else {
-        toast.success(`Deck set to ${nextDeck}`);
-      }
+      toast.success(t("saved"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -140,41 +136,39 @@ export function AnkiConnectTab() {
     try {
       await navigator.clipboard.writeText(configJson);
       setCopied(true);
-      toast.success("Config copied");
+      toast.success(t("configCopied"));
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error("Copy failed");
+      toast.error(t("copyFailed"));
     }
   }
 
   return (
     <section className="flex flex-col gap-4">
       <div className="mx-auto w-full max-w-3xl rounded-xl bg-secondary/50 p-5 sm:p-6">
-        <h2 className="text-xl font-medium tracking-tight">AnkiConnect</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Cards go to your local Anki. If Anki is closed, they wait in Profile
-          until it is open again.
-        </p>
+        <h2 className="text-xl font-medium tracking-tight">{t("title")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
 
         <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <div className="text-muted-foreground">Status</div>
+            <div className="text-muted-foreground">{t("status")}</div>
             <div>
               {online == null
-                ? "checking…"
+                ? t("checking")
                 : online
-                  ? `online · v${version ?? "?"}`
-                  : error || "offline"}
+                  ? `${t("online")}${version != null ? ` · ${t("version", { version })}` : ""}`
+                  : error || t("offline")}
             </div>
           </div>
           <div>
-            <div className="text-muted-foreground">Queued</div>
-            <div>{queueCount}</div>
+            <div className="text-muted-foreground">
+              {t("queue", { count: queueCount })}
+            </div>
           </div>
         </div>
 
         <div className="mt-4 flex flex-col gap-1.5">
-          <Label htmlFor="anki-deck">Deck</Label>
+          <Label htmlFor="anki-deck">{t("deck")}</Label>
           <div className="flex gap-2">
             <Input
               id="anki-deck"
@@ -198,20 +192,13 @@ export function AnkiConnectTab() {
               onClick={() => void saveSettings({ deck })}
               disabled={loadingSettings || saving}
             >
-              Save
+              {saving ? t("saving") : t("save")}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Stored in your account (synced across devices).
-          </p>
         </div>
 
         <div className="mt-5 flex flex-col gap-1.5">
-          <Label>Card dictionary</Label>
-          <p className="text-xs text-muted-foreground">
-            Template source for Create card. Lookup in the word menu always uses
-            FreeDictionary (cached).
-          </p>
+          <Label>{t("dictionary")}</Label>
           <div className="mt-1 flex flex-wrap gap-2">
             {(
               [
@@ -246,26 +233,19 @@ export function AnkiConnectTab() {
           </div>
         </div>
 
-        <ol className="mt-5 list-decimal space-y-2.5 pl-5 text-sm leading-snug">
-          <li>
-            Install add-on{" "}
-            <code className="font-mono">2055492159</code> (AnkiConnect), restart
-            Anki.
-          </li>
-          <li>
-            Tools → Add-ons → AnkiConnect → Config — paste this and restart Anki:
-          </li>
-        </ol>
+        <div className="mt-5">
+          <p className="text-sm text-muted-foreground">{t("configHint")}</p>
+        </div>
 
         <div className="mt-3 overflow-hidden rounded-lg bg-background/70">
           <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5">
-            <span className="text-xs text-muted-foreground">AnkiConnect config</span>
+            <span className="text-xs text-muted-foreground">{t("config")}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="size-8 shrink-0"
-              aria-label="Copy config"
+              aria-label={t("copyConfig")}
               onClick={() => void copyConfig()}
             >
               {copied ? (
@@ -287,7 +267,7 @@ export function AnkiConnectTab() {
             onClick={() => void flush()}
             disabled={flushing || queueCount === 0 || online === false}
           >
-            {flushing ? "Syncing…" : "Flush queue"}
+            {flushing ? t("flushing") : t("flush")}
           </Button>
           <Button
             type="button"
@@ -295,7 +275,7 @@ export function AnkiConnectTab() {
             className="rounded-full px-5"
             onClick={() => void ping()}
           >
-            Ping
+            {t("ping")}
           </Button>
         </div>
       </div>

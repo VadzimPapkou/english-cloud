@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useTranslations } from "next-intl";
 import { Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/segmented-control";
 import { cefrLevelColor } from "@/lib/cefr";
 import type { UserWordStatus } from "@/lib/types";
-import { statusBadgeClass, statusDisplayLabel } from "@/lib/word-status";
+import { statusBadgeClass } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
 
 type UserWordRow = {
@@ -26,13 +27,6 @@ type UserWordRow = {
 };
 
 type StatusFilter = "all" | UserWordStatus;
-
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "learning", label: "Learning" },
-  { value: "known", label: "Known" },
-  { value: "ignored", label: "Ignored" },
-];
 
 const ROW_HEIGHT = 40;
 const TABLE_BODY_HEIGHT = "h-80";
@@ -70,12 +64,22 @@ function exportWordsCsv(rows: UserWordRow[]) {
 }
 
 export function ProfileWordsTable() {
+  const t = useTranslations("words");
+  const tStatus = useTranslations("status");
+  const tCommon = useTranslations("common");
   const [words, setWords] = useState<UserWordRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const deferredQuery = useDeferredValue(query);
   const parentRef = useRef<HTMLDivElement>(null);
+
+  const statusFilters: { value: StatusFilter; label: string }[] = [
+    { value: "all", label: t("all") },
+    { value: "learning", label: t("learning") },
+    { value: "known", label: t("known") },
+    { value: "ignored", label: t("ignored") },
+  ];
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +97,7 @@ export function ProfileWordsTable() {
           : null;
         if (!res.ok || !data?.ok) {
           throw new Error(
-            data?.error || `failed to load words (${res.status})`,
+            data?.error || t("loadFailed", { status: res.status }),
           );
         }
         if (!cancelled) setWords(data.words ?? []);
@@ -109,7 +113,7 @@ export function ProfileWordsTable() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
@@ -127,15 +131,20 @@ export function ProfileWordsTable() {
     overscan: 12,
   });
 
+  function statusLabel(status: UserWordStatus) {
+    if (status === "learning") return tStatus("learning");
+    if (status === "known") return tStatus("known");
+    if (status === "ignored") return tStatus("ignored");
+    return status;
+  }
+
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <Label>Your words</Label>
+          <Label>{t("title")}</Label>
           <p className="text-sm text-muted-foreground">
-            {loading
-              ? "Loading…"
-              : `${filtered.length} of ${words.length} words`}
+            {loading ? tCommon("loading") : t("hint")}
           </p>
         </div>
         <Button
@@ -145,11 +154,11 @@ export function ProfileWordsTable() {
           disabled={loading || filtered.length === 0}
           onClick={() => {
             exportWordsCsv(filtered);
-            toast.success(`Exported ${filtered.length} words`);
+            toast.success(t("export"));
           }}
         >
           <Download className="size-4" />
-          Export CSV
+          {t("export")}
         </Button>
       </div>
 
@@ -162,16 +171,16 @@ export function ProfileWordsTable() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search lemma…"
+            placeholder={t("search")}
             className="bg-background/70 pl-8"
-            aria-label="Search words"
+            aria-label={t("search")}
           />
         </div>
         <SegmentedControl
-          aria-label="Filter by status"
+          aria-label={t("status")}
           className="w-full sm:w-auto sm:shrink-0"
         >
-          {STATUS_FILTERS.map((opt) => (
+          {statusFilters.map((opt) => (
             <SegmentedControlItem
               key={opt.value}
               selected={opt.value === statusFilter}
@@ -191,9 +200,9 @@ export function ProfileWordsTable() {
             COLS,
           )}
         >
-          <span>Lemma</span>
-          <span>Status</span>
-          <span className="text-right">CEFR</span>
+          <span>{t("lemma")}</span>
+          <span>{t("status")}</span>
+          <span className="text-right">{t("cefr")}</span>
         </div>
 
         {loading || filtered.length === 0 ? (
@@ -204,17 +213,17 @@ export function ProfileWordsTable() {
             )}
           >
             {loading
-              ? "Loading words…"
+              ? tCommon("loading")
               : words.length === 0
-                ? "No saved word statuses yet."
-                : "No words match this filter."}
+                ? t("empty")
+                : t("noneMatch")}
           </div>
         ) : (
           <div
             ref={parentRef}
             className={cn(TABLE_BODY_HEIGHT, "overflow-auto")}
             role="table"
-            aria-label="User words"
+            aria-label={t("title")}
           >
             <div
               className="relative w-full"
@@ -222,7 +231,7 @@ export function ProfileWordsTable() {
             >
               {virtualizer.getVirtualItems().map((item) => {
                 const row = filtered[item.index]!;
-                const label = statusDisplayLabel(row.status);
+                const label = statusLabel(row.status);
                 return (
                   <div
                     key={row.lemma}
@@ -245,7 +254,7 @@ export function ProfileWordsTable() {
                         "w-fit max-w-full truncate",
                       )}
                     >
-                      {label ?? row.status}
+                      {label}
                     </span>
                     <span className="justify-self-end">
                       {row.cefr ? (

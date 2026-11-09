@@ -11,6 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { History, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
@@ -73,42 +74,17 @@ const DEFAULT_FILTERS: Filters = {
   sort: "TRENDING_DESC",
 };
 
-const SORT_LABELS: Record<string, string> = {
-  TRENDING_DESC: "Trending",
-  POPULARITY_DESC: "Popular",
-  SCORE_DESC: "Top rated",
-  START_DATE_DESC: "Newest",
-  TITLE_ROMAJI: "Title A–Z",
-  EPISODES_DESC: "Most episodes",
-};
+const SORT_KEYS = [
+  "TRENDING_DESC",
+  "POPULARITY_DESC",
+  "SCORE_DESC",
+  "START_DATE_DESC",
+  "TITLE_ROMAJI",
+  "EPISODES_DESC",
+] as const;
 
-const FORMAT_LABELS: Record<string, string> = {
-  TV: "TV",
-  TV_SHORT: "TV short",
-  MOVIE: "Movie",
-  SPECIAL: "Special",
-  OVA: "OVA",
-  ONA: "ONA",
-  MUSIC: "Music",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  FINISHED: "Finished",
-  RELEASING: "Airing",
-  NOT_YET_RELEASED: "Upcoming",
-  CANCELLED: "Cancelled",
-  HIATUS: "Hiatus",
-};
-
-const SEASON_LABELS: Record<string, string> = {
-  WINTER: "Winter",
-  SPRING: "Spring",
-  SUMMER: "Summer",
-  FALL: "Fall",
-};
-
-function formatLabel(map: Record<string, string>, value: string) {
-  return map[value] || value.replace(/_/g, " ").toLowerCase();
+function formatFallback(value: string) {
+  return value.replace(/_/g, " ").toLowerCase();
 }
 
 function SelectField({
@@ -116,14 +92,14 @@ function SelectField({
   value,
   onChange,
   options,
-  allLabel = "Any",
+  allLabel,
   allowEmpty = true,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: Array<{ value: string; label: string }>;
-  allLabel?: string;
+  allLabel: string;
   allowEmpty?: boolean;
 }) {
   const items = [
@@ -165,6 +141,8 @@ function SelectField({
 
 export function AnimeCatalog() {
   const router = useRouter();
+  const t = useTranslations("anime");
+  const tNav = useTranslations("nav");
   const [query, setQuery] = useState("");
   const [draftQuery, setDraftQuery] = useState("");
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -179,6 +157,90 @@ export function AnimeCatalog() {
   const [, startTransition] = useTransition();
   const abortRef = useRef<AbortController | null>(null);
   const requestId = useRef(0);
+
+  const sortLabel = useCallback(
+    (value: string) => {
+      switch (value) {
+        case "TRENDING_DESC":
+          return t("sortTrending");
+        case "POPULARITY_DESC":
+          return t("sortPopular");
+        case "SCORE_DESC":
+          return t("sortTopRated");
+        case "START_DATE_DESC":
+          return t("sortNewest");
+        case "TITLE_ROMAJI":
+          return t("sortTitle");
+        case "EPISODES_DESC":
+          return t("sortEpisodes");
+        default:
+          return formatFallback(value);
+      }
+    },
+    [t],
+  );
+
+  const formatLabel = useCallback(
+    (value: string) => {
+      switch (value) {
+        case "TV":
+          return t("formatTv");
+        case "TV_SHORT":
+          return t("formatTvShort");
+        case "MOVIE":
+          return t("formatMovie");
+        case "SPECIAL":
+          return t("formatSpecial");
+        case "OVA":
+          return t("formatOva");
+        case "ONA":
+          return t("formatOna");
+        case "MUSIC":
+          return t("formatMusic");
+        default:
+          return formatFallback(value);
+      }
+    },
+    [t],
+  );
+
+  const statusLabel = useCallback(
+    (value: string) => {
+      switch (value) {
+        case "FINISHED":
+          return t("statusFinished");
+        case "RELEASING":
+          return t("statusAiring");
+        case "NOT_YET_RELEASED":
+          return t("statusUpcoming");
+        case "CANCELLED":
+          return t("statusCancelled");
+        case "HIATUS":
+          return t("statusHiatus");
+        default:
+          return formatFallback(value);
+      }
+    },
+    [t],
+  );
+
+  const seasonLabel = useCallback(
+    (value: string) => {
+      switch (value) {
+        case "WINTER":
+          return t("seasonWinter");
+        case "SPRING":
+          return t("seasonSpring");
+        case "SUMMER":
+          return t("seasonSummer");
+        case "FALL":
+          return t("seasonFall");
+        default:
+          return formatFallback(value);
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     void fetch("/api/anime/meta")
@@ -258,7 +320,7 @@ export function AnimeCatalog() {
         const data = await res.json();
         if (id !== requestId.current) return;
         if (!res.ok || !data.ok) {
-          throw new Error(data.error || "Catalog failed");
+          throw new Error(data.error || t("catalogFailed"));
         }
 
         const next = (data.results || []) as SearchHit[];
@@ -266,7 +328,7 @@ export function AnimeCatalog() {
         setPageInfo(data.pageInfo || null);
         setPage(opts.page);
         if (!opts.append && !next.length) {
-          toast.message("No anime matched these filters");
+          toast.message(t("noMatch"));
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -280,7 +342,7 @@ export function AnimeCatalog() {
         }
       }
     },
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -294,7 +356,7 @@ export function AnimeCatalog() {
     e.preventDefault();
     const q = draftQuery.trim();
     if (q && q.length < 2) {
-      toast.error("Type at least 2 characters");
+      toast.error(t("typeMinChars"));
       return;
     }
     startTransition(() => setQuery(q));
@@ -321,15 +383,12 @@ export function AnimeCatalog() {
     <section className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-medium tracking-tight">Anime</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Browse AniList — streams from built-in providers.
-          </p>
+          <h1 className="text-xl font-medium tracking-tight">{tNav("anime")}</h1>
         </div>
         <div className="flex items-center gap-3">
           {pageInfo && pageInfo.total <= 1000 ? (
             <p className="text-xs text-muted-foreground tabular-nums">
-              {pageInfo.total.toLocaleString()} titles
+              {pageInfo.total.toLocaleString()}
             </p>
           ) : null}
           {hasHistory ? (
@@ -341,7 +400,7 @@ export function AnimeCatalog() {
               )}
             >
               <History className="size-4" />
-              Watch history
+              {t("historyLink")}
             </Link>
           ) : null}
         </div>
@@ -356,14 +415,14 @@ export function AnimeCatalog() {
           <Input
             value={draftQuery}
             onChange={(e) => setDraftQuery(e.target.value)}
-            placeholder="Search titles…"
+            placeholder={t("searchPlaceholder")}
             className="h-10 rounded-full border-0 bg-secondary pl-10 pr-10"
             autoComplete="off"
           />
           {draftQuery ? (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("clearSearch")}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               onClick={() => {
                 setDraftQuery("");
@@ -382,7 +441,7 @@ export function AnimeCatalog() {
             onClick={() => setFiltersOpen((v) => !v)}
           >
             <SlidersHorizontal className="size-4" />
-            Filters
+            {t("filters")}
             {activeFilterCount > 0 ? (
               <span className="ml-1 rounded-full bg-foreground px-1.5 text-[10px] font-medium text-background tabular-nums">
                 {activeFilterCount}
@@ -390,7 +449,7 @@ export function AnimeCatalog() {
             ) : null}
           </Button>
           <Button type="submit" className="h-10 rounded-full px-5">
-            Search
+            {t("search")}
           </Button>
         </div>
       </form>
@@ -399,55 +458,61 @@ export function AnimeCatalog() {
         <div className="rounded-xl bg-secondary/50 p-3 sm:p-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <SelectField
-              label="Sort"
+              label={t("sort")}
               value={filters.sort}
               onChange={(v) => setFilter("sort", v || "TRENDING_DESC")}
               allowEmpty={false}
-              options={(meta?.sorts || Object.keys(SORT_LABELS)).map((s) => ({
+              allLabel={t("any")}
+              options={(meta?.sorts || [...SORT_KEYS]).map((s) => ({
                 value: s,
-                label: SORT_LABELS[s] || s,
+                label: sortLabel(s),
               }))}
             />
             <SelectField
-              label="Genre"
+              label={t("genre")}
               value={filters.genre}
               onChange={(v) => setFilter("genre", v)}
+              allLabel={t("any")}
               options={(meta?.genres || []).map((g) => ({
                 value: g,
                 label: g,
               }))}
             />
             <SelectField
-              label="Format"
+              label={t("format")}
               value={filters.format}
               onChange={(v) => setFilter("format", v)}
+              allLabel={t("any")}
               options={(meta?.formats || []).map((f) => ({
                 value: f,
-                label: formatLabel(FORMAT_LABELS, f),
+                label: formatLabel(f),
               }))}
             />
             <SelectField
-              label="Status"
+              label={t("status")}
               value={filters.status}
               onChange={(v) => setFilter("status", v)}
+              allLabel={t("any")}
               options={(meta?.statuses || []).map((s) => ({
                 value: s,
-                label: formatLabel(STATUS_LABELS, s),
+                label: statusLabel(s),
               }))}
             />
             <SelectField
-              label="Season"
+              label={t("season")}
               value={filters.season}
               onChange={(v) => setFilter("season", v)}
+              allLabel={t("any")}
               options={(meta?.seasons || []).map((s) => ({
                 value: s,
-                label: formatLabel(SEASON_LABELS, s),
+                label: seasonLabel(s),
               }))}
             />
             <SelectField
-              label="Year"
+              label={t("year")}
               value={filters.seasonYear}
               onChange={(v) => setFilter("seasonYear", v)}
+              allLabel={t("any")}
               options={(meta?.years || []).map((y) => ({
                 value: String(y),
                 label: String(y),
@@ -463,7 +528,7 @@ export function AnimeCatalog() {
                 className="h-8 rounded-full"
                 onClick={clearFilters}
               >
-                Reset filters
+                {t("clearFilters")}
               </Button>
             </div>
           ) : null}
@@ -514,9 +579,11 @@ export function AnimeCatalog() {
                     </p>
                     <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
                       {[
-                        hit.format ? formatLabel(FORMAT_LABELS, hit.format) : null,
+                        hit.format ? formatLabel(hit.format) : null,
                         hit.seasonYear,
-                        hit.episodes != null ? `${hit.episodes} ep` : null,
+                        hit.episodes != null
+                          ? t("episode", { n: hit.episodes })
+                          : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -546,10 +613,10 @@ export function AnimeCatalog() {
                 {loadingMore ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Loading
+                    {t("loadingMore")}
                   </>
                 ) : (
-                  "Load more"
+                  t("loadMore")
                 )}
               </Button>
             </div>
@@ -557,9 +624,7 @@ export function AnimeCatalog() {
         </>
       ) : (
         <div className="rounded-xl bg-secondary/40 px-4 py-10 text-center">
-          <p className="text-sm text-muted-foreground">
-            Nothing here — try another search or clear filters.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("noMatch")}</p>
         </div>
       )}
     </section>

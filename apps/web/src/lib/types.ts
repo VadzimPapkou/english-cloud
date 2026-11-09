@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/i18n/config";
 import type { CefrLevel } from "./cefr";
 import type { DictionarySource } from "./dictionary-source";
 import type { SenseLabel } from "./sense-format";
@@ -10,6 +11,8 @@ export type UserRow = {
   anki_dictionary_source: DictionarySource;
   /** FreeDictionary sense/translation tags to hide in lookup + cards. */
   fd_ignored_tags: string[];
+  /** Chrome / UI language (en | ru). */
+  ui_locale: AppLocale;
   created_at: string;
 };
 

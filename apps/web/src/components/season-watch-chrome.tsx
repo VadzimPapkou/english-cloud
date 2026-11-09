@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { EpisodeWithCache } from "@/lib/anime/episodes";
 import { fallbackAnimeTitle } from "@/lib/anime/title";
@@ -16,6 +17,8 @@ export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const t = useTranslations("anime");
+  const tNav = useTranslations("nav");
 
   const title =
     searchParams.get("title")?.trim() || fallbackAnimeTitle(seasonId);
@@ -39,9 +42,11 @@ export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
     <section className="flex flex-col gap-4">
       <Breadcrumbs
         items={[
-          { label: "Anime", href: "/anime" },
+          { label: tNav("anime"), href: "/anime" },
           {
-            label: episode ? `${title} · E${episode}` : title,
+            label: episode
+              ? `${title} · ${t("episode", { n: episode })}`
+              : title,
           },
         ]}
       />
@@ -49,7 +54,9 @@ export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
       {episodes.length > 0 && episode ? (
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">Episodes</span>
+            <span className="text-xs text-muted-foreground">
+              {t("episodes")}
+            </span>
           </div>
           <div className="episode-picker">
             <div className="episode-picker__grid">
