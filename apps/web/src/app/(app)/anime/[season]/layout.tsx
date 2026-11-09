@@ -1,6 +1,7 @@
-import { Suspense } from "react";
 import { SeasonWatchChrome } from "@/components/season-watch-chrome";
+import { anilistMedia, pickAnilistTitle } from "@/lib/anime/anilist";
 import { listEpisodesWithCache } from "@/lib/anime/episodes";
+import { fallbackAnimeTitle } from "@/lib/anime/title";
 
 type Props = {
   children: React.ReactNode;
@@ -11,18 +12,18 @@ export default async function AnimeSeasonLayout({ children, params }: Props) {
   const { season } = await params;
   const seasonId = decodeURIComponent(season);
 
-  let episodes: Awaited<ReturnType<typeof listEpisodesWithCache>> = [];
-  try {
-    episodes = await listEpisodesWithCache(seasonId);
-  } catch {
-    episodes = [];
-  }
+  const [media, episodes] = await Promise.all([
+    anilistMedia(seasonId).catch(() => null),
+    listEpisodesWithCache(seasonId).catch(
+      () => [] as Awaited<ReturnType<typeof listEpisodesWithCache>>,
+    ),
+  ]);
+
+  const title = media ? pickAnilistTitle(media) : fallbackAnimeTitle(seasonId);
 
   return (
-    <Suspense fallback={children}>
-      <SeasonWatchChrome seasonId={seasonId} episodes={episodes}>
-        {children}
-      </SeasonWatchChrome>
-    </Suspense>
+    <SeasonWatchChrome seasonId={seasonId} title={title} episodes={episodes}>
+      {children}
+    </SeasonWatchChrome>
   );
 }

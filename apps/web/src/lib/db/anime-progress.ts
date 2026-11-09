@@ -33,6 +33,21 @@ export async function listUserAnimeProgress(
   return r.rows;
 }
 
+export async function getUserAnimeProgress(
+  userId: number,
+  sourceId: string,
+): Promise<UserAnimeProgressRow | null> {
+  const r = await getPool().query<UserAnimeProgressRow>(
+    `SELECT user_id, source_id, title, cover_image, last_episode, last_mode,
+            updated_at::text
+     FROM user_anime_progress
+     WHERE user_id = $1 AND source_id = $2
+     LIMIT 1`,
+    [userId, sourceId],
+  );
+  return r.rows[0] ?? null;
+}
+
 export async function upsertUserAnimeProgress(
   input: UpsertAnimeProgressInput,
 ): Promise<UserAnimeProgressRow> {

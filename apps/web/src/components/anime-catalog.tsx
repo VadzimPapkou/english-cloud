@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { History, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
+import { AnimeMediaHoverOverlay } from "@/components/anime-media-popover";
 import { AnimeCatalogGridSkeleton } from "@/components/page-skeletons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,13 +31,18 @@ import { cn } from "@/lib/utils";
 type SearchHit = {
   id: string;
   title: string;
+  titleEnglish?: string | null;
+  titleRomaji?: string | null;
+  titleNative?: string | null;
   coverImage?: string | null;
   episodes?: number | null;
   averageScore?: number | null;
   seasonYear?: number | null;
+  season?: string | null;
   format?: string | null;
   status?: string | null;
   genres?: string[];
+  description?: string | null;
   color?: string | null;
 };
 
@@ -373,10 +379,7 @@ export function AnimeCatalog() {
   }
 
   function openShow(hit: SearchHit) {
-    const params = new URLSearchParams({ title: hit.title, mode: "dub" });
-    router.push(
-      `/anime/${encodeURIComponent(hit.id)}/1?${params}`,
-    );
+    router.push(`/anime/${encodeURIComponent(hit.id)}/1`);
   }
 
   return (
@@ -564,14 +567,19 @@ export function AnimeCatalog() {
                         src={hit.coverImage}
                         alt=""
                         loading="lazy"
-                        className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                        className="anime-catalog-cover size-full object-cover"
                       />
-                    ) : null}
+                    ) : (
+                      <div className="size-full bg-secondary transition-colors group-hover:bg-secondary/40 group-focus-visible:bg-secondary/40" />
+                    )}
                     {hit.averageScore != null ? (
-                      <span className="absolute top-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums backdrop-blur-sm">
+                      <span className="absolute top-2 right-2 z-10 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums transition-opacity duration-500 ease-out group-hover:opacity-0 group-focus-visible:opacity-0">
                         {(hit.averageScore / 10).toFixed(1)}
                       </span>
                     ) : null}
+                    <div className="anime-catalog-cover-overlay pointer-events-none absolute inset-0 z-[1]">
+                      <AnimeMediaHoverOverlay media={hit} />
+                    </div>
                   </div>
                   <div className="min-w-0 px-0.5">
                     <p className="line-clamp-2 text-sm font-medium leading-snug transition-colors group-hover:text-[#065fd4] dark:group-hover:text-[#3ea6ff]">

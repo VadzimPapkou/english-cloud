@@ -161,6 +161,7 @@
     "historyLink": "История просмотра",
     "episodes": "Серии",
     "episode": "Эп. {n}",
+    "episodeCount": "{n} сер.",
     "sortTrending": "В тренде",
     "sortPopular": "Популярные",
     "sortTopRated": "Рейтинг",

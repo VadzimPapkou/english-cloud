@@ -1,28 +1,29 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { EpisodeWithCache } from "@/lib/anime/episodes";
-import { fallbackAnimeTitle } from "@/lib/anime/title";
 import { cn } from "@/lib/utils";
 
 type Props = {
   seasonId: string;
+  title: string;
   episodes: EpisodeWithCache[];
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
-export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
+export function SeasonWatchChrome({
+  seasonId,
+  title,
+  episodes,
+  children,
+}: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const t = useTranslations("anime");
   const tNav = useTranslations("nav");
-
-  const title =
-    searchParams.get("title")?.trim() || fallbackAnimeTitle(seasonId);
-  const mode = searchParams.get("mode") === "sub" ? "sub" : "dub";
 
   const segments = pathname.split("/").filter(Boolean);
   // /anime/:seasonId/:episode
@@ -31,9 +32,8 @@ export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
 
   function goEpisode(epNumber: string) {
     if (!episode || epNumber === episode) return;
-    const params = new URLSearchParams({ mode, title });
     router.push(
-      `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(epNumber)}?${params}`,
+      `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(epNumber)}`,
       { scroll: false },
     );
   }
@@ -61,8 +61,7 @@ export function SeasonWatchChrome({ seasonId, episodes, children }: Props) {
           <div className="episode-picker">
             <div className="episode-picker__grid">
               {episodes.map((ep) => {
-                const cached = mode === "dub" ? ep.cache.dub : ep.cache.sub;
-                const ready = cached?.status === "ready";
+                const ready = ep.cache.dub?.status === "ready";
                 const active = ep.number === episode;
                 return (
                   <button

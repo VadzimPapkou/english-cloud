@@ -8,6 +8,7 @@ import {
 } from "@/lib/anime/db";
 import { resolveEpisode } from "@/lib/anime/download";
 import { isStreamMarker } from "@/lib/anime/stream-resolve";
+import { resolveAnimeTitle } from "@/lib/anime/title";
 import { sweepAnimeCache } from "@/lib/anime/sweep";
 
 export const runtime = "nodejs";
@@ -32,16 +33,17 @@ export async function POST(request: NextRequest) {
   }
 
   const sourceId = body.sourceId?.trim();
-  const title = body.title?.trim();
   const episode = String(body.episode ?? "").trim();
-  const mode = (body.mode === "dub" ? "dub" : "sub") as EpisodeMode;
+  const mode = (body.mode === "sub" ? "sub" : "dub") as EpisodeMode;
 
-  if (!sourceId || !title || !episode) {
+  if (!sourceId || !episode) {
     return NextResponse.json(
-      { ok: false, error: "sourceId, title, episode required" },
+      { ok: false, error: "sourceId, episode required" },
       { status: 400 },
     );
   }
+
+  const title = body.title?.trim() || (await resolveAnimeTitle(sourceId));
 
   const existing = await findEpisodeFile({ sourceId, episode, mode });
   if (existing?.status === "ready" && isStreamMarker(existing.video_path)) {

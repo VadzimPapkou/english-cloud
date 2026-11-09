@@ -47,12 +47,8 @@ export function ContinueWatching({ className }: Props) {
   }, []);
 
   function openItem(item: ContinueWatchingItem) {
-    const params = new URLSearchParams({
-      title: item.title,
-      mode: item.lastMode,
-    });
     router.push(
-      `/anime/${encodeURIComponent(item.sourceId)}/${encodeURIComponent(item.lastEpisode)}?${params}`,
+      `/anime/${encodeURIComponent(item.sourceId)}/${encodeURIComponent(item.lastEpisode)}`,
     );
   }
 

@@ -959,3 +959,51 @@ html.is-scrolling::-webkit-scrollbar-thumb:hover {
   aspect-ratio: 1;
   width: 100%;
 }
+
+/* Catalog cover zoom/dim + info overlay fade together on card hover. */
+.anime-catalog-cover {
+  transform: scale(1);
+  filter: brightness(1);
+  transform-origin: center;
+  transition:
+    transform 500ms ease-out,
+    filter 500ms ease-out;
+}
+
+.anime-catalog-cover-overlay {
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.8),
+    rgb(0 0 0 / 0.35),
+    rgb(0 0 0 / 0.1)
+  );
+  transition: opacity 500ms ease-out;
+}
+
+@media (hover: hover) {
+  .group:hover .anime-catalog-cover {
+    transform: scale(1.05);
+    filter: brightness(0.35);
+  }
+
+  .group:hover .anime-catalog-cover-overlay {
+    opacity: 1;
+  }
+}
+
+.group:focus-visible .anime-catalog-cover {
+  transform: scale(1.05);
+  filter: brightness(0.35);
+}
+
+.group:focus-visible .anime-catalog-cover-overlay {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anime-catalog-cover,
+  .anime-catalog-cover-overlay {
+    transition: none;
+  }
+}

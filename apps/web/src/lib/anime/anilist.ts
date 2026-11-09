@@ -3,6 +3,8 @@
  * https://docs.anilist.co
  */
 
+import { cache } from "react";
+
 const ANILIST_URL = "https://graphql.anilist.co";
 
 export const ANILIST_GENRES = [
@@ -117,14 +119,19 @@ export type AnilistCatalogResult = {
 export type AnimeSearchHit = {
   id: string;
   title: string;
+  titleEnglish?: string | null;
+  titleRomaji?: string | null;
+  titleNative?: string | null;
   coverImage?: string | null;
   bannerImage?: string | null;
   episodes?: number | null;
   averageScore?: number | null;
   seasonYear?: number | null;
+  season?: string | null;
   format?: string | null;
   status?: string | null;
   genres?: string[];
+  description?: string | null;
   color?: string | null;
 };
 
@@ -256,14 +263,19 @@ export function mediaToSearchHit(media: AnilistMedia): AnimeSearchHit {
   return {
     id: String(media.id),
     title: pickAnilistTitle(media),
+    titleEnglish: media.title.english,
+    titleRomaji: media.title.romaji,
+    titleNative: media.title.native,
     coverImage: media.coverImage.extraLarge || media.coverImage.large,
     bannerImage: media.bannerImage,
     episodes: media.episodes,
     averageScore: media.averageScore,
     seasonYear: media.seasonYear ?? media.startDate?.year ?? null,
+    season: media.season,
     format: media.format,
     status: media.status,
     genres: media.genres,
+    description: media.description,
     color: media.coverImage.color,
   };
 }
@@ -317,14 +329,15 @@ export async function anilistSearch(query: string): Promise<AnimeSearchHit[]> {
   return page.media.map(mediaToSearchHit);
 }
 
-export async function anilistMedia(
-  id: number | string,
-): Promise<AnilistMedia | null> {
-  const numeric = Number(id);
-  if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  const data = await anilistGraphql<{ Media: AnilistMedia | null }>(
-    MEDIA_QUERY,
-    { id: numeric },
-  );
-  return data.Media;
-}
+/** Per-request dedupe when layout + page both resolve the same media. */
+export const anilistMedia = cache(
+  async (id: number | string): Promise<AnilistMedia | null> => {
+    const numeric = Number(id);
+    if (!Number.isFinite(numeric) || numeric <= 0) return null;
+    const data = await anilistGraphql<{ Media: AnilistMedia | null }>(
+      MEDIA_QUERY,
+      { id: numeric },
+    );
+    return data.Media;
+  },
+);

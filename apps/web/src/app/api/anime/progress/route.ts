@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { anilistMedia } from "@/lib/anime/anilist";
+import { anilistMedia, pickAnilistTitle } from "@/lib/anime/anilist";
 import { requireUser, unauthorized } from "@/lib/auth";
 import {
   listUserAnimeProgress,
@@ -50,28 +50,38 @@ export async function POST(request: NextRequest) {
   }
 
   const sourceId = body.sourceId?.trim();
-  const title = body.title?.trim();
   const episode = String(body.episode ?? "").trim();
   const mode = body.mode === "sub" ? "sub" : "dub";
+  let title = body.title?.trim() || "";
   let coverImage = body.coverImage?.trim() || null;
 
-  if (!sourceId || !title || !episode) {
+  if (!sourceId || !episode) {
     return NextResponse.json(
-      { ok: false, error: "sourceId, title, episode required" },
+      { ok: false, error: "sourceId, episode required" },
       { status: 400 },
     );
   }
 
-  if (!coverImage) {
+  if (!title || !coverImage) {
     try {
       const media = await anilistMedia(sourceId);
       if (media) {
-        coverImage =
-          media.coverImage.extraLarge || media.coverImage.large || null;
+        if (!title) title = pickAnilistTitle(media);
+        if (!coverImage) {
+          coverImage =
+            media.coverImage.extraLarge || media.coverImage.large || null;
+        }
       }
     } catch {
-      // Cover is optional — keep watching history without it.
+      // Title/cover are best-effort from AniList.
     }
+  }
+
+  if (!title) {
+    return NextResponse.json(
+      { ok: false, error: "could not resolve title" },
+      { status: 400 },
+    );
   }
 
   const row = await upsertUserAnimeProgress({

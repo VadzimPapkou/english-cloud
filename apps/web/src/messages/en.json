@@ -161,6 +161,7 @@
     "historyLink": "Watch history",
     "episodes": "Episodes",
     "episode": "Ep. {n}",
+    "episodeCount": "{n} eps",
     "sortTrending": "Trending",
     "sortPopular": "Popular",
     "sortTopRated": "Top rated",

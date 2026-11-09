@@ -1,22 +1,14 @@
 import { redirect } from "next/navigation";
 import { listEpisodesWithCache } from "@/lib/anime/episodes";
-import { fallbackAnimeTitle } from "@/lib/anime/title";
 
 type Props = {
   params: Promise<{ season: string }>;
-  searchParams: Promise<{ title?: string; mode?: string }>;
 };
 
 /** Old season URLs redirect straight to the first episode. */
-export default async function AnimeSeasonRedirect({
-  params,
-  searchParams,
-}: Props) {
+export default async function AnimeSeasonRedirect({ params }: Props) {
   const { season } = await params;
-  const sp = await searchParams;
   const seasonId = decodeURIComponent(season);
-  const title = sp.title?.trim() || fallbackAnimeTitle(seasonId);
-  const mode = sp.mode === "sub" ? "sub" : "dub";
 
   let first = "1";
   try {
@@ -26,8 +18,7 @@ export default async function AnimeSeasonRedirect({
     /* fall back to episode 1 */
   }
 
-  const q = new URLSearchParams({ title, mode });
   redirect(
-    `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(first)}?${q}`,
+    `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(first)}`,
   );
 }
