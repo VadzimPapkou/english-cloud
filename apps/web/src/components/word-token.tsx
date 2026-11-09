@@ -30,6 +30,10 @@ import {
   translateSenseTag,
 } from "@/lib/i18n/dictionary-labels";
 import { senseDisplay, type SenseLabel } from "@/lib/sense-format";
+import {
+  isFamiliarHighlight,
+  maskWordLetters,
+} from "@/lib/mask-familiar";
 import { statusBadgeClass } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
 import type {
@@ -60,6 +64,11 @@ type Props = {
   actions: WordActions;
   /** Pause video while hovering / menu open (overlay only). */
   pauseOnHover?: boolean;
+  /**
+   * Overlay listen mode: replace letters of familiar words with ·.
+   * Parent clears this while the cue strip is hovered.
+   */
+  maskFamiliar?: boolean;
   /** Extra classes for dark overlay words. */
   className?: string;
 };
@@ -425,6 +434,7 @@ function WordTokenInner({
   info,
   actions,
   pauseOnHover = false,
+  maskFamiliar = false,
   className,
 }: Props) {
   const t = useTranslations("wordMenu");
@@ -462,6 +472,11 @@ function WordTokenInner({
   // don't mount thousands of MenuRoot instances up front.
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
+
+  const displayText =
+    maskFamiliar && !open && isFamiliarHighlight(highlight)
+      ? maskWordLetters(text)
+      : text;
   const [bootAnchor, setBootAnchor] = useState<ReturnType<
     typeof pointerAnchor
   > | null>(null);
@@ -577,7 +592,7 @@ function WordTokenInner({
         }}
         onContextMenu={openAtPointer}
       >
-        {text}
+        {displayText}
       </span>
     );
   }
@@ -617,7 +632,7 @@ function WordTokenInner({
           if (!open) releaseHold();
         }}
       >
-        {text}
+        {displayText}
       </ContextMenuTrigger>
       <ContextMenuContent
         // Remount on view change so lookup opens at full width with the

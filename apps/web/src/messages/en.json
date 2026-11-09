@@ -110,6 +110,8 @@
   "player": {
     "focusUnknown": "Focus unknown",
     "showAllStatuses": "Show all statuses",
+    "hideKnownLetters": "Hide known words",
+    "showKnownLetters": "Show known words",
     "hideSubtitles": "Hide subtitles",
     "showSubtitles": "Show subtitles",
     "noSubtitles": "No English subtitles for this episode. You can still watch the video.",

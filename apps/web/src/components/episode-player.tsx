@@ -13,8 +13,23 @@ import "@videojs/react/video/skin.css";
 import { Hotkey, Tooltip, useDoubleTapGesture } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
 import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
-import { Captions, CaptionsOff } from "lucide-react";
+import {
+  Asterisk,
+  Captions,
+  CaptionsOff,
+  createLucideIcon,
+} from "lucide-react";
+
+/** Lucide-compatible “A” — same box/stroke as Captions / Asterisk. */
+const LetterA = createLucideIcon("letter-a", [
+  ["path", { d: "m6 18 6-12 6 12", key: "a1" }],
+  ["path", { d: "M8.5 13h7", key: "a2" }],
+]);
 import { PlaybackHoldProvider } from "@/components/playback-hold";
+import {
+  FamiliarMaskProvider,
+  useFamiliarMask,
+} from "@/components/familiar-mask";
 import {
   HighlightFocusProvider,
   useHighlightFocus,
@@ -185,15 +200,19 @@ function MediaReadyController({
 function PlayerPageHotkeys({
   cues,
   onToggleSubtitles,
+  onToggleMaskFamiliar,
 }: {
   cues: VttCue[];
   onToggleSubtitles: () => void;
+  onToggleMaskFamiliar: () => void;
 }) {
   const store = usePlayer();
   const cuesRef = useRef(cues);
   cuesRef.current = cues;
   const toggleSubsRef = useRef(onToggleSubtitles);
   toggleSubsRef.current = onToggleSubtitles;
+  const toggleMaskRef = useRef(onToggleMaskFamiliar);
+  toggleMaskRef.current = onToggleMaskFamiliar;
 
   useEffect(() => {
     const seekToCue = (cue: VttCue) => {
@@ -253,6 +272,13 @@ function PlayerPageHotkeys({
       if (code === "KeyC") {
         e.preventDefault();
         toggleSubsRef.current();
+        return;
+      }
+
+      // H — hide/show familiar letters on the video overlay (listen mode).
+      if (code === "KeyH") {
+        e.preventDefault();
+        toggleMaskRef.current();
         return;
       }
 
@@ -325,16 +351,8 @@ function TranscriptLegend() {
   );
 }
 
-function SubtitlesControlButton({
-  skinEl,
-  enabled,
-  onToggle,
-}: {
-  skinEl: HTMLElement | null;
-  enabled: boolean;
-  onToggle: () => void;
-}) {
-  const t = useTranslations("player");
+/** Shared mount point in the skin’s trailing controls (before fullscreen). */
+function useEpisodeControlsHost(skinEl: HTMLElement | null) {
   const [host, setHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -381,44 +399,98 @@ function SubtitlesControlButton({
     };
   }, [skinEl]);
 
+  return host;
+}
+
+function SubtitlesControlButton({
+  skinEl,
+  enabled,
+  onToggle,
+}: {
+  skinEl: HTMLElement | null;
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations("player");
+  const { maskFamiliar, toggleMaskFamiliar } = useFamiliarMask();
+  const host = useEpisodeControlsHost(skinEl);
+
   if (!host) return null;
 
-  const label = enabled ? t("hideSubtitles") : t("showSubtitles");
+  const maskLabel = maskFamiliar
+    ? t("showKnownLetters")
+    : t("hideKnownLetters");
+  const subsLabel = enabled ? t("hideSubtitles") : t("showSubtitles");
 
   return createPortal(
-    <Tooltip.Root side="top">
-      <Tooltip.Trigger
-        render={
-          <button
-            type="button"
-            className={cn(
-              "media-button media-captions-button episode-subtitles-button",
-              enabled && "is-active",
-            )}
-            aria-label={label}
-            aria-pressed={enabled}
-            data-active={enabled ? "" : undefined}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            {enabled ? (
-              <Captions className="media-button-icon" aria-hidden />
-            ) : (
-              <CaptionsOff className="media-button-icon" aria-hidden />
-            )}
-          </button>
-        }
-      />
-      <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
-        <Tooltip.Label>{label}</Tooltip.Label>
-        <Tooltip.Shortcut className="media-tooltip-shortcut">
-          c
-        </Tooltip.Shortcut>
-      </Tooltip.Popup>
-    </Tooltip.Root>,
+    <>
+      <Tooltip.Root side="top">
+        <Tooltip.Trigger
+          render={
+            <button
+              type="button"
+              className={cn(
+                "media-button episode-mask-familiar-button",
+                maskFamiliar && "is-active",
+              )}
+              aria-label={maskLabel}
+              aria-pressed={maskFamiliar}
+              data-active={maskFamiliar ? "" : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleMaskFamiliar();
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {maskFamiliar ? (
+                <Asterisk className="media-button-icon" aria-hidden />
+              ) : (
+                <LetterA className="media-button-icon" aria-hidden />
+              )}
+            </button>
+          }
+        />
+        <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+          <Tooltip.Label>{maskLabel}</Tooltip.Label>
+          <Tooltip.Shortcut className="media-tooltip-shortcut">
+            h
+          </Tooltip.Shortcut>
+        </Tooltip.Popup>
+      </Tooltip.Root>
+      <Tooltip.Root side="top">
+        <Tooltip.Trigger
+          render={
+            <button
+              type="button"
+              className={cn(
+                "media-button media-captions-button episode-subtitles-button",
+                enabled && "is-active",
+              )}
+              aria-label={subsLabel}
+              aria-pressed={enabled}
+              data-active={enabled ? "" : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggle();
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {enabled ? (
+                <Captions className="media-button-icon" aria-hidden />
+              ) : (
+                <CaptionsOff className="media-button-icon" aria-hidden />
+              )}
+            </button>
+          }
+        />
+        <Tooltip.Popup className="media-popup media-popup-safe-area media-popup-transition media-popup-surface media-tooltip">
+          <Tooltip.Label>{subsLabel}</Tooltip.Label>
+          <Tooltip.Shortcut className="media-tooltip-shortcut">
+            c
+          </Tooltip.Shortcut>
+        </Tooltip.Popup>
+      </Tooltip.Root>
+    </>,
     host,
   );
 }
@@ -545,6 +617,7 @@ function EpisodePlayerInner({
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
+  const { toggleMaskFamiliar } = useFamiliarMask();
   const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<SubtitleOffsetMs>(
     () =>
       typeof window === "undefined" ? 0 : readStoredSubtitleOffset(title),
@@ -656,11 +729,12 @@ function EpisodePlayerInner({
         <MediaReadyController onMediaReady={onMediaReady} />
         {revealed ? (
           <>
-            {/* Space / f / m / arrows anywhere on the page; A/S/D cue nav; C toggles overlay. */}
+            {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask known letters. */}
             <Hotkey keys="Space" action="togglePaused" target="document" />
             <PlayerPageHotkeys
               cues={timedCues}
               onToggleSubtitles={() => setSubtitlesOn((v) => !v)}
+              onToggleMaskFamiliar={toggleMaskFamiliar}
             />
           </>
         ) : null}
@@ -740,7 +814,9 @@ function EpisodePlayerInner({
 export function EpisodePlayer(props: Props) {
   return (
     <HighlightFocusProvider>
-      <EpisodePlayerInner {...props} />
+      <FamiliarMaskProvider>
+        <EpisodePlayerInner {...props} />
+      </FamiliarMaskProvider>
     </HighlightFocusProvider>
   );
 }

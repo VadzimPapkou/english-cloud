@@ -3,10 +3,12 @@
 import {
   useEffect,
   useRef,
+  useState,
   type MouseEvent,
   type PointerEvent,
 } from "react";
 import { usePlayer } from "@videojs/react/video";
+import { useFamiliarMask } from "@/components/familiar-mask";
 import { usePlaybackHold } from "@/components/playback-hold";
 import { tokenizeLine } from "@/lib/lemma";
 import type { LookupResult } from "@/lib/types";
@@ -108,6 +110,8 @@ export function SubtitleOverlay({
     findActiveCueIndex(cuesRef.current, Number(s.currentTime ?? 0)),
   );
   const cue = cueIndex == null ? null : (cues[cueIndex] ?? null);
+  const { maskFamiliar } = useFamiliarMask();
+  const [cueHovered, setCueHovered] = useState(false);
   const hold = usePlaybackHold();
   const holding = useRef(false);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -123,6 +127,11 @@ export function SubtitleOverlay({
     holding.current = false;
     hold.end();
   };
+
+  // New cue / hide overlay — drop hover reveal so the next line starts masked.
+  useEffect(() => {
+    setCueHovered(false);
+  }, [cue?.text, visible]);
 
   useEffect(() => {
     return () => {
@@ -213,8 +222,14 @@ export function SubtitleOverlay({
           <p
             className="subtitle-cue"
             data-interactive=""
-            onPointerEnter={beginHold}
-            onPointerLeave={releaseHold}
+            onPointerEnter={() => {
+              setCueHovered(true);
+              beginHold();
+            }}
+            onPointerLeave={() => {
+              setCueHovered(false);
+              releaseHold();
+            }}
             onPointerDown={stopPlayerGesture}
             onPointerUp={stopPlayerGesture}
             onClick={stopPlayerGesture}
@@ -242,6 +257,7 @@ export function SubtitleOverlay({
                   info={lookup[tok.lemma]}
                   actions={makeActions(tok.lemma, cue)}
                   pauseOnHover
+                  maskFamiliar={maskFamiliar && !cueHovered}
                 />
               ) : (
                 <span key={`${cue.index}-${ti}`}>{tok.text}</span>

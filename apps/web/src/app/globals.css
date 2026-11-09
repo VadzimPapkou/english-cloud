@@ -817,6 +817,7 @@ html.is-scrolling::-webkit-scrollbar-thumb:hover {
 }
 
 /* Custom study-subtitle toggle + settings sit in the controls bar via portal */
+.episode-video-skin .episode-mask-familiar-button .media-button-icon,
 .episode-video-skin .episode-subtitles-button .media-button-icon,
 .episode-video-skin .episode-settings-menu-trigger .media-button-icon {
   width: var(--media-icon-size, calc(var(--media-spacing) * 4.5));
