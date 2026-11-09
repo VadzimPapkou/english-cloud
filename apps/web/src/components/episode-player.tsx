@@ -10,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import "@videojs/react/video/skin.css";
-import { Hotkey, Tooltip } from "@videojs/react";
+import { Hotkey, Tooltip, useDoubleTapGesture } from "@videojs/react";
 import { Video, VideoPlayer, VideoSkin, usePlayer } from "@videojs/react/video";
 import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 import { Captions, CaptionsOff } from "lucide-react";
@@ -134,6 +134,17 @@ function focusPlayerSkin(from: EventTarget | null) {
 }
 
 const SEEK_STEP_SEC = 5;
+
+/**
+ * Skin double-tap seek (±10s on left/right) accepts any pointer. Register a
+ * no-op mouse binding first (children mount before VideoGestures) so edge
+ * double-clicks do nothing; touch double-tap seek still reaches the skin.
+ */
+function BlockMouseEdgeSeek() {
+  useDoubleTapGesture(() => {}, { pointer: "mouse", region: "left" });
+  useDoubleTapGesture(() => {}, { pointer: "mouse", region: "right" });
+  return null;
+}
 
 /** Notify parent once media can play (no autoplay — user starts playback). */
 function MediaReadyController({
@@ -681,6 +692,7 @@ function EpisodePlayerInner({
               ) : (
                 <Video src={src} playsInline preload="auto" />
               )}
+              <BlockMouseEdgeSeek />
               <SubtitleOverlay
                 cues={timedCues}
                 lookup={lookup}

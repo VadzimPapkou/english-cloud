@@ -120,7 +120,7 @@ const TAG_RU: Record<string, string> = {
   poetic: "поэтическое",
   technical: "техническое",
   internet: "интернет",
-  manglish: "manglish",
+  manglish: "манглиш",
   loosely: "свободно",
   often: "часто",
   specifically: "конкретно",
@@ -139,6 +139,8 @@ const TAG_RU: Record<string, string> = {
   dysphemism: "дисфемизм",
   "of a person": "о человеке",
   "of a thing": "о предмете",
+  system: "система",
+  "westminster system": "вестминстерская система",
 
   // regions
   uk: "Великобритания",
@@ -242,6 +244,49 @@ const PREFIX_RU: Record<"chiefly" | "mainly" | "especially", string> = {
   especially: "особ.",
 };
 
+/** Longest-first keys so multi-word phrases win over single tokens. */
+const TAG_RU_KEYS = Object.keys(TAG_RU).sort((a, b) => b.length - a.length);
+
+/**
+ * Greedy left-to-right phrase match against TAG_RU.
+ * "Westminster system politics" → "вестминстерская система · политика"
+ */
+function translateTagCompound(key: string): string | null {
+  const tokens = key.split(" ").filter(Boolean);
+  if (tokens.length <= 1) return null;
+
+  const chunks: Array<{ text: string; known: boolean }> = [];
+  let i = 0;
+  let translatedAny = false;
+  while (i < tokens.length) {
+    let matched = false;
+    for (const phrase of TAG_RU_KEYS) {
+      const parts = phrase.split(" ");
+      if (parts.length > tokens.length - i) continue;
+      if (tokens.slice(i, i + parts.length).join(" ") !== phrase) continue;
+      chunks.push({ text: TAG_RU[phrase]!, known: true });
+      i += parts.length;
+      matched = true;
+      translatedAny = true;
+      break;
+    }
+    if (!matched) {
+      chunks.push({ text: tokens[i]!, known: false });
+      i += 1;
+    }
+  }
+  if (!translatedAny) return null;
+
+  let out = chunks[0]!.text;
+  for (let j = 1; j < chunks.length; j++) {
+    const prev = chunks[j - 1]!;
+    const cur = chunks[j]!;
+    out += prev.known && cur.known ? " · " : " ";
+    out += cur.text;
+  }
+  return out;
+}
+
 export function translateSenseTag(tag: string, locale: AppLocale): string {
   const raw = String(tag || "")
     .replace(/\s+/g, " ")
@@ -257,11 +302,12 @@ export function translateSenseTag(tag: string, locale: AppLocale): string {
 
   const { prefix, rest } = stripChieflyPrefix(key);
   if (prefix) {
-    const restRu = TAG_RU[rest] || rest;
+    const restRu =
+      TAG_RU[rest] || translateTagCompound(rest) || rest;
     return `${PREFIX_RU[prefix]} ${restRu}`;
   }
 
-  return raw;
+  return translateTagCompound(key) || raw;
 }
 
 /** Settings multi-select: prefer short title case in EN, RU map otherwise. */

@@ -59,8 +59,7 @@
     "fdIgnoredTagsAria": "Ignored FreeDictionary tags",
     "fdTagsSaved": "FreeDictionary tag filters saved",
     "fdTagsFailed": "failed to update tags ({status})",
-    "resetDefault": "Reset to default",
-    "defaultTags": "Default: {tags}",
+    "clearAllTags": "Clear all",
     "localeSaved": "UI language set to {language}",
     "localeFailed": "failed to update language ({status})"
   },

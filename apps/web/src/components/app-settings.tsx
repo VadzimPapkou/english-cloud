@@ -15,7 +15,6 @@ import {
   type CefrLevel,
 } from "@/lib/cefr";
 import {
-  DEFAULT_FD_IGNORED_TAGS,
   FD_IGNORABLE_TAGS,
   normalizeFdIgnoredTags,
 } from "@/lib/fd-ignored-tags";
@@ -198,9 +197,9 @@ export function AppSettings({
     void saveIgnoredTags(next);
   }
 
-  function resetTags() {
+  function clearAllTags() {
     if (savingTags) return;
-    void saveIgnoredTags([...DEFAULT_FD_IGNORED_TAGS]);
+    void saveIgnoredTags([]);
   }
 
   const ignoredSet = new Set(ignoredTags);
@@ -331,19 +330,16 @@ export function AppSettings({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={savingTags}
-            onClick={resetTags}
+            disabled={savingTags || ignoredTags.length === 0}
+            onClick={clearAllTags}
             className={cn(
               "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline",
               "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               "disabled:pointer-events-none disabled:opacity-60",
             )}
           >
-            {t("resetDefault")}
+            {t("clearAllTags")}
           </button>
-          <span className="text-xs text-muted-foreground">
-            {t("defaultTags", { tags: DEFAULT_FD_IGNORED_TAGS.join(", ") })}
-          </span>
         </div>
       </div>
     </div>

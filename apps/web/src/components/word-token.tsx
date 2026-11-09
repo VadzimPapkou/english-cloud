@@ -229,7 +229,7 @@ function DefinitionList({
           className={cn("min-w-0", gi > 0 && "pt-1")}
         >
           {group.pos ? (
-            <div className="mb-1.5 text-[13px] text-muted-foreground italic">
+            <div className="mb-1.5 text-[13px] font-semibold text-muted-foreground">
               {group.pos}
             </div>
           ) : null}

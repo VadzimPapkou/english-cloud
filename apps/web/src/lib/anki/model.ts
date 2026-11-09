@@ -163,7 +163,7 @@ const CSS = `
 .sense-group + .sense-group { margin-top: 0.85rem; }
 .pos-tag {
   font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.8rem; font-style: italic; font-weight: 500;
+  font-size: 0.8rem; font-style: normal; font-weight: 700;
   color: #78716c; margin: 0 0 0.35rem;
 }
 .sense-list ol { margin: 0; padding-left: 1.35rem; }

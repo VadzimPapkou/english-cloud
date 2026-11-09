@@ -12,18 +12,13 @@ type Me = { id: number; username: string; base_level: string };
 
 const NAV: {
   href: string;
-  labelKey: "anime" | "upload" | "anki";
+  labelKey: "anime" | "anki";
   match: (path: string) => boolean;
 }[] = [
   {
     href: "/anime",
     labelKey: "anime",
     match: (path) => path === "/anime" || path.startsWith("/anime/"),
-  },
-  {
-    href: "/upload",
-    labelKey: "upload",
-    match: (path) => path === "/upload" || path.startsWith("/upload/"),
   },
   {
     href: "/anki",

@@ -59,8 +59,7 @@
     "fdIgnoredTagsAria": "Игнорируемые теги FreeDictionary",
     "fdTagsSaved": "Фильтры тегов FreeDictionary сохранены",
     "fdTagsFailed": "не удалось обновить теги ({status})",
-    "resetDefault": "Сбросить по умолчанию",
-    "defaultTags": "По умолчанию: {tags}",
+    "clearAllTags": "Снять все",
     "localeSaved": "Язык интерфейса: {language}",
     "localeFailed": "не удалось обновить язык ({status})"
   },
