@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "chrome-devtools-localhost": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--headless",
+        "--isolated"
+      ]
+    }
+  }
+}

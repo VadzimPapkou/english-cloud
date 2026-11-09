@@ -49,6 +49,13 @@ import {
 import { EpisodeVolumeControl } from "@/components/episode-volume-control";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { LookupResult } from "@/lib/types";
+import {
+  clearResumeTime,
+  persistResumePosition,
+  readResumeTime,
+  RESUME_END_GUARD_SEC,
+  shouldResumeAt,
+} from "@/lib/playback-resume";
 import { formatCueTime, type VttCue } from "@/lib/vtt";
 import { tokenizeLine } from "@/lib/lemma";
 import { WordToken, type WordActions } from "@/components/word-token";
@@ -68,6 +75,11 @@ type Props = {
   onMediaReady?: () => void;
   /** When false, keep buffering but don't enable page hotkeys yet. */
   revealed?: boolean;
+  /**
+   * Namespaced browser storage key for resume position
+   * (e.g. `anime:slug:e1:sub` / `local:upload-id`).
+   */
+  resumeKey?: string;
 };
 
 function findActiveCueIndex(cues: VttCue[], t: number): number | null {
@@ -175,7 +187,7 @@ function BlockMouseEdgeSeek() {
   return null;
 }
 
-/** Notify parent once media can play (no autoplay — user starts playback). */
+/** Notify parent once media has enough data to start playback. */
 function MediaReadyController({
   onMediaReady,
 }: {
@@ -201,6 +213,97 @@ function MediaReadyController({
     }, 15_000);
     return () => window.clearTimeout(t);
   }, []);
+
+  return null;
+}
+
+const RESUME_WRITE_MS = 4000;
+
+/** Restore + persist per-episode playback position in the browser. */
+function PlaybackResumeController({ resumeKey }: { resumeKey?: string }) {
+  const store = usePlayer();
+  const canPlay = usePlayer((s) => Boolean(s.canPlay));
+  const paused = usePlayer((s) => Boolean(s.paused));
+  const didResume = useRef(false);
+  const lastWriteAt = useRef(0);
+  const keyRef = useRef(resumeKey);
+  keyRef.current = resumeKey;
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
+  const flush = () => {
+    const key = keyRef.current?.trim();
+    if (!key) return;
+    const s = storeRef.current;
+    persistResumePosition(
+      key,
+      Number(s.currentTime ?? 0),
+      Number(s.duration ?? 0),
+    );
+  };
+
+  useEffect(() => {
+    didResume.current = false;
+    lastWriteAt.current = 0;
+  }, [resumeKey]);
+
+  useEffect(() => {
+    const key = resumeKey?.trim();
+    if (!key || !canPlay || didResume.current) return;
+
+    const saved = readResumeTime(key);
+    didResume.current = true;
+    if (saved == null) return;
+
+    const s = storeRef.current;
+    const duration = Number(s.duration ?? 0);
+    if (!shouldResumeAt(saved, duration)) {
+      if (
+        Number.isFinite(duration) &&
+        duration > 0 &&
+        saved >= duration - RESUME_END_GUARD_SEC
+      ) {
+        clearResumeTime(key);
+      }
+      return;
+    }
+    void s.seek(saved);
+  }, [canPlay, resumeKey]);
+
+  // Flush when the user pauses (after resume attempt; skip t≈0 no-ops).
+  useEffect(() => {
+    if (!resumeKey?.trim() || !didResume.current || !paused) return;
+    const t = Number(storeRef.current.currentTime ?? 0);
+    if (t < 1) return;
+    flush();
+  }, [paused, resumeKey]);
+
+  useEffect(() => {
+    const key = resumeKey?.trim();
+    if (!key) return;
+
+    const onHide = () => flush();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVis);
+
+    const id = window.setInterval(() => {
+      if (storeRef.current.paused) return;
+      const now = Date.now();
+      if (now - lastWriteAt.current < RESUME_WRITE_MS) return;
+      lastWriteAt.current = now;
+      flush();
+    }, RESUME_WRITE_MS);
+
+    return () => {
+      flush();
+      window.clearInterval(id);
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [resumeKey]);
 
   return null;
 }
@@ -660,6 +763,7 @@ function EpisodePlayerInner({
   emptyTranscriptMessage,
   onMediaReady,
   revealed = true,
+  resumeKey,
 }: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
@@ -774,6 +878,7 @@ function EpisodePlayerInner({
     <VideoPlayer>
       <PlaybackHoldProvider>
         <MediaReadyController onMediaReady={onMediaReady} />
+        <PlaybackResumeController resumeKey={resumeKey} />
         {revealed ? (
           <>
             {/* Space / f / m / arrows; A/S/D cue nav; C overlay; H mask; K/I known/ignored. */}

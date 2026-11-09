@@ -1,0 +1,20 @@
+---
+description: Headless Chrome DevTools MCP only for localhost; headed elsewhere
+alwaysApply: true
+---
+
+# Chrome DevTools MCP — headless only for localhost
+
+`--headless` is **only** for local URLs. Do not use headless for staging, production, or other remote pages.
+
+## Localhost / 127.0.0.1
+
+1. Use project MCP **`chrome-devtools-localhost`** (`.cursor/mcp.json` — `--headless --isolated`).
+2. Not `cursor-ide-browser`, and not the headed plugin DevTools server.
+3. Flow: `new_page` / `navigate_page` → console / snapshot / screenshot as needed.
+4. Headed window only if the user explicitly asks to see it.
+
+## Non-localhost
+
+1. Use the normal headed Chrome DevTools MCP (`plugin-devtools-for-agents-chrome-devtools`).
+2. Do **not** use `chrome-devtools-localhost` for remote URLs.

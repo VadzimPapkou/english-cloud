@@ -214,6 +214,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
             cues={cues}
             lookup={lookup}
             makeActions={makeActions}
+            resumeKey={`anime:${seasonId}:e${episode}:${mode}`}
             emptyTranscriptMessage={
               subtitleNotice ? t("noSubtitles") : undefined
             }

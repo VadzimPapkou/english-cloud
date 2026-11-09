@@ -99,6 +99,7 @@ export function LocalWatch({ slug }: Props) {
                 cues={cues}
                 lookup={lookup}
                 makeActions={makeActions}
+                resumeKey={`local:${slug}`}
                 revealed={mediaReady}
                 onMediaReady={() => setMediaReady(true)}
               />

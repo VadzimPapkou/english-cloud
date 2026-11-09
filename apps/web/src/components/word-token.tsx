@@ -314,12 +314,18 @@ function FreeDictionaryPanel({
   entry,
   loading,
   error,
+  hasCard,
+  onCreateCard,
+  onDeleteCard,
   onBack,
 }: {
   lemma: string;
   entry: DictionaryLookup | null;
   loading: boolean;
   error: string | null;
+  hasCard: boolean;
+  onCreateCard: () => void;
+  onDeleteCard: () => void;
   onBack: () => void;
 }) {
   const t = useTranslations("wordMenu");
@@ -361,12 +367,31 @@ function FreeDictionaryPanel({
         {t("back")}
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuLabel className="font-mono text-[11px] tracking-wide uppercase">
-        {entry?.lemma || lemma}
-        <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
-          · {t("freeDictionary")}
-        </span>
-      </ContextMenuLabel>
+      <div className="flex items-center gap-2 px-1.5 py-1">
+        <div className="min-w-0 flex-1 font-mono text-[11px] tracking-wide uppercase text-foreground">
+          {entry?.lemma || lemma}
+          <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
+            · {t("freeDictionary")}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={cn(
+            "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium outline-hidden",
+            hasCard
+              ? "text-destructive hover:bg-destructive/10"
+              : "text-foreground hover:bg-accent",
+          )}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (hasCard) onDeleteCard();
+            else onCreateCard();
+          }}
+        >
+          {hasCard ? t("deleteCard") : t("createCard")}
+        </button>
+      </div>
 
       {loading && !entry ? <LookupSkeleton /> : null}
 
@@ -473,10 +498,8 @@ function WordTokenInner({
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const displayText =
-    maskFamiliar && !open && isFamiliarHighlight(highlight)
-      ? maskWordLetters(text)
-      : text;
+  const masking =
+    maskFamiliar && !open && isFamiliarHighlight(highlight);
   const [bootAnchor, setBootAnchor] = useState<ReturnType<
     typeof pointerAnchor
   > | null>(null);
@@ -488,10 +511,27 @@ function WordTokenInner({
   const dictReq = useRef(0);
 
   const tokenClass = cn(
-    "subtitle-word inline cursor-pointer rounded-[3px] px-[1px]",
+    "subtitle-word relative inline cursor-pointer rounded-[3px] px-[1px]",
     classFor(highlight),
     open && "is-menu-open",
     className,
+  );
+
+  /** Invisible real word keeps width stable; dots are clipped to that box. */
+  const tokenLabel = masking ? (
+    <>
+      <span className="invisible" aria-hidden="true">
+        {text}
+      </span>
+      <span
+        className="absolute inset-x-0 top-0 overflow-hidden whitespace-nowrap"
+        aria-hidden="true"
+      >
+        {maskWordLetters(text)}
+      </span>
+    </>
+  ) : (
+    text
   );
 
   const applyDictEntry = (entry: DictCacheEntry) => {
@@ -581,6 +621,7 @@ function WordTokenInner({
     return (
       <span
         className={tokenClass}
+        aria-label={masking ? text : undefined}
         {...interactiveProps}
         onClick={openAtPointer}
         onDoubleClick={stopRowClick}
@@ -592,7 +633,7 @@ function WordTokenInner({
         }}
         onContextMenu={openAtPointer}
       >
-        {displayText}
+        {tokenLabel}
       </span>
     );
   }
@@ -621,6 +662,7 @@ function WordTokenInner({
       <ContextMenuTrigger
         render={<span />}
         className={tokenClass}
+        aria-label={masking ? text : undefined}
         {...interactiveProps}
         onClick={openAtPointer}
         onDoubleClick={stopRowClick}
@@ -632,7 +674,7 @@ function WordTokenInner({
           if (!open) releaseHold();
         }}
       >
-        {displayText}
+        {tokenLabel}
       </ContextMenuTrigger>
       <ContextMenuContent
         // Remount on view change so lookup opens at full width with the
@@ -651,6 +693,9 @@ function WordTokenInner({
             entry={dictEntry}
             loading={dictLoading}
             error={dictError}
+            hasCard={Boolean(info?.anki_note_id)}
+            onCreateCard={actions.onCreateCard}
+            onDeleteCard={actions.onDeleteCard}
             onBack={() => {
               dictReq.current += 1;
               setView("menu");
