@@ -65,7 +65,7 @@ type Props = {
   /** Pause video while hovering / menu open (overlay only). */
   pauseOnHover?: boolean;
   /**
-   * Overlay listen mode: replace letters of familiar words with ·.
+   * Overlay hide/listen mode: · for known / auto-familiar / ignored / no-CEFR.
    * Parent clears this while the cue strip is hovered.
    */
   maskFamiliar?: boolean;
@@ -498,8 +498,10 @@ function WordTokenInner({
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
 
+  // Only mask once lookup is known — missing info defaults to neutral and
+  // would otherwise hide every word until /api/words/lookup returns.
   const masking =
-    maskFamiliar && !open && isFamiliarHighlight(highlight);
+    maskFamiliar && !open && !!info && isFamiliarHighlight(highlight);
   const [bootAnchor, setBootAnchor] = useState<ReturnType<
     typeof pointerAnchor
   > | null>(null);

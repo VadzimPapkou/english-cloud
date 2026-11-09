@@ -1,14 +1,19 @@
 import type { WordHighlight } from "./types";
 
-/** Statuses treated as "already known" for listen-mask on the video overlay. */
-const FAMILIAR: ReadonlySet<WordHighlight> = new Set([
+/**
+ * Highlights letter-masked in overlay hide/listen mode:
+ * known / auto-familiar / ignored, plus neutral (no CEFR).
+ * Unknown + learning stay visible.
+ */
+const MASK_IN_HIDE: ReadonlySet<WordHighlight> = new Set([
   "known",
   "auto-familiar",
   "ignored",
+  "neutral",
 ]);
 
 export function isFamiliarHighlight(highlight: WordHighlight): boolean {
-  return FAMILIAR.has(highlight);
+  return MASK_IN_HIDE.has(highlight);
 }
 
 /**

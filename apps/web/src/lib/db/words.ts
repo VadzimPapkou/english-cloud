@@ -33,7 +33,10 @@ export async function lookupLemmas(
     if (uw?.status === "ignored") highlight = "ignored";
     else if (uw?.status === "learning") highlight = "learning";
     else if (uw?.status === "known") highlight = "known";
-    else if (word && isAtOrBelowBase(word.cefr, user.base_level as CefrLevel)) {
+    else if (!word?.cefr) {
+      // No CEFR — don't treat as unknown; show plain (white on overlay).
+      highlight = "neutral";
+    } else if (isAtOrBelowBase(word.cefr, user.base_level as CefrLevel)) {
       highlight = "auto-familiar";
     } else {
       highlight = "unknown";
@@ -67,7 +70,7 @@ export async function setWordStatus(
   );
 }
 
-/** Remove user status so highlight falls back to unknown / auto-familiar. */
+/** Remove user status so highlight falls back to unknown / auto-familiar / neutral. */
 export async function clearWordStatus(userId: number, lemma: string) {
   await getPool().query(
     `DELETE FROM user_words WHERE user_id = $1 AND lemma = $2`,

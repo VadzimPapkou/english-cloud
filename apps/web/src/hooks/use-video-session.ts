@@ -29,7 +29,7 @@ function emptyLookup(lemma: string): LookupResult {
     anki_note_id: null,
     anki_interval: null,
     status: null,
-    highlight: "unknown",
+    highlight: "neutral",
   };
 }
 
@@ -138,7 +138,8 @@ export function useVideoSession() {
             [lemma]: {
               ...cur,
               status: null,
-              highlight: "unknown",
+              // No prior snapshot: without cefr stay neutral (not unknown).
+              highlight: cur.cefr ? "unknown" : "neutral",
             },
           };
         });
@@ -304,7 +305,7 @@ export function useVideoSession() {
       onDeleteCard: async () => {
         const previous = lookupRef.current[lemma];
         const noteId = previous?.anki_note_id ?? null;
-        applyLocalStatus(lemma, null, "unknown", {
+        applyLocalStatus(lemma, null, previous?.cefr ? "unknown" : "neutral", {
           anki_note_id: null,
           anki_interval: null,
         });
@@ -401,7 +402,7 @@ export function useVideoSession() {
           });
           await postStatus(lemma, "learning");
         } else {
-          applyLocalStatus(lemma, null, "unknown", {
+          applyLocalStatus(lemma, null, previous?.cefr ? "unknown" : "neutral", {
             anki_note_id: null,
             anki_interval: null,
           });
