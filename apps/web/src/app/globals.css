@@ -527,6 +527,11 @@ html.is-scrolling::-webkit-scrollbar-thumb:hover {
   color: #e0f2fe;
 }
 
+/* Hide mode: learning stays dotted but keeps a clear sky tint on the dots. */
+.subtitle-cue .hl-learning.is-masked {
+  color: var(--hl-learning);
+}
+
 /* Focus mode: non-target statuses stay plain on the dark cue strip */
 .subtitle-cue .hl-plain {
   color: inherit;

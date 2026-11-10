@@ -74,7 +74,7 @@ type Props = {
   /** Pause video while hovering / menu open (overlay only). */
   pauseOnHover?: boolean;
   /**
-   * Overlay hide/listen mode: · for known / auto-familiar / ignored / no-CEFR.
+   * Overlay hide/listen mode: · for everything except unknown.
    * Parent clears this while the cue strip is hovered.
    */
   maskFamiliar?: boolean;
@@ -501,6 +501,7 @@ function WordTokenInner({
   const tokenClass = cn(
     "subtitle-word relative inline cursor-pointer rounded-[3px] px-[1px]",
     classFor(highlight),
+    masking && "is-masked",
     open && "is-menu-open",
     className,
   );

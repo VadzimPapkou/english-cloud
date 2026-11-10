@@ -425,7 +425,9 @@ function PlayerPageHotkeys({
       void store.play();
     };
 
-    const markFirstUnknown = (status: "known" | "ignored") => {
+    const withFirstUnknown = (
+      run: (actions: WordActions) => void,
+    ): boolean => {
       const list = cuesRef.current;
       if (list.length === 0) return false;
       // Same “current cue” as A/S/D / transcript highlight (last started).
@@ -434,9 +436,7 @@ function PlayerPageHotkeys({
       const cue = list[idx]!;
       const lemma = findFirstUnknownLemma(cue.text, lookupRef.current);
       if (!lemma) return false;
-      const actions = makeActionsRef.current(lemma, cue);
-      if (status === "known") actions.onMarkKnown();
-      else actions.onIgnore();
+      run(makeActionsRef.current(lemma, cue));
       return true;
     };
 
@@ -509,13 +509,15 @@ function PlayerPageHotkeys({
         return;
       }
 
-      // K / I — first unknown word in the active cue → known / ignored.
-      if (code === "KeyK" || code === "KeyI") {
-        if (
-          markFirstUnknown(code === "KeyK" ? "known" : "ignored")
-        ) {
-          e.preventDefault();
-        }
+      // K / I / L — first unknown in the active cue → known / ignored / create card.
+      if (code === "KeyK" || code === "KeyI" || code === "KeyL") {
+        const ok =
+          code === "KeyL"
+            ? withFirstUnknown((a) => a.onCreateCard())
+            : withFirstUnknown((a) =>
+                code === "KeyK" ? a.onMarkKnown() : a.onIgnore(),
+              );
+        if (ok) e.preventDefault();
         return;
       }
 

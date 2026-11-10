@@ -2,14 +2,14 @@ import type { WordHighlight } from "./types";
 
 /**
  * Highlights letter-masked in overlay hide/listen mode:
- * known / auto-familiar / ignored, plus neutral (no CEFR).
- * Unknown + learning stay visible.
+ * everything except unknown. Learning is masked too but keeps hl-learning color.
  */
 const MASK_IN_HIDE: ReadonlySet<WordHighlight> = new Set([
   "known",
   "auto-familiar",
   "ignored",
   "neutral",
+  "learning",
 ]);
 
 export function isFamiliarHighlight(highlight: WordHighlight): boolean {
