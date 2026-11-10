@@ -147,6 +147,26 @@ export async function translateToRussian(
 }
 
 /**
+ * Keep dictionary RU glosses when present; otherwise translate the lemma
+ * via browser Google Translate (dict-chrome-ex) / MyMemory.
+ */
+export async function ensureLemmaTranslationsRu(
+  lemma: string,
+  translations: readonly string[],
+): Promise<string[]> {
+  const cleaned = translations.map((t) => t.trim()).filter(Boolean);
+  if (cleaned.length) return cleaned;
+
+  const word = cleanText(lemma);
+  if (!word) return [];
+
+  const result = await translateToRussian(word);
+  if (!result.ok) return [];
+  const gloss = result.translation.trim();
+  return gloss ? [gloss] : [];
+}
+
+/**
  * Translate many lines (preserves order). Chunks Google requests;
  * falls back per-line to MyMemory when a chunk fails.
  */

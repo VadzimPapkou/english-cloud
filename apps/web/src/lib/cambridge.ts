@@ -13,6 +13,7 @@ import {
   memoryCacheKey,
   memoryCacheSet,
 } from "@/lib/dict-memory-cache";
+import { senseDisplay } from "@/lib/sense-format";
 import type { CambridgeLookup, CambridgeSense } from "@/lib/types";
 
 const CAMBRIDGE_ORIGIN = "https://dictionary.cambridge.org";
@@ -242,54 +243,64 @@ export function formatDefinitions(
   maxExamplesEach = 2,
 ): string {
   if (!senses.length) return "";
+  // Match FreeDictionary lookup: POS groups → tags above gloss → numbered
+  // gloss → tree-stem examples (same elements as DefinitionList in word-token).
   const groups: {
     tag: string;
     defs: Array<{
       labels: Array<{ kind: string; text: string }>;
       text: string;
+      crossRef: boolean;
       examples: string[];
     }>;
   }[] = [];
   for (const s of senses) {
     const tag = posLabel(s.pos);
-    const text = s.definition.trim();
+    if (!s.definition.trim()) continue;
+    const { labels, text, crossRef } = senseDisplay(s);
     if (!text) continue;
-    const labels =
-      s.labels?.length
-        ? s.labels
-        : s.domain?.trim()
-          ? [{ kind: "domain", text: s.domain.trim() }]
-          : [];
     const examples = (s.examples || [])
       .map((eg) => eg.trim())
       .filter(Boolean)
       .slice(0, maxExamplesEach);
     const last = groups[groups.length - 1];
-    const item = { labels, text, examples };
+    const item = { labels, text, crossRef, examples };
     if (last && last.tag === tag) last.defs.push(item);
     else groups.push({ tag, defs: [item] });
   }
+  if (!groups.length) return "";
+
   const parts = ['<div class="sense-list">'];
   for (const { tag, defs } of groups) {
     parts.push('<div class="sense-group">');
     if (tag) parts.push(`<div class="pos-tag">${esc(tag)}</div>`);
-    parts.push("<ol>");
-    for (const d of defs) {
-      // Flat numbered list: Wiktionary subsenses stay in order but without
-      // indent — nesting + sequential 1,2,3 looked like a formatting bug.
-      // Tags after the gloss: "To give a name to. (ditransitive, …)"
+    parts.push('<ol class="sense-ol">');
+    defs.forEach((d, i) => {
+      const n = i + 1;
       const tagsHtml = d.labels.length
-        ? ` <span class="sense-tags">(${d.labels
-            .map((l) => esc(l.text))
-            .join(", ")})</span>`
+        ? `<div class="sense-tags">${d.labels
+            .map((l, li) => {
+              const sep =
+                li > 0 ? '<span class="sense-tag-sep"> · </span>' : "";
+              return `${sep}<span class="sense-tag">${esc(l.text)}</span>`;
+            })
+            .join("")}</div>`
         : "";
+      const glossClass = d.crossRef
+        ? "sense-gloss sense-gloss--xref"
+        : "sense-gloss";
       const examplesHtml = d.examples.length
         ? `<ul class="sense-examples">${d.examples
-            .map((eg) => `<li>${esc(eg)}</li>`)
+            .map((eg, ei) => {
+              const last = ei === d.examples.length - 1;
+              return `<li${last ? ' class="is-last"' : ""}><span class="ex-stem" aria-hidden="true"></span><span class="ex-branch" aria-hidden="true"></span><p class="ex-text">${esc(eg)}</p></li>`;
+            })
             .join("")}</ul>`
         : "";
-      parts.push(`<li>${esc(d.text)}${tagsHtml}${examplesHtml}</li>`);
-    }
+      parts.push(
+        `<li>${tagsHtml}<p class="${glossClass}"><span class="sense-num">${n}.</span>${esc(d.text)}</p>${examplesHtml}</li>`,
+      );
+    });
     parts.push("</ol>", "</div>");
   }
   parts.push("</div>");

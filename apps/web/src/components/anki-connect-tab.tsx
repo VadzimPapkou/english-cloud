@@ -20,6 +20,7 @@ import {
   isDictionarySource,
   type DictionarySource,
 } from "@/lib/dictionary-source";
+import { setDictSourceClient } from "@/lib/dict-source-client";
 import { cn } from "@/lib/utils";
 
 function buildAnkiConnectConfig(origin: string) {
@@ -77,6 +78,7 @@ export function AnkiConnectTab() {
         setDeck(nextDeck);
         if (isDictionarySource(data.dictionarySource)) {
           setDictionarySource(data.dictionarySource);
+          setDictSourceClient(data.dictionarySource, { bumpRev: false });
         }
       } catch {
         if (!cancelled) setDeck(ankiDeck());
@@ -116,6 +118,7 @@ export function AnkiConnectTab() {
       setDeck(nextDeck);
       if (isDictionarySource(data.dictionarySource)) {
         setDictionarySource(data.dictionarySource);
+        setDictSourceClient(data.dictionarySource);
       }
       if (patch.deck !== undefined && online) {
         const ensured = await ensureAnkiModel(nextDeck);
@@ -204,6 +207,7 @@ export function AnkiConnectTab() {
               [
                 "freedictionary",
                 "cambridge",
+                "wordnet",
               ] as const satisfies readonly DictionarySource[]
             ).map((source) => {
               const selected = dictionarySource === source;
@@ -214,7 +218,7 @@ export function AnkiConnectTab() {
                   disabled={loadingSettings || saving}
                   onClick={() => {
                     if (selected) return;
-                    setDictionarySource(source);
+                    // Only update after save — lookup reads source from DB.
                     void saveSettings({ dictionarySource: source });
                   }}
                   className={cn(

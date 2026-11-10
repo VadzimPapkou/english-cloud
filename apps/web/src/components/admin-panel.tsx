@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Database, Loader2, RefreshCw, Workflow } from "lucide-react";
+import { BookOpen, Database, Loader2, RefreshCw, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
 type SeedStatus = {
   words: number;
+  canSeed: boolean;
+};
+
+type WordnetStatus = {
+  synsets: number;
+  entries: number;
+  senses: number;
   canSeed: boolean;
 };
 
@@ -31,6 +38,10 @@ async function readJson(res: Response) {
       skipped?: string[] | string | null;
       pending?: string[];
       applied?: string[];
+      synsets?: number;
+      entries?: number;
+      senses?: number;
+      hint?: string;
     };
   } catch {
     return null;
@@ -40,19 +51,23 @@ async function readJson(res: Response) {
 export function AdminPanel({ canSeed }: { canSeed: boolean }) {
   const t = useTranslations("admin");
   const [status, setStatus] = useState<SeedStatus | null>(null);
+  const [wordnet, setWordnet] = useState<WordnetStatus | null>(null);
   const [migrate, setMigrate] = useState<MigrateStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [seedingWordnet, setSeedingWordnet] = useState(false);
   const [migrating, setMigrating] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoadingStatus(true);
     try {
-      const [seedRes, migrateRes] = await Promise.all([
+      const [seedRes, wordnetRes, migrateRes] = await Promise.all([
         fetch("/api/admin/seed-words"),
+        fetch("/api/admin/seed-wordnet"),
         fetch("/api/admin/migrate"),
       ]);
       const seedData = await readJson(seedRes);
+      const wordnetData = await readJson(wordnetRes);
       const migrateData = await readJson(migrateRes);
 
       if (!seedRes.ok || !seedData?.ok) {
@@ -61,6 +76,19 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
         setStatus({
           words: seedData.words ?? 0,
           canSeed: seedData.canSeed ?? canSeed,
+        });
+      }
+
+      if (!wordnetRes.ok || !wordnetData?.ok) {
+        toast.error(
+          wordnetData?.error || `wordnet status failed (${wordnetRes.status})`,
+        );
+      } else {
+        setWordnet({
+          synsets: wordnetData.synsets ?? 0,
+          entries: wordnetData.entries ?? 0,
+          senses: wordnetData.senses ?? 0,
+          canSeed: wordnetData.canSeed ?? canSeed,
         });
       }
 
@@ -143,10 +171,41 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
     }
   }
 
+  async function runWordnetSeed(replace: boolean) {
+    if (seedingWordnet) return;
+    setSeedingWordnet(true);
+    try {
+      const res = await fetch("/api/admin/seed-wordnet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ replace }),
+      });
+      const data = await readJson(res);
+      if (!res.ok || !data?.ok) {
+        toast.error(data?.error || `wordnet seed failed (${res.status})`);
+        return;
+      }
+      if (data.seeded) {
+        toast.success(t("wordnetSeeded", { entries: data.entries ?? 0 }));
+      } else {
+        toast.message(
+          typeof data.skipped === "string" ? data.skipped : t("seedSkipped"),
+        );
+      }
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSeedingWordnet(false);
+    }
+  }
+
   const words = status?.words;
-  const seedEnabled = (status?.canSeed ?? canSeed) && !seeding && !migrating;
+  const seedEnabled = (status?.canSeed ?? canSeed) && !seeding && !migrating && !seedingWordnet;
+  const wordnetEnabled =
+    (wordnet?.canSeed ?? canSeed) && !seeding && !migrating && !seedingWordnet;
   const pending = migrate?.pending ?? [];
-  const busy = loadingStatus || seeding || migrating;
+  const busy = loadingStatus || seeding || seedingWordnet || migrating;
 
   return (
     <div className="mt-4 flex flex-col gap-6">
@@ -236,6 +295,53 @@ export function AdminPanel({ canSeed }: { canSeed: boolean }) {
                   return;
                 }
                 void runSeed(true);
+              }}
+            >
+              {t("replaceAll")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl bg-secondary/60 p-5">
+        <div className="flex flex-col gap-1">
+          <Label>{t("wordnet")}</Label>
+        </div>
+
+        <p className="text-sm tabular-nums text-foreground">
+          {loadingStatus && wordnet === null
+            ? t("counting")
+            : t("wordnetCount", {
+                entries: wordnet?.entries ?? 0,
+                synsets: wordnet?.synsets ?? 0,
+              })}
+        </p>
+
+        {canSeed || wordnet?.canSeed ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              className="rounded-full"
+              disabled={!wordnetEnabled}
+              onClick={() => void runWordnetSeed(false)}
+            >
+              {seedingWordnet ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <BookOpen className="size-4" />
+              )}
+              {seedingWordnet ? t("seedingWordnet") : t("seedWordnet")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-full"
+              disabled={!wordnetEnabled}
+              onClick={() => {
+                if (!window.confirm(t("replaceWordnetConfirm"))) {
+                  return;
+                }
+                void runWordnetSeed(true);
               }}
             >
               {t("replaceAll")}

@@ -105,7 +105,7 @@
     "back": "Back",
     "showRussian": "Show Russian translation",
     "playPronunciation": "Play pronunciation",
-    "lookupFailed": "FreeDictionary lookup failed"
+    "lookupFailed": "Dictionary lookup failed"
   },
   "player": {
     "focusUnknown": "Focus unknown",
@@ -208,7 +208,7 @@
     "version": "Version {version}",
     "queue": "Queue: {count}",
     "deck": "Deck",
-    "dictionary": "Dictionary for new cards",
+    "dictionary": "Dictionary for lookup & cards",
     "save": "Save",
     "saving": "Saving…",
     "saved": "Anki settings saved",
@@ -235,14 +235,20 @@
     "checking": "Checking migrations…",
     "upToDate": "Schema already up to date",
     "appliedToast": "Applied {count}: {files}",
-    "vocabulary": "Vocabulary",
+    "vocabulary": "Vocabulary (CEFR)",
     "wordCount": "{count} lemmas in words",
     "counting": "Counting…",
-    "seed": "Seed",
+    "seed": "Seed CEFR",
     "seeding": "Seeding…",
     "seedSkipped": "Seed skipped",
     "replaceAll": "Replace all",
     "replaceConfirm": "Replace all rows in words with the CSV? This cannot be undone.",
+    "wordnet": "Open English Wordnet",
+    "wordnetCount": "{entries} entries · {synsets} synsets",
+    "seedWordnet": "Seed Wordnet",
+    "seedingWordnet": "Seeding Wordnet…",
+    "wordnetSeeded": "Wordnet seeded: {entries} entries",
+    "replaceWordnetConfirm": "Replace all Wordnet tables from OEWN JSON? Takes ~1 min.",
     "refresh": "Refresh status"
   },
   "common": {

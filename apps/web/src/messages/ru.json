@@ -105,7 +105,7 @@
     "back": "Назад",
     "showRussian": "Показать русский перевод",
     "playPronunciation": "Произношение",
-    "lookupFailed": "не удалось найти в FreeDictionary"
+    "lookupFailed": "не удалось найти в словаре"
   },
   "player": {
     "focusUnknown": "Только новые",
@@ -208,7 +208,7 @@
     "version": "Версия {version}",
     "queue": "Очередь: {count}",
     "deck": "Колода",
-    "dictionary": "Словарь для новых карточек",
+    "dictionary": "Словарь для lookup и карточек",
     "save": "Сохранить",
     "saving": "Сохраняем…",
     "saved": "Настройки Anki сохранены",
@@ -235,14 +235,20 @@
     "checking": "Проверяем миграции…",
     "upToDate": "Схема уже актуальна",
     "appliedToast": "Применено {count}: {files}",
-    "vocabulary": "Словарь",
+    "vocabulary": "Словарь (CEFR)",
     "wordCount": "{count} лемм в words",
     "counting": "Считаем…",
-    "seed": "Сид",
+    "seed": "Сид CEFR",
     "seeding": "Сидим…",
     "seedSkipped": "Сид пропущен",
     "replaceAll": "Заменить всё",
     "replaceConfirm": "Заменить все строки в words из CSV? Это нельзя отменить.",
+    "wordnet": "Open English Wordnet",
+    "wordnetCount": "{entries} entries · {synsets} synsets",
+    "seedWordnet": "Сид Wordnet",
+    "seedingWordnet": "Сидим Wordnet…",
+    "wordnetSeeded": "Wordnet: {entries} entries",
+    "replaceWordnetConfirm": "Перезалить таблицы Wordnet из OEWN JSON? Около минуты.",
     "refresh": "Обновить статус"
   },
   "common": {

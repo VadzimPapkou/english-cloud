@@ -159,37 +159,73 @@ const CSS = `
   background: #f5f5f4; border-color: #a8a29e; color: #292524;
 }
 .translation { margin-top: 0.5rem; font-weight: 500; }
-.sense-list { margin: 0; }
-.sense-group + .sense-group { margin-top: 0.85rem; }
-.pos-tag {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.8rem; font-style: normal; font-weight: 700;
-  color: #78716c; margin: 0 0 0.35rem;
+
+/* Definitions — mirror FreeDictionary lookup (DefinitionList / SenseTags / SenseExamples) */
+.sense-list {
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  display: flex; flex-direction: column; gap: 0.875rem; margin: 0;
 }
-.sense-list ol { margin: 0; padding-left: 1.35rem; }
-.sense-list li { margin: 0.4rem 0; }
-.sense-list li + li { margin-top: 0.55rem; }
+.sense-group + .sense-group { padding-top: 0.25rem; }
+.pos-tag {
+  font-size: 13px; font-style: normal; font-weight: 600;
+  color: #78716c; margin: 0 0 0.375rem;
+}
+.sense-ol {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 0.625rem;
+}
+.sense-ol > li { margin: 0; min-width: 0; }
 .sense-tags {
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.85em; font-style: italic; text-transform: lowercase;
+  margin: 0 0 0.125rem; max-width: 100%;
+  overflow-x: auto; white-space: nowrap;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.sense-tags::-webkit-scrollbar { display: none; }
+.sense-tag {
+  font-size: 11px; letter-spacing: 0.025em; text-transform: lowercase;
+  color: rgba(120, 113, 108, 0.9);
+}
+.sense-tag-sep { font-size: 11px; color: rgba(120, 113, 108, 0.4); }
+.sense-gloss {
+  margin: 0; font-size: 14.5px; line-height: 1.375; color: #1c1917;
+}
+.sense-gloss--xref { color: #78716c; font-style: italic; }
+.sense-num {
+  margin-right: 0.375rem; font-weight: 500; font-variant-numeric: tabular-nums;
   color: #78716c;
 }
 .sense-examples {
-  list-style: disc; margin: 0.35rem 0 0; padding-left: 1.25rem;
+  position: relative; list-style: none;
+  margin: 0.25rem 0 0 0.55rem; padding: 0;
 }
-.sense-examples li {
-  margin: 0.2rem 0; font-size: 0.88em; line-height: 1.35; color: #57534e;
+.sense-examples > li {
+  position: relative; margin: 0; padding: 3px 0 3px 0.875rem;
 }
-/* Legacy chip markup from older notes — flatten to the same quiet style. */
+.sense-examples .ex-stem {
+  position: absolute; top: 0; left: 0; bottom: 0; width: 1px;
+  background: rgba(28, 25, 23, 0.25);
+}
+.sense-examples > li.is-last .ex-stem { bottom: auto; height: 0.78em; }
+.sense-examples .ex-branch {
+  position: absolute; top: 0.78em; left: 0; height: 1px; width: 0.75rem;
+  background: rgba(28, 25, 23, 0.25);
+}
+.sense-examples .ex-text {
+  margin: 0; font-size: 13.5px; line-height: 1.375; color: #78716c;
+}
+/* Legacy chip / paren-tag markup from older notes */
 .sense-label,
 .sense-label-domain, .sense-label-grammar,
 .sense-label-register, .sense-label-qualifier {
   display: inline; font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.7rem; font-weight: 400; font-style: normal;
-  letter-spacing: 0.04em; text-transform: lowercase;
-  color: #a8a29e; background: transparent; border: 0; border-radius: 0;
-  padding: 0; margin: 0;
+  font-size: 11px; font-weight: 400; font-style: normal;
+  letter-spacing: 0.025em; text-transform: lowercase;
+  color: rgba(120, 113, 108, 0.9); background: transparent; border: 0;
+  border-radius: 0; padding: 0; margin: 0;
 }
+.sense-list ol:not(.sense-ol) { margin: 0; padding-left: 1.35rem; }
+.sense-list ol:not(.sense-ol) > li { margin: 0.4rem 0; }
+
 .nightMode .card, .night_mode .card { color: #f5f5f4; background: #1c1917; }
 .nightMode .context-text, .night_mode .context-text { color: #fff; }
 .nightMode .context-back .context-text,
@@ -206,14 +242,22 @@ const CSS = `
   background: #44403c; color: #fafaf9; border-color: #a8a29e;
 }
 .nightMode .pos-tag, .night_mode .pos-tag { color: #a8a29e; }
-.nightMode .sense-tags, .night_mode .sense-tags { color: #a8a29e; }
-.nightMode .sense-examples li, .night_mode .sense-examples li { color: #a8a29e; }
+.nightMode .sense-tag, .night_mode .sense-tag { color: rgba(168, 162, 158, 0.9); }
+.nightMode .sense-tag-sep, .night_mode .sense-tag-sep { color: rgba(168, 162, 158, 0.4); }
+.nightMode .sense-gloss, .night_mode .sense-gloss { color: #f5f5f4; }
+.nightMode .sense-gloss--xref, .night_mode .sense-gloss--xref { color: #a8a29e; }
+.nightMode .sense-num, .night_mode .sense-num { color: #a8a29e; }
+.nightMode .sense-examples .ex-stem, .night_mode .sense-examples .ex-stem,
+.nightMode .sense-examples .ex-branch, .night_mode .sense-examples .ex-branch {
+  background: rgba(245, 245, 244, 0.25);
+}
+.nightMode .sense-examples .ex-text, .night_mode .sense-examples .ex-text { color: #a8a29e; }
 .nightMode .sense-label, .night_mode .sense-label,
 .nightMode .sense-label-domain, .night_mode .sense-label-domain,
 .nightMode .sense-label-grammar, .night_mode .sense-label-grammar,
 .nightMode .sense-label-register, .night_mode .sense-label-register,
 .nightMode .sense-label-qualifier, .night_mode .sense-label-qualifier {
-  color: #78716c; background: transparent; border: 0;
+  color: #a8a29e; background: transparent; border: 0;
 }
 `.trim();
 

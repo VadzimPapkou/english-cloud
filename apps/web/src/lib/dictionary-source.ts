@@ -1,4 +1,8 @@
-export const DICTIONARY_SOURCES = ["cambridge", "freedictionary"] as const;
+export const DICTIONARY_SOURCES = [
+  "cambridge",
+  "freedictionary",
+  "wordnet",
+] as const;
 
 export type DictionarySource = (typeof DICTIONARY_SOURCES)[number];
 
@@ -17,5 +21,7 @@ export function dictionarySourceLabel(source: DictionarySource): string {
       return "Cambridge Dictionary";
     case "freedictionary":
       return "FreeDictionary";
+    case "wordnet":
+      return "Open English Wordnet";
   }
 }

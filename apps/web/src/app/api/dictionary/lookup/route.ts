@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/auth";
-import { lookupFreeDictionary } from "@/lib/freedictionary";
+import { resolveDictionarySource } from "@/lib/db/users";
+import { lookupDictionary } from "@/lib/dictionary-lookup";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -17,14 +18,19 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await lookupFreeDictionary(lemma, {
+  const preferred = resolveDictionarySource(user);
+  const result = await lookupDictionary(lemma, preferred, {
+    includeAudio: false,
     ignoredTags: user.fd_ignored_tags,
   });
+
   if (!result.ok) {
     return NextResponse.json(
-      { ok: false, error: result.error },
+      { ok: false, error: result.error, source: result.source },
       { status: 502 },
     );
   }
+  // `source` on the payload is the dictionary that actually returned data
+  // (FreeDictionary when Cambridge/Wordnet had no entry).
   return NextResponse.json(result.data);
 }

@@ -7,6 +7,9 @@ dist/
 *.pyc
 data/uploads/*
 !data/uploads/.gitkeep
+data/wordnet/*
+!data/wordnet/.gitkeep
+!data/wordnet/SOURCES.txt
 tmp/anime-cache/
 .DS_Store
 *.tsbuildinfo

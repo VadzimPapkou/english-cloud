@@ -36,6 +36,15 @@ import {
 } from "@/lib/mask-familiar";
 import { statusBadgeClass } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
+import {
+  dictionarySourceLabel,
+  isDictionarySource,
+} from "@/lib/dictionary-source";
+import {
+  peekDictSource,
+  resolveDictSourceClient,
+  subscribeDictSource,
+} from "@/lib/dict-source-client";
 import type {
   DictionaryLookup,
   DictionarySense,
@@ -75,64 +84,32 @@ type Props = {
 
 type MenuView = "menu" | "lookup";
 
-type DictCacheEntry =
+type DictLookupResult =
   | { ok: true; data: DictionaryLookup }
   | { ok: false; error: string };
 
-const dictCache = new Map<string, Extract<DictCacheEntry, { ok: true }>>();
-const dictInflight = new Map<string, Promise<DictCacheEntry>>();
-
-/** Bump when lookup payload/UI shape changes so in-tab cache does not stick. */
-const DICT_CACHE_VERSION = 5;
-
-function fdIgnoredTagsRev(): string {
+async function loadDictionary(lemma: string): Promise<DictLookupResult> {
   try {
-    return localStorage.getItem("fd-ignored-tags-rev") || "0";
-  } catch {
-    return "0";
-  }
-}
-
-function dictKey(lemma: string) {
-  return `v${DICT_CACHE_VERSION}:${fdIgnoredTagsRev()}:${lemma.trim().toLowerCase()}`;
-}
-
-function loadFreeDictionary(lemma: string): Promise<DictCacheEntry> {
-  const key = dictKey(lemma);
-  const hit = dictCache.get(key);
-  if (hit) return Promise.resolve(hit);
-
-  const pending = dictInflight.get(key);
-  if (pending) return pending;
-
-  const req = fetch("/api/dictionary/lookup", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ lemma }),
-    signal: AbortSignal.timeout(20_000),
-  })
-    .then(async (res) => {
-      const data = await res.json();
-      if (!data?.ok) {
-        return {
-          ok: false as const,
-          error: String(data?.error || "FreeDictionary lookup failed"),
-        };
-      }
-      const entry = { ok: true as const, data: data as DictionaryLookup };
-      dictCache.set(key, entry);
-      return entry;
-    })
-    .catch((e) => ({
-      ok: false as const,
-      error: e instanceof Error ? e.message : String(e),
-    }))
-    .finally(() => {
-      dictInflight.delete(key);
+    const res = await fetch("/api/dictionary/lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lemma }),
+      signal: AbortSignal.timeout(20_000),
     });
-
-  dictInflight.set(key, req);
-  return req;
+    const data = await res.json();
+    if (!data?.ok) {
+      return {
+        ok: false,
+        error: String(data?.error || "Dictionary lookup failed"),
+      };
+    }
+    return { ok: true, data: data as DictionaryLookup };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
 }
 
 function pointerAnchor(x: number, y: number) {
@@ -309,7 +286,7 @@ function LookupSkeleton() {
   );
 }
 
-function FreeDictionaryPanel({
+function DictionaryPanel({
   lemma,
   entry,
   loading,
@@ -345,6 +322,9 @@ function FreeDictionaryPanel({
   }, []);
 
   const hasAudio = Boolean(entry?.audio_us_base64 || entry?.audio_us_url);
+  const sourceLabel = dictionarySourceLabel(
+    isDictionarySource(entry?.source) ? entry.source : peekDictSource(),
+  );
 
   const playUs = () => {
     if (!entry?.audio_us_base64 && !entry?.audio_us_url) return;
@@ -358,7 +338,10 @@ function FreeDictionaryPanel({
   };
 
   const errorText =
-    error === "FreeDictionary lookup failed" ? t("lookupFailed") : error;
+    error === "Dictionary lookup failed" ||
+    error === "FreeDictionary lookup failed"
+      ? t("lookupFailed")
+      : error;
 
   return (
     <ContextMenuGroup>
@@ -371,7 +354,7 @@ function FreeDictionaryPanel({
         <div className="min-w-0 flex-1 font-mono text-[11px] tracking-wide uppercase text-foreground">
           {entry?.lemma || lemma}
           <span className="ml-1.5 text-muted-foreground normal-case tracking-normal">
-            · {t("freeDictionary")}
+            · {sourceLabel}
           </span>
         </div>
         <button
@@ -510,7 +493,10 @@ function WordTokenInner({
   const [dictEntry, setDictEntry] = useState<DictionaryLookup | null>(null);
   const [dictLoading, setDictLoading] = useState(false);
   const [dictError, setDictError] = useState<string | null>(null);
+  const [menuDictSource, setMenuDictSource] = useState(peekDictSource);
   const dictReq = useRef(0);
+
+  useEffect(() => subscribeDictSource(setMenuDictSource), []);
 
   const tokenClass = cn(
     "subtitle-word relative inline cursor-pointer rounded-[3px] px-[1px]",
@@ -536,7 +522,7 @@ function WordTokenInner({
     text
   );
 
-  const applyDictEntry = (entry: DictCacheEntry) => {
+  const applyDictEntry = (entry: DictLookupResult) => {
     if (entry.ok) {
       setDictEntry(entry.data);
       setDictError(null);
@@ -549,20 +535,11 @@ function WordTokenInner({
   };
 
   const ensureLookup = () => {
-    const key = dictKey(lemma);
-    const hit = dictCache.get(key);
-    if (hit) {
-      applyDictEntry(hit);
-      return;
-    }
-
     setDictLoading(true);
     setDictError(null);
-    if (!dictInflight.has(key)) {
-      dictReq.current += 1;
-    }
+    dictReq.current += 1;
     const reqId = dictReq.current;
-    void loadFreeDictionary(lemma).then((entry) => {
+    void loadDictionary(lemma).then((entry) => {
       if (reqId !== dictReq.current) return;
       applyDictEntry(entry);
     });
@@ -612,6 +589,7 @@ function WordTokenInner({
     setOpen(true);
     beginHold();
     prefetchClip();
+    void resolveDictSourceClient().then(setMenuDictSource);
   };
 
   // videojs tap gestures ignore [data-interactive] targets
@@ -690,7 +668,7 @@ function WordTokenInner({
         onPointerDown={stopRowClick}
       >
         {view === "lookup" ? (
-          <FreeDictionaryPanel
+          <DictionaryPanel
             lemma={lemma}
             entry={dictEntry}
             loading={dictLoading}
@@ -750,7 +728,7 @@ function WordTokenInner({
             <ContextMenuGroup>
               <ContextMenuLabel>{t("lookup")}</ContextMenuLabel>
               <ContextMenuItem closeOnClick={false} onClick={openLookup}>
-                {t("freeDictionary")}
+                {dictionarySourceLabel(menuDictSource)}
               </ContextMenuItem>
             </ContextMenuGroup>
 

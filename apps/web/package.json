@@ -9,6 +9,7 @@
     "lint": "eslint",
     "migrate": "tsx src/lib/db/migrate.ts",
     "seed:words": "tsx src/lib/db/seed-words.ts",
+    "seed:wordnet": "tsx src/lib/db/seed-wordnet.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

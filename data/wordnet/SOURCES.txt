@@ -1,0 +1,15 @@
+Open English Wordnet (OEWN) 2025 — JSON export
+  https://github.com/globalwordnet/english-wordnet
+  https://en-word.net/downloads
+
+Download (do not commit the zip / unzipped JSON):
+  curl -L -o data/wordnet/english-wordnet-2025-json.zip \
+    https://github.com/globalwordnet/english-wordnet/releases/download/2025-edition/english-wordnet-2025-json.zip
+
+Seed into Postgres:
+  cd apps/web && npm run seed:wordnet
+  # or: npm run seed:wordnet -- --zip ../../data/wordnet/english-wordnet-2025-json.zip
+  # or: npm run seed:wordnet -- --dir /path/to/unzipped
+
+License: CC-BY 4.0
+Edition used: 2025 (common nouns/verbs/adjectives/adverbs; not 2025+ Namenet).

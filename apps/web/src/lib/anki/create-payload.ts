@@ -17,8 +17,16 @@ import {
   fetchFreeDictionaryEntry,
   type FreeDictionaryEntry,
 } from "@/lib/freedictionary";
+import {
+  WordnetError,
+  fetchWordnetEntry,
+  type WordnetEntry,
+} from "@/lib/wordnet";
 import { composeContext } from "@/lib/anki/translation";
-import { translateToRussian } from "@/lib/translate";
+import {
+  ensureLemmaTranslationsRu,
+  translateToRussian,
+} from "@/lib/translate";
 
 export type CardMediaFile = {
   filename: string;
@@ -56,10 +64,21 @@ export type CardPayloadTimings = {
   total_ms: number;
 };
 
-type DictEntry = CambridgeEntry | FreeDictionaryEntry;
+type DictEntry = CambridgeEntry | FreeDictionaryEntry | WordnetEntry;
 
 function ankiModelName() {
   return process.env.ANKI_MODEL_NAME || "English Vocab Enrich";
+}
+
+function mediaPrefix(source: DictionarySource): string {
+  switch (source) {
+    case "cambridge":
+      return "cambridge_us";
+    case "wordnet":
+      return "wn";
+    default:
+      return "fd";
+  }
 }
 
 function safeMediaName(lemma: string, source: DictionarySource) {
@@ -69,8 +88,7 @@ function safeMediaName(lemma: string, source: DictionarySource) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_|_$/g, "") || "word";
-  const prefix = source === "cambridge" ? "cambridge_us" : "fd";
-  return `${prefix}_${slug}.mp3`;
+  return `${mediaPrefix(source)}_${slug}.mp3`;
 }
 
 function safeContextName(lemma: string, ext: string) {
@@ -88,9 +106,26 @@ async function fetchEntry(
   lemma: string,
   source: DictionarySource,
   ignoredTags?: readonly string[],
-): Promise<DictEntry> {
-  if (source === "cambridge") return fetchCambridgeEntry(lemma);
-  return fetchFreeDictionaryEntry(lemma, { ignoredTags });
+): Promise<{ entry: DictEntry; source: DictionarySource }> {
+  if (source === "freedictionary") {
+    return {
+      entry: await fetchFreeDictionaryEntry(lemma, { ignoredTags }),
+      source,
+    };
+  }
+
+  try {
+    if (source === "cambridge") {
+      return { entry: await fetchCambridgeEntry(lemma), source };
+    }
+    return { entry: await fetchWordnetEntry(lemma), source };
+  } catch {
+    // Preferred dict empty/unavailable → FreeDictionary.
+    return {
+      entry: await fetchFreeDictionaryEntry(lemma, { ignoredTags }),
+      source: "freedictionary",
+    };
+  }
 }
 
 export async function createCardPayload(opts: {
@@ -125,24 +160,28 @@ export async function createCardPayload(opts: {
     const lemma = opts.lemma.trim().toLowerCase();
     if (!lemma) throw new Error("lemma is required");
 
-    const dictionarySource = opts.dictionarySource;
+    const preferredSource = opts.dictionarySource;
     const enrichStart = performance.now();
     const dictStart = performance.now();
-    const entry = await fetchEntry(
+    const { entry, source: dictionarySource } = await fetchEntry(
       lemma,
-      dictionarySource,
+      preferredSource,
       opts.fdIgnoredTags,
     );
     timings.dict_ms = Math.round(performance.now() - dictStart);
 
     const definitions = formatDefinitions(entry.senses);
-    // FreeDictionary: examples live under each sense (like site lookup).
+    // FreeDictionary / Wordnet: examples live under each sense (like site lookup).
     // Cambridge: keep a separate corpus Examples block when present.
     const examples =
-      dictionarySource === "freedictionary"
-        ? ""
-        : formatExamples([], entry.corpus_examples);
-    const translation = formatTranslations(entry.translations_ru);
+      dictionarySource === "cambridge"
+        ? formatExamples([], entry.corpus_examples)
+        : "";
+    const translationsRu = await ensureLemmaTranslationsRu(
+      lemma,
+      entry.translations_ru,
+    );
+    const translation = formatTranslations(translationsRu);
     timings.enrich_ms = Math.round(performance.now() - enrichStart);
 
     const media: CardMediaFile[] = [];
@@ -200,8 +239,7 @@ export async function createCardPayload(opts: {
       Origin: "",
     };
 
-    const tagSource =
-      dictionarySource === "cambridge" ? "cambridge" : "freedictionary";
+    const tagSource = dictionarySource;
 
     timings.total_ms = Math.round(performance.now() - totalStart);
 
@@ -232,6 +270,7 @@ export async function createCardPayload(opts: {
     const error =
       e instanceof CambridgeError ||
       e instanceof FreeDictionaryError ||
+      e instanceof WordnetError ||
       e instanceof Error
         ? e.message
         : String(e);

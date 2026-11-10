@@ -4,6 +4,7 @@ import {
   isDictionarySource,
   type DictionarySource,
 } from "@/lib/dictionary-source";
+import { ensureSchemaMigrations } from "@/lib/db/ensure-schema";
 import {
   resolveAnkiDeck,
   resolveDictionarySource,
@@ -54,7 +55,8 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           ok: false,
-          error: "dictionarySource must be cambridge or freedictionary",
+          error:
+            "dictionarySource must be cambridge, freedictionary, or wordnet",
         },
         { status: 400 },
       );
@@ -70,6 +72,8 @@ export async function POST(req: Request) {
   }
 
   try {
+    // Widen anki_dictionary_source check (wordnet) before writing.
+    if (patch.dictionarySource) await ensureSchemaMigrations();
     const updated = await updateUserAnkiSettings(user.id, patch);
     if (!updated) {
       return NextResponse.json(

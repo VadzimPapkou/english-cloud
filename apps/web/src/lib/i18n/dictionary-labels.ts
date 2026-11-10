@@ -9,6 +9,9 @@ import type { AppLocale } from "@/i18n/config";
 const POS_ALIASES: Record<string, string> = {
   v: "verb",
   n: "noun",
+  a: "adjective",
+  s: "adjective",
+  r: "adverb",
   adj: "adjective",
   adv: "adverb",
   prep: "preposition",
