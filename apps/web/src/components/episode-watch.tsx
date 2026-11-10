@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { EpisodePlayer } from "@/components/episode-player";
 import { EpisodePlayerSkeleton } from "@/components/page-skeletons";
+import { useSeasonWatch } from "@/components/season-watch-context";
 import { VideoLoadingFrame } from "@/components/video-loading-frame";
 import { useVideoSession } from "@/hooks/use-video-session";
 import { cn } from "@/lib/utils";
@@ -37,7 +39,9 @@ type Props = {
 };
 
 export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
+  const router = useRouter();
   const t = useTranslations("player");
+  const season = useSeasonWatch();
   const {
     cues,
     lookup,
@@ -47,6 +51,22 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
     openFromSources,
     clearSession,
   } = useVideoSession();
+
+  const nextEpisodeNumber = useMemo(() => {
+    const list = season?.episodes;
+    if (!list?.length) return null;
+    const idx = list.findIndex((ep) => ep.number === episode);
+    if (idx < 0 || idx >= list.length - 1) return null;
+    return list[idx + 1]?.number ?? null;
+  }, [season?.episodes, episode]);
+
+  const goNextEpisode = useCallback(() => {
+    if (!nextEpisodeNumber) return;
+    router.push(
+      `/anime/${encodeURIComponent(seasonId)}/${encodeURIComponent(nextEpisodeNumber)}`,
+      { scroll: false },
+    );
+  }, [nextEpisodeNumber, router, seasonId]);
 
   const [phase, setPhase] = useState<
     "loading" | "subs" | "ready" | "error"
@@ -211,6 +231,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
             key={videoUrl}
             src={videoUrl}
             title={displayTitle ?? episodeTitle}
+            subtitleOffsetKey={title}
             cues={cues}
             lookup={lookup}
             makeActions={makeActions}
@@ -220,6 +241,7 @@ export function EpisodeWatch({ seasonId, episode, title, mode }: Props) {
             }
             revealed={mediaReady}
             onMediaReady={() => setMediaReady(true)}
+            onNextEpisode={nextEpisodeNumber ? goNextEpisode : undefined}
           />
         </div>
       ) : null}

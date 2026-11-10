@@ -125,6 +125,8 @@
     "offsetAria": "Subtitle offset in milliseconds",
     "offsetHint": "Positive delays captions",
     "offsetOff": "Off",
+    "nextEpisode": "Next",
+    "nextEpisodeAria": "Next episode",
     "goToCue": "Go to cue",
     "copy": "Copy",
     "copiedCue": "Copied cue",

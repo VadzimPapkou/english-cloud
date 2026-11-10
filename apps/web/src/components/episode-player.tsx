@@ -17,6 +17,7 @@ import {
   Asterisk,
   Captions,
   CaptionsOff,
+  ChevronRight,
   createLucideIcon,
 } from "lucide-react";
 
@@ -67,9 +68,17 @@ import { cn } from "@/lib/utils";
 
 type CueContext = Pick<VttCue, "index" | "text" | "startSec" | "endSec">;
 
+/** Show "Next" this many seconds before the end. */
+const NEXT_EPISODE_PROMPT_SEC = 60;
+
 type Props = {
   src: string;
   title?: string;
+  /**
+   * localStorage key for subtitle sync — anime / show title, not episode.
+   * Defaults to `title` (local uploads).
+   */
+  subtitleOffsetKey?: string;
   cues: VttCue[];
   lookup: Record<string, LookupResult>;
   makeActions: (lemma: string, cue: CueContext) => WordActions;
@@ -84,6 +93,8 @@ type Props = {
    * (e.g. `anime:slug:e1:sub` / `local:upload-id`).
    */
   resumeKey?: string;
+  /** When set, last-minute Next button + auto-advance on ended. */
+  onNextEpisode?: () => void;
 };
 
 function findActiveCueIndex(cues: VttCue[], t: number): number | null {
@@ -222,6 +233,67 @@ function MediaReadyController({
 }
 
 const RESUME_WRITE_MS = 4000;
+
+/**
+ * Last-minute Next button (bottom-right) + auto-advance when playback ends.
+ */
+function NextEpisodeController({ onNext }: { onNext: () => void }) {
+  const store = usePlayer();
+  const ended = usePlayer((s) => Boolean(s.ended));
+  const [show, setShow] = useState(false);
+  const advancedRef = useRef(false);
+  const onNextRef = useRef(onNext);
+  onNextRef.current = onNext;
+  const t = useTranslations("player");
+
+  useEffect(() => {
+    advancedRef.current = false;
+    setShow(false);
+  }, [onNext]);
+
+  useEffect(() => {
+    const tick = () => {
+      const duration = Number(store.duration ?? 0);
+      const current = Number(store.currentTime ?? 0);
+      if (!Number.isFinite(duration) || duration <= 0) {
+        setShow(false);
+        return;
+      }
+      const remaining = duration - current;
+      setShow(remaining <= NEXT_EPISODE_PROMPT_SEC);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [store]);
+
+  useEffect(() => {
+    if (!ended || advancedRef.current) return;
+    advancedRef.current = true;
+    onNextRef.current();
+  }, [ended]);
+
+  if (!show) return null;
+
+  return (
+    <button
+      type="button"
+      className="episode-next-episode-button"
+      aria-label={t("nextEpisodeAria")}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (advancedRef.current) return;
+        advancedRef.current = true;
+        onNext();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <span>{t("nextEpisode")}</span>
+      <ChevronRight className="size-4 shrink-0" aria-hidden />
+    </button>
+  );
+}
 
 /** Restore + persist per-episode playback position in the browser. */
 function PlaybackResumeController({ resumeKey }: { resumeKey?: string }) {
@@ -772,6 +844,7 @@ function CueSidebar({
 function EpisodePlayerInner({
   src,
   title,
+  subtitleOffsetKey,
   cues,
   lookup,
   makeActions,
@@ -779,15 +852,19 @@ function EpisodePlayerInner({
   onMediaReady,
   revealed = true,
   resumeKey,
+  onNextEpisode,
 }: Props) {
   const videoBoxRef = useRef<HTMLDivElement>(null);
   const [skinEl, setSkinEl] = useState<HTMLElement | null>(null);
   const [subtitlesOn, setSubtitlesOn] = useState(true);
   const { toggleMaskFamiliar } = useFamiliarMask();
   const { toggleOverlayRu } = useCueTranslations();
+  const offsetStorageKey = subtitleOffsetKey ?? title;
   const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<SubtitleOffsetMs>(
     () =>
-      typeof window === "undefined" ? 0 : readStoredSubtitleOffset(title),
+      typeof window === "undefined"
+        ? 0
+        : readStoredSubtitleOffset(offsetStorageKey),
   );
   const subtitleOffsetSec = subtitleOffsetMsToSec(subtitleOffsetMs);
   /** Shift cue clocks so overlay / transcript / hotkeys stay in sync with the offset. */
@@ -800,14 +877,14 @@ function EpisodePlayerInner({
     }));
   }, [cues, subtitleOffsetSec]);
 
-  // Timing is stored per title — reload when the episode / upload title changes.
+  // Timing is stored per anime / upload — reload when that key changes.
   useEffect(() => {
-    setSubtitleOffsetMs(readStoredSubtitleOffset(title));
-  }, [title]);
+    setSubtitleOffsetMs(readStoredSubtitleOffset(offsetStorageKey));
+  }, [offsetStorageKey]);
 
   const onSubtitleOffsetChange = (next: SubtitleOffsetMs) => {
     setSubtitleOffsetMs(next);
-    storeSubtitleOffset(next, title);
+    storeSubtitleOffset(next, offsetStorageKey);
   };
 
   useEffect(() => {
@@ -944,6 +1021,9 @@ function EpisodePlayerInner({
                 makeActions={makeActions}
                 visible={subtitlesOn}
               />
+              {onNextEpisode ? (
+                <NextEpisodeController onNext={onNextEpisode} />
+              ) : null}
               <SubtitlesControlButton
                 skinEl={skinEl}
                 enabled={subtitlesOn}

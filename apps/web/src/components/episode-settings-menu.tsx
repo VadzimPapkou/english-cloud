@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 /** Milliseconds added to cue times (positive = delay subs). */
 export type SubtitleOffsetMs = number;
 
-/** Per-title map: `{ [title]: ms }`. */
+/** Per-anime (or upload) map: `{ [title]: ms }`. */
 const STORAGE_KEY = "ec-subtitle-offset-ms-by-title";
 /** Pre-title global ms value — migrate into the map once. */
 const LEGACY_GLOBAL_MS_KEY = "ec-subtitle-offset-ms";
@@ -40,6 +40,28 @@ function normalizeSubtitleOffsetMs(ms: number): SubtitleOffsetMs {
 function normalizeTitleKey(title: string | undefined): string | null {
   const key = title?.trim();
   return key ? key : null;
+}
+
+/** Old keys were `"Anime · E1 (dub)"` — fold them into the anime title key. */
+function migrateEpisodeKeyedOffsets(
+  map: Record<string, number>,
+  animeKey: string,
+): SubtitleOffsetMs | null {
+  const prefix = `${animeKey} · E`;
+  let migrated: SubtitleOffsetMs | null = null;
+  let touched = false;
+  for (const [k, v] of Object.entries(map)) {
+    if (!k.startsWith(prefix)) continue;
+    if (migrated == null) migrated = normalizeSubtitleOffsetMs(v);
+    delete map[k];
+    touched = true;
+  }
+  if (migrated != null && map[animeKey] == null) {
+    map[animeKey] = migrated;
+    touched = true;
+  }
+  if (touched) writeOffsetMap(map);
+  return migrated;
 }
 
 function readOffsetMap(): Record<string, number> {
@@ -114,6 +136,10 @@ export function readStoredSubtitleOffset(
       writeOffsetMap(map);
     }
     if (key != null && map[key] != null) return map[key]!;
+    if (key != null) {
+      const fromEpisode = migrateEpisodeKeyedOffsets(map, key);
+      if (fromEpisode != null) return fromEpisode;
+    }
     if (key == null && map[""] != null) return map[""]!;
   } catch {
     /* ignore */

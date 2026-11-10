@@ -354,6 +354,47 @@ html.is-scrolling::-webkit-scrollbar-thumb:hover {
   transform: translate3d(0, calc(var(--subtitle-controls-lift, 0px) * -1), 0);
 }
 
+/* Last-minute next-episode CTA — bottom-right, above the control bar. */
+.episode-video-skin .episode-next-episode-button {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 4.75rem;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.55rem 0.85rem 0.55rem 1rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(15, 15, 15, 0.82);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.episode-video-skin .episode-next-episode-button:hover {
+  background: var(--yt-red);
+}
+
+.episode-video-skin .episode-next-episode-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.episode-video-skin:fullscreen .episode-next-episode-button,
+.episode-video-skin:-webkit-full-screen .episode-next-episode-button {
+  bottom: 5.5rem;
+  right: 1.25rem;
+}
+
 /* Caps wrap width; cue itself stays inline so the bg hugs each line. */
 .subtitle-cue-wrap {
   display: flex;
