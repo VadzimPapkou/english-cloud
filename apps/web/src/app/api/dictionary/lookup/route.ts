@@ -31,6 +31,6 @@ export async function POST(req: Request) {
     );
   }
   // `source` on the payload is the dictionary that actually returned data
-  // (FreeDictionary when Cambridge/Wordnet had no entry).
+  // (FreeDictionary when Cambridge/Wordnet/Learners had no entry).
   return NextResponse.json(result.data);
 }

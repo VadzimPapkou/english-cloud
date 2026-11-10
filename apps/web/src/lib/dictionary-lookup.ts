@@ -1,6 +1,6 @@
 /**
  * Resolve a lemma via the preferred dictionary, with FreeDictionary fallback
- * when Cambridge / Wordnet return nothing (or error).
+ * when Cambridge / Wordnet / Learners return nothing (or error).
  * If the chosen dict has no RU glosses, fill via browser translator API.
  */
 
@@ -10,6 +10,7 @@ import {
 } from "@/lib/cambridge";
 import type { DictionarySource } from "@/lib/dictionary-source";
 import { lookupFreeDictionary } from "@/lib/freedictionary";
+import { lookupLearners } from "@/lib/learners";
 import { ensureLemmaTranslationsRu } from "@/lib/translate";
 import type { DictionaryLookup } from "@/lib/types";
 import { lookupWordnet } from "@/lib/wordnet";
@@ -28,6 +29,11 @@ async function lookupPrimary(
   }
   if (source === "wordnet") {
     return lookupWordnet(lemma);
+  }
+  if (source === "learners") {
+    return lookupLearners(lemma, {
+      includeAudio: opts?.includeAudio ?? false,
+    });
   }
   return lookupFreeDictionary(lemma, { ignoredTags: opts?.ignoredTags });
 }
@@ -50,6 +56,10 @@ async function withTranslatorGloss(
   };
 }
 
+function isConfigError(error: string): boolean {
+  return /API_KEY is not set|is not set \(/i.test(error);
+}
+
 export async function lookupDictionary(
   lemma: string,
   source: DictionarySource,
@@ -60,7 +70,7 @@ export async function lookupDictionary(
     return { ok: true, data: await withTranslatorGloss(primary.data) };
   }
 
-  if (source === "freedictionary") {
+  if (source === "freedictionary" || isConfigError(primary.error)) {
     return { ok: false, error: primary.error, source };
   }
 

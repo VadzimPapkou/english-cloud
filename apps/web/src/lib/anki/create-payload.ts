@@ -18,6 +18,11 @@ import {
   type FreeDictionaryEntry,
 } from "@/lib/freedictionary";
 import {
+  LearnersError,
+  fetchLearnersEntry,
+  type LearnersEntry,
+} from "@/lib/learners";
+import {
   WordnetError,
   fetchWordnetEntry,
   type WordnetEntry,
@@ -64,7 +69,11 @@ export type CardPayloadTimings = {
   total_ms: number;
 };
 
-type DictEntry = CambridgeEntry | FreeDictionaryEntry | WordnetEntry;
+type DictEntry =
+  | CambridgeEntry
+  | FreeDictionaryEntry
+  | WordnetEntry
+  | LearnersEntry;
 
 function ankiModelName() {
   return process.env.ANKI_MODEL_NAME || "English Vocab Enrich";
@@ -76,6 +85,8 @@ function mediaPrefix(source: DictionarySource): string {
       return "cambridge_us";
     case "wordnet":
       return "wn";
+    case "learners":
+      return "mw_learners";
     default:
       return "fd";
   }
@@ -118,8 +129,15 @@ async function fetchEntry(
     if (source === "cambridge") {
       return { entry: await fetchCambridgeEntry(lemma), source };
     }
+    if (source === "learners") {
+      return { entry: await fetchLearnersEntry(lemma), source };
+    }
     return { entry: await fetchWordnetEntry(lemma), source };
-  } catch {
+  } catch (e) {
+    // Missing API key / misconfig should not silently become FreeDictionary.
+    if (e instanceof LearnersError && /API_KEY is not set/i.test(e.message)) {
+      throw e;
+    }
     // Preferred dict empty/unavailable → FreeDictionary.
     return {
       entry: await fetchFreeDictionaryEntry(lemma, { ignoredTags }),
@@ -270,6 +288,7 @@ export async function createCardPayload(opts: {
     const error =
       e instanceof CambridgeError ||
       e instanceof FreeDictionaryError ||
+      e instanceof LearnersError ||
       e instanceof WordnetError ||
       e instanceof Error
         ? e.message

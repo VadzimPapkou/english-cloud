@@ -56,7 +56,7 @@ export async function POST(req: Request) {
         {
           ok: false,
           error:
-            "dictionarySource must be cambridge, freedictionary, or wordnet",
+            "dictionarySource must be cambridge, freedictionary, wordnet, or learners",
         },
         { status: 400 },
       );
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    // Widen anki_dictionary_source check (wordnet) before writing.
+    // Widen anki_dictionary_source check (wordnet / learners) before writing.
     if (patch.dictionarySource) await ensureSchemaMigrations();
     const updated = await updateUserAnkiSettings(user.id, patch);
     if (!updated) {

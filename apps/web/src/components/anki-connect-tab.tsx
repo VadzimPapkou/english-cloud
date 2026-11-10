@@ -16,6 +16,7 @@ import {
 import { ensureAnkiModel } from "@/lib/anki/model";
 import {
   DEFAULT_DICTIONARY_SOURCE,
+  DICTIONARY_SOURCES,
   dictionarySourceLabel,
   isDictionarySource,
   type DictionarySource,
@@ -203,13 +204,7 @@ export function AnkiConnectTab() {
         <div className="mt-5 flex flex-col gap-1.5">
           <Label>{t("dictionary")}</Label>
           <div className="mt-1 flex flex-wrap gap-2">
-            {(
-              [
-                "freedictionary",
-                "cambridge",
-                "wordnet",
-              ] as const satisfies readonly DictionarySource[]
-            ).map((source) => {
+            {DICTIONARY_SOURCES.map((source) => {
               const selected = dictionarySource === source;
               return (
                 <button

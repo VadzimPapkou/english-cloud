@@ -4,6 +4,7 @@ export { createCardPayload } from "@/lib/anki/create-payload";
 export { lookupCambridge } from "@/lib/cambridge";
 export { lookupDictionary } from "@/lib/dictionary-lookup";
 export { lookupFreeDictionary } from "@/lib/freedictionary";
+export { lookupLearners } from "@/lib/learners";
 export { lookupWordnet } from "@/lib/wordnet";
 
 export async function invokeAnki<T = unknown>(

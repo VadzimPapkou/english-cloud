@@ -12,7 +12,7 @@ export function isMissingRelationOrColumn(err: unknown): boolean {
   return /does not exist|undefined_column|42703|42P01/i.test(msg);
 }
 
-/** Check constraints that newer migrations widen (e.g. wordnet dictionary source). */
+/** Check constraints that newer migrations widen (e.g. wordnet / learners dictionary source). */
 export function isHealableCheckConstraint(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
