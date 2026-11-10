@@ -110,8 +110,8 @@
   "player": {
     "focusUnknown": "Только новые",
     "showAllStatuses": "Все статусы",
-    "hideKnownLetters": "Только неизвестные слова",
-    "showKnownLetters": "Показать все слова",
+    "hideKnownLetters": "Скрыть буквы слов",
+    "showKnownLetters": "Показать буквы слов",
     "hideSubtitles": "Скрыть субтитры",
     "showSubtitles": "Показать субтитры",
     "noSubtitles": "Нет английских субтитров для этой серии. Видео всё равно можно смотреть.",

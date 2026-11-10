@@ -30,10 +30,7 @@ import {
   translateSenseTag,
 } from "@/lib/i18n/dictionary-labels";
 import { senseDisplay, type SenseLabel } from "@/lib/sense-format";
-import {
-  isFamiliarHighlight,
-  maskWordLetters,
-} from "@/lib/mask-familiar";
+import { maskWordLetters } from "@/lib/mask-familiar";
 import { statusBadgeClass } from "@/lib/word-status";
 import { cn } from "@/lib/utils";
 import {
@@ -74,7 +71,7 @@ type Props = {
   /** Pause video while hovering / menu open (overlay only). */
   pauseOnHover?: boolean;
   /**
-   * Overlay hide/listen mode: · for everything except unknown.
+   * Overlay hide/listen mode: all words → · (unknown/learning keep status color).
    * Parent clears this while the cue strip is hovered.
    */
   maskFamiliar?: boolean;
@@ -481,10 +478,9 @@ function WordTokenInner({
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
 
-  // Only mask once lookup is known — missing info defaults to neutral and
-  // would otherwise hide every word until /api/words/lookup returns.
-  const masking =
-    maskFamiliar && !open && !!info && isFamiliarHighlight(highlight);
+  // Only mask once lookup is known — missing info would otherwise hide
+  // every word as plain dots until /api/words/lookup returns.
+  const masking = maskFamiliar && !open && !!info;
   const [bootAnchor, setBootAnchor] = useState<ReturnType<
     typeof pointerAnchor
   > | null>(null);

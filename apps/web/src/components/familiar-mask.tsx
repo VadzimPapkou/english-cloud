@@ -13,7 +13,7 @@ import {
 const STORAGE_KEY = "ec-mask-familiar";
 
 type FamiliarMaskValue = {
-  /** When true, overlay masks all but unknown words until the cue is hovered. */
+  /** When true, overlay masks all words as · until the cue is hovered. */
   maskFamiliar: boolean;
   setMaskFamiliar: (next: boolean) => void;
   toggleMaskFamiliar: () => void;

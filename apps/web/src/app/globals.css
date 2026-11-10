@@ -527,7 +527,24 @@ html.is-scrolling::-webkit-scrollbar-thumb:hover {
   color: #e0f2fe;
 }
 
-/* Hide mode: learning stays dotted but keeps a clear sky tint on the dots. */
+/* Hide mode: dots only — no chip; unknown/learning keep status color on · */
+.subtitle-cue .subtitle-word.is-masked:not(.hl-unknown):not(.hl-learning) {
+  color: inherit;
+  font-weight: inherit;
+  background: transparent;
+  text-decoration: none;
+}
+
+.subtitle-cue .hl-unknown.is-masked,
+.subtitle-cue .hl-learning.is-masked {
+  background: transparent;
+  font-weight: inherit;
+}
+
+.subtitle-cue .hl-unknown.is-masked {
+  color: var(--hl-unknown);
+}
+
 .subtitle-cue .hl-learning.is-masked {
   color: var(--hl-learning);
 }

@@ -509,7 +509,7 @@ function PlayerPageHotkeys({
         return;
       }
 
-      // K / I / L — first unknown in the active cue → known / ignored / create card.
+      // K / I / L — first unknown → known / ignored / create card.
       if (code === "KeyK" || code === "KeyI" || code === "KeyL") {
         const ok =
           code === "KeyL"

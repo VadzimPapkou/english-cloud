@@ -1,21 +1,3 @@
-import type { WordHighlight } from "./types";
-
-/**
- * Highlights letter-masked in overlay hide/listen mode:
- * everything except unknown. Learning is masked too but keeps hl-learning color.
- */
-const MASK_IN_HIDE: ReadonlySet<WordHighlight> = new Set([
-  "known",
-  "auto-familiar",
-  "ignored",
-  "neutral",
-  "learning",
-]);
-
-export function isFamiliarHighlight(highlight: WordHighlight): boolean {
-  return MASK_IN_HIDE.has(highlight);
-}
-
 /**
  * Approximate how many middle-dots fit one Latin letter in the subtitle sans.
  * · is typically ~half an average letter — one-per-letter masks look too short.
