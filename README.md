@@ -4,11 +4,11 @@ Cloud MVP for English vocab learning: Postgres vocab DB, Next.js **/videos** + *
 
 ## Stack
 
-| Service | Role |
-|---------|------|
-| `postgres` | users, words, user_words (status + optional `anki_note_id`) |
-| `web` | Next.js app (`admin` / `admin`) on `:3000` |
-| Anki Desktop + AnkiConnect | on your machine (`:8765`) — where notes actually live |
+| Service                    | Role                                                        |
+| -------------------------- | ----------------------------------------------------------- |
+| `postgres`                 | users, words, user_words (status + optional `anki_note_id`) |
+| `web`                      | Next.js app (`admin` / `admin`) on `:3000`                  |
+| Anki Desktop + AnkiConnect | on your machine (`:8765`) — where notes actually live       |
 
 ## Quick start
 
@@ -38,11 +38,11 @@ npm run dev
 
 `words` comes from the same sources as the sibling `english` repo (`scripts/vocab-db`):
 
-- CEFR-J A1–B2 + Octanove C1–C2 + OpenSubtitles 2018 frequency fallback  
-- raw files: `data/words/raw/` · attributions: `data/words/SOURCES.txt`  
-- rebuild CSV: `npm run vocab:build`  
-- `npm run migrate` seeds when `words` is empty  
-- manual upsert: `npm run seed:words` · replace: `npm run seed:words -- --replace`  
+- CEFR-J A1–B2 + Octanove C1–C2 + OpenSubtitles 2018 frequency fallback
+- raw files: `data/words/raw/` · attributions: `data/words/SOURCES.txt`
+- rebuild CSV: `npm run vocab:build`
+- `npm run migrate` seeds when `words` is empty
+- manual upsert: `npm run seed:words` · replace: `npm run seed:words -- --replace`
 - Docker entrypoint: full SQL migrate, then seed if empty (`SEED_WORDS=1` to force)
 
 ## App tabs
@@ -51,6 +51,16 @@ npm run dev
 - **/videos** — hub cards → `/videos/anime`, `/videos/upload`; watch at `/videos/anime/[season]/[ep]`.
 - **/anki** — AnkiConnect status, setup steps, flush queue.
 - **/profile** — CEFR base level + offline Anki card queue (IndexedDB).
+
+## Browser extension (YouTube)
+
+`apps/extension` — YouTube captions with CEFR paint, dictionary lookup on click, Anki cards. Popup is plain `options/`.
+
+```bash
+npm run extension:install && npm run extension:setup && npm run extension:build
+```
+
+Load unpacked: `apps/extension`. Details: `apps/extension/README.md`.
 
 ## Cloud Agent
 

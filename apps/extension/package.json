@@ -1,0 +1,20 @@
+{
+    "name": "english-cloud-extension",
+    "version": "0.1.0",
+    "private": true,
+    "description": "YouTube subtitle paint + dictionary lookup + Anki cards via English Cloud",
+    "license": "MIT",
+    "engines": {
+        "node": ">=20",
+        "npm": ">=10"
+    },
+    "scripts": {
+        "setup:chrome": "cp manifest.chrome.json manifest.json",
+        "setup:edge": "cp manifest.edge.json manifest.json",
+        "setup:firefox": "cp manifest.firefox.json manifest.json",
+        "watch": "npm run watch --prefix extension",
+        "build": "npm run build --prefix extension",
+        "build:dev": "npm run build:dev --prefix extension",
+        "typecheck": "npm run typecheck --prefix extension"
+    }
+}

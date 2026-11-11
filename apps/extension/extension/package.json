@@ -1,0 +1,25 @@
+{
+    "name": "extension",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "engines": {
+        "node": ">=20",
+        "npm": ">=10"
+    },
+    "scripts": {
+        "build": "rm -rf dist && concurrently -g \"vite build --mode=production --config=vite.background.config.ts\" \"vite build --mode=production --config=vite.content.config.ts\"",
+        "build:dev": "rm -rf dist && concurrently -g \"vite build --mode=development --config=vite.background.config.ts\" \"vite build --mode=development --config=vite.content.config.ts\"",
+        "watch:background": "vite build --mode=development --watch --config=vite.background.config.ts",
+        "watch:content": "vite build --mode=development --watch --config=vite.content.config.ts",
+        "watch": "concurrently --prefix \"[{time}]\" --prefix-colors \"blue,green\" \"npm run watch:background\" \"npm run watch:content\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@types/chrome": "0.3.0",
+        "@types/node": "24.13.6",
+        "concurrently": "10.0.5",
+        "typescript": "5.9.3",
+        "vite": "7.3.6"
+    }
+}

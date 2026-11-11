@@ -1,14 +1,18 @@
 {
-  "name": "english-cloud",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run dev --prefix apps/web",
-    "build": "npm run build --prefix apps/web",
-    "start": "npm run start --prefix apps/web",
-    "migrate": "npm run migrate --prefix apps/web",
-    "vocab:build": "python3 scripts/vocab-db/build_vocab_csv.py",
-    "seed:words": "npm run seed:words --prefix apps/web --",
-    "web:install": "npm install --prefix apps/web"
-  }
+    "name": "english-cloud",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "npm run dev --prefix apps/web",
+        "build": "npm run build --prefix apps/web",
+        "start": "npm run start --prefix apps/web",
+        "migrate": "npm run migrate --prefix apps/web",
+        "vocab:build": "python3 scripts/vocab-db/build_vocab_csv.py",
+        "seed:words": "npm run seed:words --prefix apps/web --",
+        "web:install": "npm install --prefix apps/web",
+        "extension:install": "npm install --prefix apps/extension/extension",
+        "extension:setup": "npm run setup:chrome --prefix apps/extension",
+        "extension:build": "npm run build --prefix apps/extension/extension",
+        "extension:watch": "npm run watch --prefix apps/extension/extension"
+    }
 }

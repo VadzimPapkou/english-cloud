@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>English Cloud</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        width: 320px;
+        margin: 0;
+        padding: 12px 14px 14px;
+        line-height: 1.35;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      label {
+        display: block;
+        margin: 8px 0 3px;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      input[type="text"],
+      input[type="password"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid color-mix(in oklab, CanvasText 22%, transparent);
+        background: Canvas;
+        color: CanvasText;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid color-mix(in oklab, CanvasText 22%, transparent);
+        background: color-mix(in oklab, CanvasText 6%, Canvas);
+        color: CanvasText;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      button.primary {
+        background: #0b9fd9;
+        border-color: transparent;
+        color: #fff;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 12px;
+      }
+      .check label {
+        margin: 0;
+      }
+      .status {
+        margin-top: 10px;
+        font-size: 12px;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>English Cloud</h1>
+
+    <label for="apiBaseUrl">API URL</label>
+    <input id="apiBaseUrl" type="text" placeholder="http://localhost:3000" />
+
+    <div class="check">
+      <input id="enabled" type="checkbox" checked />
+      <label for="enabled">Paint / cards</label>
+    </div>
+    <div class="check">
+      <input id="showAllHighlights" type="checkbox" />
+      <label for="showAllHighlights">Show all highlights</label>
+    </div>
+
+    <label for="username">Username</label>
+    <input id="username" type="text" autocomplete="username" />
+
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" />
+
+    <div class="row">
+      <button type="button" class="primary" id="save">Save</button>
+      <button type="button" class="primary" id="login">Log in</button>
+      <button type="button" id="logout">Log out</button>
+    </div>
+
+    <p class="status" id="status">…</p>
+    <script src="options.js"></script>
+  </body>
+</html>
