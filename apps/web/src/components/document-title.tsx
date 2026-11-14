@@ -9,6 +9,7 @@ type PageKey =
   | "anki"
   | "upload"
   | "anime"
+  | "guide"
   | "history"
   | "profile"
   | "settings"
@@ -18,6 +19,7 @@ function pageKeyForPath(pathname: string): PageKey | null {
   if (pathname === "/login" || pathname.startsWith("/login/")) return "login";
   if (pathname === "/anki" || pathname.startsWith("/anki/")) return "anki";
   if (pathname === "/upload" || pathname.startsWith("/upload/")) return "upload";
+  if (pathname === "/guide" || pathname.startsWith("/guide/")) return "guide";
   if (
     pathname === "/anime/history" ||
     pathname.startsWith("/anime/history/")

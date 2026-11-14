@@ -3,6 +3,7 @@
 import {
   memo,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -109,10 +110,14 @@ async function loadDictionary(lemma: string): Promise<DictLookupResult> {
   }
 }
 
-function pointerAnchor(x: number, y: number) {
+/** Virtual anchor for Base UI Positioner — keep non-zero size so floating-ui places reliably. */
+function rectAnchor(rect: Pick<DOMRect, "x" | "y" | "width" | "height">) {
+  const x = rect.x;
+  const y = rect.y;
+  const width = Math.max(rect.width, 1);
+  const height = Math.max(rect.height, 1);
   return {
-    getBoundingClientRect: () =>
-      DOMRect.fromRect({ width: 0, height: 0, x, y }),
+    getBoundingClientRect: () => DOMRect.fromRect({ x, y, width, height }),
   };
 }
 
@@ -477,12 +482,14 @@ function WordTokenInner({
   // don't mount thousands of MenuRoot instances up front.
   const [menuReady, setMenuReady] = useState(false);
   const [open, setOpen] = useState(false);
+  /** Open only after ContextMenu has mounted — first-paint open uses (0,0) anchor. */
+  const pendingOpenRef = useRef(false);
 
   // Only mask once lookup is known — missing info would otherwise hide
   // every word as plain dots until /api/words/lookup returns.
   const masking = maskFamiliar && !open && !!info;
   const [bootAnchor, setBootAnchor] = useState<ReturnType<
-    typeof pointerAnchor
+    typeof rectAnchor
   > | null>(null);
 
   const [view, setView] = useState<MenuView>("menu");
@@ -580,14 +587,26 @@ function WordTokenInner({
     // Ignore the second click of a double-click — keep the menu open and
     // never let the cue row / overlay seek underneath.
     if (e.detail > 1) return;
-    setPortalContainer(portalContainerFor(e.currentTarget as HTMLElement));
-    setBootAnchor(pointerAnchor(e.clientX, e.clientY));
-    setMenuReady(true);
-    setOpen(true);
+    const el = e.currentTarget as HTMLElement;
+    setPortalContainer(portalContainerFor(el));
+    // Anchor to the word box (not cursor) so the popup sits next to the token.
+    setBootAnchor(rectAnchor(el.getBoundingClientRect()));
+    if (!menuReady) {
+      pendingOpenRef.current = true;
+      setMenuReady(true);
+    } else {
+      setOpen(true);
+    }
     beginHold();
     prefetchClip();
     void resolveDictSourceClient().then(setMenuDictSource);
   };
+
+  useLayoutEffect(() => {
+    if (!menuReady || !pendingOpenRef.current) return;
+    pendingOpenRef.current = false;
+    setOpen(true);
+  }, [menuReady]);
 
   // videojs tap gestures ignore [data-interactive] targets
   const interactiveProps = {
@@ -658,6 +677,10 @@ function WordTokenInner({
         // same enter animation as the parent menu, instead of morphing.
         key={view}
         className={view === "lookup" ? LOOKUP_POPUP_WIDTH : "w-56"}
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        alignOffset={0}
         anchor={bootAnchor ?? undefined}
         container={portalContainer}
         onClick={stopRowClick}

@@ -25,3 +25,4 @@ vendor/
 apps/extension/**/node_modules/
 apps/extension/**/dist/
 apps/extension/manifest.json
+.vercel

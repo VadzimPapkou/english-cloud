@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -28,10 +29,13 @@ import {
 import { useCueTranslations } from "@/hooks/use-cue-translations";
 import { cn } from "@/lib/utils";
 
-function pointerAnchor(x: number, y: number) {
+function rectAnchor(rect: Pick<DOMRect, "x" | "y" | "width" | "height">) {
+  const x = rect.x;
+  const y = rect.y;
+  const width = Math.max(rect.width, 1);
+  const height = Math.max(rect.height, 1);
   return {
-    getBoundingClientRect: () =>
-      DOMRect.fromRect({ width: 0, height: 0, x, y }),
+    getBoundingClientRect: () => DOMRect.fromRect({ x, y, width, height }),
   };
 }
 
@@ -50,8 +54,9 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
     const { getTranslation, ensureTranslation } = useCueTranslations();
     const [menuReady, setMenuReady] = useState(false);
     const [open, setOpen] = useState(false);
+    const pendingOpenRef = useRef(false);
     const [bootAnchor, setBootAnchor] = useState<ReturnType<
-      typeof pointerAnchor
+      typeof rectAnchor
     > | null>(null);
 
     const [view, setView] = useState<MenuView>("menu");
@@ -76,10 +81,29 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
     const openAtPointer = (e: MouseEvent) => {
       // Words use their own menu and stopPropagation — this only fires on the cue chrome.
       e.preventDefault();
-      setBootAnchor(pointerAnchor(e.clientX, e.clientY));
-      setMenuReady(true);
-      setOpen(true);
+      const x = e.clientX;
+      const y = e.clientY;
+      setBootAnchor(
+        rectAnchor({
+          x,
+          y,
+          width: 1,
+          height: 1,
+        }),
+      );
+      if (!menuReady) {
+        pendingOpenRef.current = true;
+        setMenuReady(true);
+      } else {
+        setOpen(true);
+      }
     };
+
+    useLayoutEffect(() => {
+      if (!menuReady || !pendingOpenRef.current) return;
+      pendingOpenRef.current = false;
+      setOpen(true);
+    }, [menuReady]);
 
     const resetTranslate = () => {
       translateReq.current += 1;
@@ -150,6 +174,10 @@ export const CueContextMenu = forwardRef<HTMLDivElement, Props>(
             <ContextMenuTrigger className="hidden" />
             <ContextMenuContent
               className={view === "translate" ? "w-72" : "w-48"}
+              side="bottom"
+              align="start"
+              sideOffset={6}
+              alignOffset={0}
               anchor={bootAnchor ?? undefined}
               onClick={stopInteractive}
               onDoubleClick={stopInteractive}
